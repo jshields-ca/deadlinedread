@@ -1,181 +1,130 @@
 # 🎮 Deadline Dread
 
-[![Version](https://img.shields.io/badge/version-3.0.0-green.svg)](https://github.com/yourusername/deadlinedread/releases)
-[![Build Status](https://img.shields.io/badge/build-passing-brightgreen.svg)](https://github.com/jshields-ca/deadlinedread/actions)
-[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Live Demo](https://img.shields.io/badge/demo-live-brightgreen.svg)](https://dev.scootr.ca/deadlinedread/)
-[![Made with Vite](https://img.shields.io/badge/made%20with-Vite-646CFF.svg)](https://vitejs.dev/)
+[![Version](https://img.shields.io/badge/version-0.1.0--dev-4CAF50.svg)](https://github.com/jshields-ca/deadlinedread/releases)
+[![CI](https://github.com/jshields-ca/deadlinedread/actions/workflows/ci.yml/badge.svg)](https://github.com/jshields-ca/deadlinedread/actions/workflows/ci.yml)
+[![Security](https://img.shields.io/badge/security-automated-blue.svg)](https://github.com/jshields-ca/deadlinedread/actions/workflows/security.yml)
+[![Engine](https://img.shields.io/badge/engine-Godot%204-478CBF.svg)](https://godotengine.org/)
+[![Code License](https://img.shields.io/badge/code-GPLv3-blue.svg)](LICENSE)
+[![Asset License](https://img.shields.io/badge/assets-CC%20BY--SA%204.0-lightgrey.svg)](LICENSE-ASSETS)
 
-> A survivors-like bullet hell game set in a nightmarish world for web developers. Survive the onslaught of... 'features'!
+> A cross-platform 2D survivors-like action roguelite set in a neon developer nightmare. Survive endless waves of Bugs, Scope Creep, Buffer Overflows, and Production Outages!
 
-## 🎯 Live Demo
+---
 
-**[Play Deadline Dread Now](https://dev.scootr.ca/deadlinedread/)**
+## 🎯 Project Status (v0.1.0 — Godot 4 Rebuild)
 
-## 🎮 About
+**Deadline Dread** is actively being rebuilt in **Godot 4 (GDScript)** with a crisp **32×32 Neon Pixel Art** aesthetic, targeting native builds on:
+- **Windows** (x86_64)
+- **Linux** (x86_64)
+- **Android** (Portrait & Landscape with adaptive touch controls)
+- **Web** (HTML5 export for quick playtesting)
 
-Deadline Dread is a web-based survivor/bullet hell game where you play as a developer fighting against an endless wave of bugs, feature requests, and scope creep. Use your arsenal of weapons and upgrades to survive as long as possible in this developer-themed nightmare!
+> 📦 **Looking for the original HTML5 Canvas prototype?**
+> The archived v3.0.0 web prototype is preserved intact on the [`archive/v3-web-prototype`](https://github.com/jshields-ca/deadlinedread/tree/archive/v3-web-prototype) branch. Versioning on `main` has been reset to clean Semantic Versioning starting at `0.1.0`.
 
-## ✨ Features
+---
 
-### 🎯 Core Gameplay
-- **Survivor-style combat** with auto-attacking weapons
-- **Progressive difficulty** - enemies scale with your level
-- **Level-up system** with unique upgrade choices
-- **Multiple weapon types** with different mechanics
-- **XP and progression** system
+## ✨ Core Gameplay & Design
 
-### 🔫 Weapons Arsenal
-- **Homing Weapon** - Smart projectiles that track enemies
-- **Orbiting Weapon** - Protective orbs that circle around you
-- **Pulse Weapon** - Area damage bursts
-- **Code Spray** - Shotgun-style weapon with range mechanics
+- **Auto-Attacking Survivors Combat** — Focus on dodging, positioning, and build crafting as hordes escalate.
+- **Developer-Themed Arsenal** — *Homing Bolts*, *CSS Flexbox Shield*, *Automated Linter*, *Code Spray*, plus planned weapon evolutions and new tools.
+- **Distinct Enemy Behaviors** — *Bugs*, *Mutated Bugs*, *Creeps*, *Tanks*, splitting *Scope Creep Blobs*, threshold-bursting *Buffer Overflows*, *Feature Requests*, and timed *Boss Encounters*.
+- **Dual-Orientation Support** — Seamless Portrait and Landscape scaling with Keyboard, Gamepad, and floating Android touch joystick support.
+- **32×32 Neon Pixel Art & Procedural Retro Audio** — High-contrast dark-IDE palette built for legibility on both monitors and phones.
 
-### 👾 Enemy Types
-- **Basic Bugs** - Standard enemies
-- **Scope Creep Blob** - Splits into smaller enemies when destroyed
-- **Buffer Overflow** - Creates fragment enemies when damaged
-- **Feature Requests** - Various enemy behaviors and patterns
+For full game mechanics and art guidelines, see:
+- [Game Design Document (`docs/GDD.md`)](docs/GDD.md)
+- [32×32 Neon Pixel Art Style Bible (`docs/ART_STYLE.md`)](docs/ART_STYLE.md)
 
-### 🎨 Visual & Audio
-- **Retro-style graphics** with developer-themed aesthetics
-- **Smooth animations** and particle effects
-- **Randomized, on-theme canvas backgrounds** for each run
-- **Weapon limit (4) for strategic builds**
-- **Enhanced readability:** glow, borders, and dynamic text contrast
-- **Responsive design** that adapts to screen size
-- **Dark theme** optimized for developer eyes
+---
 
-## 🚀 Quick Start
+## 🗺️ Roadmap to Beta
+
+| Version | Milestone | Focus |
+| :--- | :--- | :--- |
+| **`0.1.0`** | **Foundation** *(Current)* | Godot 4 project scaffold, fixed-timestep loop, Portrait/Landscape camera & virtual joystick, CI/security automation |
+| **`0.2.0`** | **Core Vertical Slice** | Scrolling world, enemy separation, all 4 weapons & 6 enemy types rebuilt and fixed, XP & level-up cards |
+| **`0.3.0`** | **Art, Audio & Juice** | Full 32×32 Neon Pixel Art sprite set, 3 biome tilemaps, synthesized retro SFX + music, hit-flash & damage numbers |
+| **`0.4.0`** | **Director & Bosses** | Scripted 10–12 min Wave Director, Feature Request enemy, new weapons & evolutions, 2 Boss encounters |
+| **`0.5.0`** | **Meta & Platform UX** | Starter dev classes, persistent meta-progression, run stats breakdown, Android/Desktop UX polish |
+| **`0.9.0-beta.1`** | **Public Beta** | Performance profiling, automated Windows/Linux/Android release artifacts, public tester feedback |
+
+---
+
+## 🚀 Quick Start (Local Development)
 
 ### Prerequisites
-- Node.js (v16 or higher)
-- npm or yarn
+- **[Godot Engine 4.x](https://godotengine.org/)** (Standard / GDScript edition; developed on Godot `4.7.2`)
+- **Python 3.10+** (optional, for running pixel-art/audio asset generation scripts under `tools/`)
 
-### Installation
-
+### Running Locally
 1. **Clone the repository**
    ```bash
    git clone https://github.com/jshields-ca/deadlinedread.git
    cd deadlinedread
    ```
-
-2. **Install dependencies**
+2. **Open in Godot 4**
+   - Launch Godot 4 → click **Import** → select `game/project.godot`.
+   - Press **F5** (or click **Play**) to run.
+3. **Or run via CLI**
    ```bash
-   npm install
+   godot --path game
    ```
-
-3. **Start development server**
-   ```bash
-   npm run dev
-   ```
-
-4. **Open your browser**
-   Navigate to `http://localhost:5173` to play!
-
-### Build for Production
-
-```bash
-npm run build
-```
-
-The built files will be in the `dist/` directory, ready for deployment.
-
-## 🎮 How to Play
 
 ### Controls
-- **W, A, S, D** - Move your character
-- **Auto-attack** - Weapons fire automatically
-- **Mouse** - Click to select upgrades during level-ups
-
-### Gameplay
-1. **Survive** - Avoid enemies and collect XP orbs
-2. **Level Up** - Gain XP to unlock new weapons and upgrades
-3. **Choose Wisely** - Select upgrades that complement your playstyle
-4. **Adapt** - Enemy difficulty increases over time
-
-### Tips
-- **Stay mobile** - Keep moving to avoid enemy swarms
-- **Collect XP** - Prioritize XP orbs to level up faster
-- **Plan upgrades** - Choose upgrades that work well together
-- **Watch your health** - Don't get cornered by enemies
-
-## 🛠️ Technology Stack
-
-- **Frontend**: Vanilla JavaScript (ES6+)
-- **Build Tool**: [Vite](https://vitejs.dev/)
-- **Graphics**: HTML5 Canvas
-- **Deployment**: Static hosting
-- **Version Control**: Git with automated releases
-
-## 📁 Project Structure
-
-```
-deadlinedread/
-├── src/
-│   ├── main.js          # Main game loop and initialization
-│   ├── player.js        # Player class and mechanics
-│   ├── enemy.js         # Enemy types and spawning logic
-│   ├── weapons.js       # Weapon classes and projectile system
-│   ├── upgrades.js      # Upgrade system and definitions
-│   ├── config.js        # Game configuration and constants
-│   └── style.css        # Game styling and UI
-├── public/              # Static assets
-├── dist/                # Production build output
-├── index.html           # Main HTML file
-├── package.json         # Dependencies and scripts
-├── vite.config.js       # Vite configuration
-└── CHANGELOG.md         # Release history
-```
-
-## 🔄 Development Workflow
-
-This project follows a structured development and release process:
-
-1. **Development** - Code changes and testing
-2. **Versioning** - Increment version numbers (patch/minor/major)
-3. **Changelog** - Update `CHANGELOG.md` with changes
-4. **Release** - Automated releases with `release-it`
-5. **Deployment** - Build and deploy to live server
-
-See our [Development Workflow](https://linear.app/scootr-ca/document/deadline-dread-development-and-release-workflow-0bde7df83629) for detailed process documentation.
-
-## �� Version History
-
-- For a complete version history and detailed release notes, see [CHANGELOG.md](CHANGELOG.md).
-
-## 🤝 Contributing
-
-We welcome contributions and feedback! Please see our [Contributing Guidelines](CONTRIBUTING.md) for details on how to:
-
-- Report bugs or issues
-- Suggest new features or improvements
-- Share gameplay feedback
-- Contribute code (limited scope)
-- Help with documentation
-
-### Community Guidelines
-
-- **[Code of Conduct](CODE_OF_CONDUCT.md)** - Our community standards and expectations
-- **[Security Policy](SECURITY.md)** - How to report security vulnerabilities
-- **[Issue Templates](.github/ISSUE_TEMPLATE/)** - Structured feedback forms for different types of contributions
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 🔗 Links
-
-- **[Live Demo](https://dev.scootr.ca/deadlinedread/)**
-- **[Changelog](CHANGELOG.md)**
-- **[Contributing Guidelines](CONTRIBUTING.md)**
-- **[Code of Conduct](CODE_OF_CONDUCT.md)**
-- **[Security Policy](SECURITY.md)**
-- **[Project Planning](https://linear.app/scootr-ca/document/deadline-dread-development-plan-da18adc60a99)**
-- **[Author's Website](https://scootr.ca)**
+- **Move:** `W A S D` / Arrow Keys / Gamepad Left Stick / Touch Virtual Joystick (Android)
+- **Pause:** `Esc` / Gamepad Start
+- **Attack:** Automatic
 
 ---
 
-**Made with ❤️ for the developer community from Winnipeg, MB, Canada**
+## 📁 Repository Structure
 
-*Survive the backlog, one bug at a time!* 
+```text
+deadlinedread/
+├── game/                   # Godot 4 project root (project.godot)
+│   ├── assets/             # Sprites, tilesets, fonts, SFX, music (CC BY-SA 4.0)
+│   ├── data/               # Data-driven JSON tables (weapons, enemies, upgrades)
+│   ├── scenes/             # Godot .tscn scenes
+│   └── scripts/            # GDScript game logic (GPLv3)
+├── docs/                   # GDD, Art Style Bible, architecture notes
+├── tools/                  # Python asset-processing & procedural audio scripts
+├── .github/                # CI, security scans, Dependabot, release & issue templates
+├── VERSION                 # Single source of truth for current SemVer
+├── CHANGELOG.md            # Human-readable release notes & history
+├── LICENSE                 # GNU GPLv3 (source code)
+└── LICENSE-ASSETS          # CC BY-SA 4.0 (art & audio assets)
+```
+
+---
+
+## 🔒 Security, Quality & Releases
+
+This repository uses automated checks on every Pull Request:
+- **GDScript Lint & Format** (`gdlint` / `gdformat`)
+- **Godot Headless Validation** (project import & script parse checks)
+- **Secret Scanning & Push Protection** (GitHub Secret Scanning + Gitleaks)
+- **Workflow & Dependency Auditing** (`actionlint`, Dependabot alerts & updates, Dependency Review)
+- **Structured Releases** — Every version tag (`vX.Y.Z`) publishes formatted release notes drawn from [CHANGELOG.md](CHANGELOG.md) and categorized PR summaries.
+
+---
+
+## 🤝 Contributing & Community
+
+Feedback, bug reports, balance ideas, and small well-scoped PRs are welcome!
+- [Contributing Guidelines](CONTRIBUTING.md)
+- [Code of Conduct](CODE_OF_CONDUCT.md)
+- [Security Policy](SECURITY.md)
+- [Changelog & Release Notes](CHANGELOG.md)
+- [Issue Templates](.github/ISSUE_TEMPLATE/)
+
+---
+
+## 📄 Licensing
+
+- **Source Code** (`game/scripts/`, `game/scenes/`, `game/data/`, `tools/`, `.github/`): **[GNU General Public License v3.0 (GPL-3.0)](LICENSE)**
+- **Art & Audio Assets** (`game/assets/`): **[Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)](LICENSE-ASSETS)**
+
+---
+
+**Made with ❤️ from Winnipeg, MB, Canada** — *Survive the backlog, one bug at a time!*

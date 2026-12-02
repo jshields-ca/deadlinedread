@@ -1,0 +1,3 @@
+# Dependencies for Antigravity pixel-art & procedural audio pipelines
+pillow>=11.0.0,<13.0.0
+numpy>=2.0.0,<3.0.0

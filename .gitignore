@@ -1,24 +1,45 @@
-# Logs
-logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
+# Godot 4 specific ignores
+.godot/
+game/.godot/
+*.translation
 
-node_modules
-dist
-dist-ssr
-*.local
+# Godot Mono / C# (if ever used)
+.mono/
+data_*/
+mono_crash.*.json
 
-# Editor directories and files
-.vscode/*
-!.vscode/extensions.json
-.idea
+# Export builds & signing credentials (NEVER commit keystores or secrets)
+builds/
+dist/
+*.apk
+*.aab
+*.exe
+*.pck
+*.x86_64
+*.AppImage
+*.keystore
+*.jks
+export_presets.cfg
+
+# Python asset & audio tooling
+tools/.venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.ruff_cache/
+
+# Raw intermediate scratch renders
+tools/raw_renders/
+
+# OS & Editor files
 .DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+.vscode/
+.idea/
+*.log
+.env
+.env.*

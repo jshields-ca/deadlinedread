@@ -1,0 +1,106 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gdscript-lint:
+    name: gdscript-lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install gdtoolkit
+        run: pip install --no-cache-dir "gdtoolkit==4.*"
+
+      - name: Lint GDScript files
+        run: gdlint game/scripts
+
+  godot-validate:
+    name: godot-validate
+    runs-on: ubuntu-latest
+    env:
+      GODOT_VERSION: "4.7.2"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify VERSION matches game/project.godot
+        run: |
+          ROOT_VERSION=$(tr -d '[:space:]' < VERSION)
+          GODOT_VERSION_CFG=$(grep -E '^config/version=' game/project.godot | cut -d'"' -f2)
+          echo "VERSION file: $ROOT_VERSION"
+          echo "project.godot config/version: $GODOT_VERSION_CFG"
+          if [ "$ROOT_VERSION" != "$GODOT_VERSION_CFG" ]; then
+            echo "::error::Version mismatch between VERSION ($ROOT_VERSION) and game/project.godot ($GODOT_VERSION_CFG)"
+            exit 1
+          fi
+
+      - name: Validate JSON data files
+        run: |
+          python3 -c '
+          import glob, json, sys
+          files = sorted(glob.glob("game/data/*.json"))
+          assert files, "No data JSON files found in game/data/"
+          for path in files:
+              with open(path, "r", encoding="utf-8") as fh:
+                  json.load(fh)
+              print(f"Valid JSON: {path}")
+          '
+
+      - name: Cache Godot headless binary
+        id: godot-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/godot
+          key: godot-linux-${{ env.GODOT_VERSION }}
+
+      - name: Download Godot ${{ env.GODOT_VERSION }} (Linux x86_64)
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.local/godot
+          curl -fsSL -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d ~/.local/godot
+          chmod +x ~/.local/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64
+
+      - name: Import and validate Godot project headlessly
+        run: |
+          set -o pipefail
+          ~/.local/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 --headless --path game --import --quit 2>&1 | tee /tmp/godot_import.log
+          ~/.local/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 --headless --path game --quit 2>&1 | tee /tmp/godot_run.log
+          if grep -E "SCRIPT ERROR:|Parse Error:" /tmp/godot_import.log /tmp/godot_run.log; then
+            echo "::error::Godot reported GDScript errors during headless validation."
+            exit 1
+          fi
+
+  python-tools-check:
+    name: python-tools-check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate Python tooling syntax
+        run: |
+          python3 -m compileall -q tools

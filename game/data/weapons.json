@@ -1,0 +1,48 @@
+{
+  "max_active_weapons": 4,
+  "weapons": {
+    "homing": {
+      "name": "Homing Bolts",
+      "description": "Smart projectiles that steer toward nearby bugs.",
+      "color": "#ffe600",
+      "base_damage": 10.0,
+      "base_cooldown": 0.5,
+      "base_projectile_count": 1,
+      "max_projectile_count": 8,
+      "base_projectile_speed": 220.0,
+      "turn_rate_rad": 6.5,
+      "spread_angle_deg": 10.0
+    },
+    "orbiting": {
+      "name": "CSS Flexbox Shield",
+      "description": "Protective neon layout orbs orbiting the player.",
+      "color": "#7fd8ff",
+      "base_damage": 15.0,
+      "base_orb_count": 1,
+      "max_orb_count": 6,
+      "base_orbit_radius": 52.0,
+      "base_orbit_speed_rad": 3.0,
+      "hit_cooldown": 0.5
+    },
+    "pulse": {
+      "name": "Automated Linter",
+      "description": "Periodically emits a damaging radial lint pulse.",
+      "color": "#ff33cc",
+      "base_damage": 25.0,
+      "base_radius": 78.0,
+      "base_cooldown": 3.0,
+      "pulse_duration": 0.3
+    },
+    "codespray": {
+      "name": "Code Spray",
+      "description": "Close-range syntax shotgun spread fired at nearby threats.",
+      "color": "#00bfff",
+      "base_damage": 6.0,
+      "base_projectile_count": 6,
+      "base_spread_deg": 45.0,
+      "base_cooldown": 1.0,
+      "base_projectile_speed": 420.0,
+      "base_range": 160.0
+    }
+  }
+}

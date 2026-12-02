@@ -1,0 +1,189 @@
+{
+  "upgrades": [
+    {
+      "id": "hp_up",
+      "name": "Robust Health",
+      "description": "+20 Max Health & Heal 20",
+      "category": "passive",
+      "weight": 1.0,
+      "effect": { "type": "max_health", "delta": 20.0 }
+    },
+    {
+      "id": "speed_up",
+      "name": "Agile Sprint",
+      "description": "+10% Movement Speed",
+      "category": "passive",
+      "weight": 1.0,
+      "effect": { "type": "speed_mult", "factor": 1.1 }
+    },
+    {
+      "id": "global_damage_up",
+      "name": "Refactor Ray",
+      "description": "+15% Global Damage",
+      "category": "passive",
+      "weight": 1.0,
+      "effect": { "type": "damage_mult", "factor": 1.15 }
+    },
+    {
+      "id": "xp_gain_up",
+      "name": "Fast Learner",
+      "description": "+10% XP Gain",
+      "category": "passive",
+      "weight": 1.0,
+      "effect": { "type": "xp_mult", "factor": 1.1 }
+    },
+    {
+      "id": "pickup_radius_up",
+      "name": "Wider Net",
+      "description": "+20% XP Pickup Radius",
+      "category": "passive",
+      "weight": 1.0,
+      "effect": { "type": "pickup_mult", "factor": 1.2 }
+    },
+    {
+      "id": "unlock_orbiting",
+      "name": "CSS Flexbox Shield",
+      "description": "Unlock orbiting defensive orbs",
+      "category": "weapon_unlock",
+      "weapon_id": "orbiting",
+      "weight": 2.0,
+      "unique": true
+    },
+    {
+      "id": "unlock_pulse",
+      "name": "Automated Linter",
+      "description": "Unlock radial AoE lint pulse",
+      "category": "weapon_unlock",
+      "weapon_id": "pulse",
+      "weight": 2.0,
+      "unique": true
+    },
+    {
+      "id": "unlock_codespray",
+      "name": "Code Spray",
+      "description": "Unlock close-range shotgun spread",
+      "category": "weapon_unlock",
+      "weapon_id": "codespray",
+      "weight": 2.0,
+      "unique": true
+    },
+    {
+      "id": "homing_add_projectile",
+      "name": "+1 Homing Bolt",
+      "description": "Fire an extra homing bolt (Max 8)",
+      "category": "weapon_upgrade",
+      "weapon_id": "homing",
+      "weight": 1.2,
+      "effect": { "stat": "projectile_count", "delta": 1, "max": 8 }
+    },
+    {
+      "id": "homing_damage_up",
+      "name": "Sharper Bolts",
+      "description": "+15% Homing Bolt Damage",
+      "category": "weapon_upgrade",
+      "weapon_id": "homing",
+      "weight": 1.0,
+      "effect": { "stat": "damage_mult", "factor": 1.15 }
+    },
+    {
+      "id": "homing_attack_speed_up",
+      "name": "Rapid Fire",
+      "description": "-10% Homing Cooldown",
+      "category": "weapon_upgrade",
+      "weapon_id": "homing",
+      "weight": 1.0,
+      "effect": { "stat": "cooldown_mult", "factor": 0.9 }
+    },
+    {
+      "id": "shield_add_orb",
+      "name": "+1 Shield Orb",
+      "description": "Gain an additional Flexbox orb (Max 6)",
+      "category": "weapon_upgrade",
+      "weapon_id": "orbiting",
+      "weight": 1.2,
+      "effect": { "stat": "orb_count", "delta": 1, "max": 6 }
+    },
+    {
+      "id": "shield_damage_up",
+      "name": "Hardened Flexbox",
+      "description": "+15% Shield Damage",
+      "category": "weapon_upgrade",
+      "weapon_id": "orbiting",
+      "weight": 1.0,
+      "effect": { "stat": "damage_mult", "factor": 1.15 }
+    },
+    {
+      "id": "shield_orbit_speed_up",
+      "name": "Turbo Orbit",
+      "description": "+15% Shield Orbit Speed",
+      "category": "weapon_upgrade",
+      "weapon_id": "orbiting",
+      "weight": 1.0,
+      "effect": { "stat": "orbit_speed_mult", "factor": 1.15 }
+    },
+    {
+      "id": "pulse_damage_up",
+      "name": "Strict Linting",
+      "description": "+15% Linter Pulse Damage",
+      "category": "weapon_upgrade",
+      "weapon_id": "pulse",
+      "weight": 1.0,
+      "effect": { "stat": "damage_mult", "factor": 1.15 }
+    },
+    {
+      "id": "pulse_radius_up",
+      "name": "Wider Scope",
+      "description": "+15% Linter Pulse Radius",
+      "category": "weapon_upgrade",
+      "weapon_id": "pulse",
+      "weight": 1.0,
+      "effect": { "stat": "radius_mult", "factor": 1.15 }
+    },
+    {
+      "id": "pulse_cooldown_up",
+      "name": "Watch Mode",
+      "description": "-10% Linter Cooldown",
+      "category": "weapon_upgrade",
+      "weapon_id": "pulse",
+      "weight": 1.0,
+      "effect": { "stat": "cooldown_mult", "factor": 0.9 }
+    },
+    {
+      "id": "codespray_projectile_count",
+      "name": "More Spray",
+      "description": "+2 Code Spray Pellets",
+      "category": "weapon_upgrade",
+      "weapon_id": "codespray",
+      "weight": 1.1,
+      "effect": { "stat": "projectile_count", "delta": 2, "max": 24 }
+    },
+    {
+      "id": "codespray_double_barrel",
+      "name": "Double Barrel",
+      "description": "Double Code Spray pellets (One-time)",
+      "category": "weapon_upgrade",
+      "weapon_id": "codespray",
+      "weight": 0.8,
+      "unique": true,
+      "effect": { "stat": "double_barrel", "value": true }
+    },
+    {
+      "id": "codespray_damage_up",
+      "name": "Sharp Syntax",
+      "description": "+20% Code Spray Damage",
+      "category": "weapon_upgrade",
+      "weapon_id": "codespray",
+      "weight": 1.0,
+      "effect": { "stat": "damage_mult", "factor": 1.2 }
+    },
+    {
+      "id": "codespray_range_up",
+      "name": "Longer Spray",
+      "description": "+30px Code Spray Range",
+      "category": "weapon_upgrade",
+      "weapon_id": "codespray",
+      "weight": 1.0,
+      "effect": { "stat": "range", "delta": 30.0, "max": 310.0 }
+    }
+  ]
+}
