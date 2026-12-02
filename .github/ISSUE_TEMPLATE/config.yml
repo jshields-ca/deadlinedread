@@ -1,8 +1,11 @@
 blank_issues_enabled: false
 contact_links:
-  - name: 🎮 Play Deadline Dread
-    url: https://scootr.ca/deadlinedread
-    about: Play the latest version of the game
-  - name: 📖 Read the Documentation
-    url: https://github.com/jshields-ca/deadlinedread#readme
-    about: Learn more about the project and how to contribute 
+  - name: 💬 Questions & Ideas (GitHub Discussions)
+    url: https://github.com/jshields-ca/deadlinedread/discussions
+    about: Ask questions, share strategies, or brainstorm rough ideas before opening an issue.
+  - name: 🔒 Report a Security Vulnerability
+    url: https://github.com/jshields-ca/deadlinedread/security/policy
+    about: Please report security issues privately — do not open a public bug report.
+  - name: 📖 Game Design & Art Style Docs
+    url: https://github.com/jshields-ca/deadlinedread/blob/main/docs/GDD.md
+    about: Read the current roadmap, mechanics, and 32x32 Neon Pixel Art guidelines.
