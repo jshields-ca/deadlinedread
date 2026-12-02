@@ -1,17 +1,17 @@
 extends Node2D
 ## Root gameplay scene for Phase 0 foundation: camera orientation scaling, HUD, and pause flow.
 
+var elapsed_seconds: float = 0.0
+var weapons_data: Dictionary = {}
+var enemies_data: Dictionary = {}
+var upgrades_data: Dictionary = {}
+
 @onready var player: Player = $Player
 @onready var camera: Camera2D = $Player/Camera2D
 @onready var joystick: TouchJoystick = $CanvasLayer/TouchJoystick
 @onready var status_label: Label = $CanvasLayer/TopBar/StatusLabel
 @onready var version_label: Label = $CanvasLayer/TopBar/VersionLabel
 @onready var pause_overlay: ColorRect = $CanvasLayer/PauseOverlay
-
-var elapsed_seconds: float = 0.0
-var weapons_data: Dictionary = {}
-var enemies_data: Dictionary = {}
-var upgrades_data: Dictionary = {}
 
 
 func _ready() -> void:

@@ -74,16 +74,16 @@ jobs:
       - name: Download Godot ${{ env.GODOT_VERSION }} (Linux x86_64)
         if: steps.godot-cache.outputs.cache-hit != 'true'
         run: |
-          mkdir -p ~/.local/godot
+          mkdir -p "$HOME/.local/godot"
           curl -fsSL -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-          unzip -q /tmp/godot.zip -d ~/.local/godot
-          chmod +x ~/.local/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64
+          unzip -q /tmp/godot.zip -d "$HOME/.local/godot"
+          chmod +x "$HOME/.local/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
 
       - name: Import and validate Godot project headlessly
         run: |
           set -o pipefail
-          ~/.local/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 --headless --path game --import --quit 2>&1 | tee /tmp/godot_import.log
-          ~/.local/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 --headless --path game --quit 2>&1 | tee /tmp/godot_run.log
+          "$HOME/.local/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" --headless --path game --import --quit 2>&1 | tee /tmp/godot_import.log
+          "$HOME/.local/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" --headless --path game --quit 2>&1 | tee /tmp/godot_run.log
           if grep -E "SCRIPT ERROR:|Parse Error:" /tmp/godot_import.log /tmp/godot_run.log; then
             echo "::error::Godot reported GDScript errors during headless validation."
             exit 1
