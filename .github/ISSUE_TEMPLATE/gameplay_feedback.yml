@@ -1,0 +1,68 @@
+name: 🎮 Gameplay & Balance Feedback
+description: Share playtest notes on combat feel, difficulty curves, controls, or readability
+title: "[FEEDBACK] "
+labels: ["gameplay", "balance", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Playtest feedback is the most valuable contribution during our alpha and beta milestones!
+
+  - type: dropdown
+    id: rating
+    attributes:
+      label: Overall Run Feel
+      options:
+        - "⭐⭐⭐⭐⭐ Loved it"
+        - "⭐⭐⭐⭐ Good — solid foundation"
+        - "⭐⭐⭐ Fair — needs tuning"
+        - "⭐⭐ Rough — frustrating moments"
+        - "⭐ Broken / unplayable"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform & Orientation Tested
+      options:
+        - Windows (Desktop)
+        - Linux (Desktop)
+        - Android (Portrait)
+        - Android (Landscape)
+        - Android (Both Portrait & Landscape)
+        - Web (HTML5)
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Game Version Tested
+      placeholder: "e.g., v0.2.0 or v0.9.0-beta.1"
+    validations:
+      required: true
+
+  - type: textarea
+    id: liked
+    attributes:
+      label: What Felt Great?
+      placeholder: Favorite weapon combo, enemy mechanic, audio/visual moment, or control feel...
+    validations:
+      required: true
+
+  - type: textarea
+    id: improve
+    attributes:
+      label: What Needs Improvement or Balancing?
+      placeholder: Too hard/easy spikes, unreadable sprites on phone, touch joystick drift, weak upgrades...
+    validations:
+      required: true
+
+  - type: textarea
+    id: performance
+    attributes:
+      label: Performance Notes (FPS / Battery / Heat)
+      placeholder: Any frame drops during big waves?
+    validations:
+      required: false

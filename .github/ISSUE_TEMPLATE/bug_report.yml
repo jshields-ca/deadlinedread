@@ -1,0 +1,93 @@
+name: 🐛 Bug Report
+description: Report a crash, broken mechanic, visual glitch, or platform bug
+title: "[BUG] "
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! Clear reports help us fix issues faster and credit you in the release notes.
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe the bug clearly and concisely.
+      placeholder: Example — Homing bolts stop curving when a Scope Creep Blob splits.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: Exact steps so we can reproduce the issue reliably.
+      placeholder: |
+        1. Start a run on Blueprint arena
+        2. Unlock Code Spray and pick Double Barrel
+        3. Observe projectile count
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs. Actual Behavior
+      placeholder: |
+        - Expected: ...
+        - Actual: ...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Windows
+        - Linux
+        - Android
+        - Web (HTML5)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: orientation
+    attributes:
+      label: Screen Orientation (Android / Resizable Window)
+      options:
+        - Landscape
+        - Portrait
+        - Rotated mid-run (Portrait <-> Landscape)
+        - N/A (Desktop fixed window)
+    validations:
+      required: false
+
+  - type: dropdown
+    id: input_method
+    attributes:
+      label: Input Method
+      options:
+        - Keyboard (WASD / Arrows)
+        - Gamepad
+        - Touch Virtual Joystick
+        - Mixed
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Game Version & OS
+      placeholder: "e.g., v0.2.0 on Android 15 (Pixel 8) or Windows 11"
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Screenshots, Videos, or Console Logs
+      description: Paste any Godot console errors or attach screenshots/clips below.
+      render: text
+    validations:
+      required: false

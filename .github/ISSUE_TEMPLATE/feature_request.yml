@@ -1,0 +1,49 @@
+name: 💡 Feature Request
+description: Suggest a new weapon, enemy, boss, arena, or gameplay improvement
+title: "[FEATURE] "
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Got an idea for a developer-themed weapon, enemy, boss, or quality-of-life feature? Tell us about it!
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Feature Area
+      options:
+        - Weapon / Evolution
+        - Enemy / Boss
+        - Arena / Stage
+        - Progression / Upgrades / Classes
+        - UI / UX / Controls
+        - Cross-Platform (Windows / Linux / Android / Web)
+        - Performance / Tooling
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Feature Description
+      description: What should this feature do and why would it make Deadline Dread more fun?
+      placeholder: Example — "Git Revert" boomerang weapon that pierces bugs on the way out and pulls XP gems on return.
+    validations:
+      required: true
+
+  - type: textarea
+    id: gameplay_impact
+    attributes:
+      label: Gameplay & Balance Considerations
+      description: How does it fit alongside existing weapons/enemies or Portrait/Landscape play?
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: Willingness to Help
+      options:
+        - label: I'm sharing an idea for discussion
+        - label: I'd be interested in helping implement or playtest this

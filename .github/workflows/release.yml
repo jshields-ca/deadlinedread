@@ -23,12 +23,29 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Extract formatted release notes from CHANGELOG.md
-        id: notes
+      - name: Build formatted release notes with contributor credits
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG_NAME: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
         run: |
           python3 tools/extract_release_notes.py "$TAG_NAME" > /tmp/release_notes.md
+
+          AUTO_NOTES=$(gh api -X POST "repos/${REPO}/releases/generate-notes" \
+            -f tag_name="$TAG_NAME" \
+            --jq '.body' || true)
+
+          if [ -n "$AUTO_NOTES" ]; then
+            {
+              echo ""
+              echo "---"
+              echo ""
+              echo "## 🙏 Pull Requests & Contributors"
+              echo ""
+              echo "$AUTO_NOTES"
+            } >> /tmp/release_notes.md
+          fi
+
           cat /tmp/release_notes.md
 
       - name: Publish GitHub Release
@@ -36,12 +53,12 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG_NAME: ${{ github.ref_name }}
         run: |
-          PRERELEASE_FLAG=""
+          ARGS=(
+            --title "Deadline Dread ${TAG_NAME}"
+            --notes-file /tmp/release_notes.md
+            --verify-tag
+          )
           if [[ "$TAG_NAME" == *-* ]]; then
-            PRERELEASE_FLAG="--prerelease"
+            ARGS+=(--prerelease)
           fi
-          gh release create "$TAG_NAME" \
-            --title "Deadline Dread ${TAG_NAME}" \
-            --notes-file /tmp/release_notes.md \
-            --verify-tag \
-            $PRERELEASE_FLAG
+          gh release create "$TAG_NAME" "${ARGS[@]}"

@@ -1,0 +1,39 @@
+name: 🎨 Pixel Art or Audio Contribution
+description: Propose or submit 32x32 Neon Pixel Art sprites, tilesets, SFX, or music
+title: "[ASSET] "
+labels: ["art", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before submitting assets, please check our **[32×32 Neon Pixel Art Style Bible](https://github.com/jshields-ca/deadlinedread/blob/main/docs/ART_STYLE.md)** so new sprites and sounds match the game's dark-IDE neon palette.
+
+  - type: dropdown
+    id: asset_type
+    attributes:
+      label: Asset Type
+      options:
+        - Character / Enemy Sprite (32x32 or 48x48)
+        - Boss Sprite (64x64+)
+        - Seamless Arena Tileset
+        - UI / Weapon / Upgrade Icon
+        - Sound Effect (SFX)
+        - Background Music Track
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: Description & Preview
+      description: Describe the asset and drag-and-drop PNG/GIF/audio previews below.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: license_confirm
+    attributes:
+      label: Asset Licensing (CC BY-SA 4.0)
+      options:
+        - label: I created this asset (or have full rights to submit it) and agree to license it under CC BY-SA 4.0 per LICENSE-ASSETS.
+          required: true
