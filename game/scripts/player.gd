@@ -9,7 +9,7 @@ signal died
 
 const BASE_XP_TO_LEVEL: float = 90.0
 const XP_LEVEL_GROWTH: float = 1.18
-const INVULN_DURATION: float = 0.65
+const INVULN_DURATION: float = 0.45
 
 @export var base_speed: float = 145.0
 @export var base_max_health: float = 100.0

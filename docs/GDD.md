@@ -1,6 +1,6 @@
 # Deadline Dread — Game Design Document (GDD)
 
-**Version:** 0.1.0 (Godot 4 Rebuild)
+**Version:** 0.2.0 (Godot 4 Core Vertical Slice)
 **Genre:** 2D Top-Down Survivors-Like Action Roguelite
 **Platforms:** Windows, Linux, Android (Portrait & Landscape), Web (HTML5)
 **Visual Style:** 32×32 Neon Pixel Art (see [ART_STYLE.md](ART_STYLE.md))
@@ -29,7 +29,7 @@ Play as an overworked software developer trapped inside a living codebase as a c
 ### Phase 1 Core Weapons (Ported & Fixed from v3)
 | ID | Name | Role | Mechanics |
 | :--- | :--- | :--- | :--- |
-| `homing` | **Homing Bolts** | Precision single-target | Fires auto-steering bolts toward nearest targets with true turn-rate homing and target re-acquisition. Max 8 bolts. |
+| `homing` | **Stack Tracer** (`TRC`) | Precision single-target | Fires auto-steering trace bolts toward nearest targets with true turn-rate homing and target re-acquisition. Max 8 bolts. |
 | `orbiting` | **CSS Flexbox Shield** | Defensive melee ring | Glowing layout orbs orbit the player, damaging enemies on contact with per-enemy hit cooldowns. Max 6 orbs. |
 | `pulse` | **Automated Linter** | Radial AoE burst | Periodically expands a neon magenta lint ring around the player, damaging and knocking back enemies caught inside. |
 | `codespray` | **Code Spray** | Close-range shotgun | Fires a spread cone of high-velocity syntax pellets when an enemy enters range; supports *Double Barrel* upgrade. |
@@ -39,6 +39,7 @@ Play as an overworked software developer trapped inside a living codebase as a c
 - **Firewall** (Damaging neon trail left behind player movement)
 - **Garbage Collector** (Autonomous sweeping drone)
 - **Weapon Evolutions:** Pairing a maxed weapon with its matching passive unlocks an evolved ultimate tier.
+- **Random Arena Powerups:** Periodic on-map drops including *Espresso Shot* (heal + brief speed burst), *`git pull` Magnet* (vacuums all XP gems), and *`rm -rf` Purge* (screen-clear shockwave).
 
 ---
 
