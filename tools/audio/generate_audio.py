@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Deterministic procedural retro SFX and looping dark-synthwave soundtrack generator.
 
-Generates royalty-free 44.1kHz 16-bit PCM WAV files into game/assets/audio/ (CC BY-SA 4.0).
+Generates 44.1kHz 16-bit PCM WAV files into game/assets/audio/ (All Rights Reserved — see LICENSE-ASSETS).
 """
 
 from __future__ import annotations

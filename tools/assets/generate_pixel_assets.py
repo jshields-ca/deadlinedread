@@ -3,7 +3,7 @@
 
 All sprites strictly follow docs/ART_STYLE.md: dark #0b0e14 1px outlines, dark-IDE neon
 palette, 2-frame animation strips for entities, and seamless 128x128 biome floor patterns.
-Output files are saved under game/assets/ (CC BY-SA 4.0).
+Output files are saved under game/assets/ (All Rights Reserved — see LICENSE-ASSETS).
 """
 
 from __future__ import annotations

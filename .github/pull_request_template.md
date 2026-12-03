@@ -21,4 +21,4 @@
 ## Attribution & Licensing
 <!-- If this PR fixes a bug or implements an idea reported by someone else, tag them here so they can be credited in the release notes! -->
 - Thanks / Reported by: @
-- [ ] I agree that code changes are contributed under **GNU GPLv3** (`LICENSE`) and any assets under `game/assets/` under **CC BY-SA 4.0** (`LICENSE-ASSETS`).
+- [ ] I agree that my contribution may be distributed under **GNU GPLv3** (`LICENSE`) and included in official commercial builds of Deadline Dread (`CONTRIBUTING.md` / `LICENSE-ASSETS`).

@@ -5,7 +5,7 @@
 [![Security](https://img.shields.io/badge/security-automated-blue.svg)](https://github.com/jshields-ca/deadlinedread/actions/workflows/security.yml)
 [![Engine](https://img.shields.io/badge/engine-Godot%204-478CBF.svg)](https://godotengine.org/)
 [![Code License](https://img.shields.io/badge/code-GPLv3-blue.svg)](LICENSE)
-[![Asset License](https://img.shields.io/badge/assets-CC%20BY--SA%204.0-lightgrey.svg)](LICENSE-ASSETS)
+[![Asset License](https://img.shields.io/badge/assets-All%20Rights%20Reserved-orange.svg)](LICENSE-ASSETS)
 
 > A cross-platform 2D survivors-like action roguelite set in a neon developer nightmare. Survive endless waves of Bugs, Scope Creep, Buffer Overflows, and Production Outages!
 
@@ -83,7 +83,7 @@ For full game mechanics and art guidelines, see:
 ```text
 deadlinedread/
 ├── game/                   # Godot 4 project root (project.godot)
-│   ├── assets/             # Sprites, tilesets, fonts, SFX, music (CC BY-SA 4.0)
+│   ├── assets/             # Sprites, tilesets, icons, SFX, music (All Rights Reserved)
 │   ├── data/               # Data-driven JSON tables (weapons, enemies, upgrades)
 │   ├── scenes/             # Godot .tscn scenes
 │   └── scripts/            # GDScript game logic (GPLv3)
@@ -93,7 +93,7 @@ deadlinedread/
 ├── VERSION                 # Single source of truth for current SemVer
 ├── CHANGELOG.md            # Human-readable release notes & history
 ├── LICENSE                 # GNU GPLv3 (source code)
-└── LICENSE-ASSETS          # CC BY-SA 4.0 (art & audio assets)
+└── LICENSE-ASSETS          # All Rights Reserved (art, audio & brand)
 ```
 
 ---
@@ -123,7 +123,7 @@ Feedback, bug reports, balance ideas, and small well-scoped PRs are welcome!
 ## 📄 Licensing
 
 - **Source Code** (`game/scripts/`, `game/scenes/`, `game/data/`, `tools/`, `.github/`): **[GNU General Public License v3.0 (GPL-3.0)](LICENSE)**
-- **Art & Audio Assets** (`game/assets/`): **[Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)](LICENSE-ASSETS)**
+- **Art, Audio & Brand** (`game/assets/` & "Deadline Dread" name/logo): **[All Rights Reserved](LICENSE-ASSETS)** *(personal local builds/playtesting permitted; redistribution or commercial resale prohibited without permission)*
 
 ---
 
