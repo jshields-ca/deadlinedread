@@ -10,6 +10,8 @@ enum GameState {
 }
 
 const ARENA_HALF_SIZE: Vector2 = Vector2(960.0, 960.0)
+const LANDSCAPE_BASE_SIZE: Vector2i = Vector2i(800, 450)
+const PORTRAIT_BASE_SIZE: Vector2i = Vector2i(450, 800)
 
 var _state: GameState = GameState.TITLE
 var _elapsed_seconds: float = 0.0
@@ -153,7 +155,8 @@ func _populate_upgrade_cards() -> void:
 		var badge: String = "[NEW]" if cat == "weapon_unlock" else ("[WPN]" if cat == "weapon_upgrade" else "[STAT]")
 		var btn := Button.new()
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		btn.custom_minimum_size = Vector2(260.0, 42.0)
+		btn.custom_minimum_size = Vector2(290.0, 46.0)
+		btn.add_theme_font_size_override("font_size", 13)
 		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		btn.text = "[%d] %s %s — %s" % [
 			i + 1,
@@ -212,12 +215,19 @@ func _get_visible_half_extents() -> Vector2:
 
 
 func _on_viewport_size_changed() -> void:
-	var vp_size: Vector2 = get_viewport().get_visible_rect().size
-	if vp_size.x <= 0.0 or vp_size.y <= 0.0:
+	# Mirror logical base resolution between Landscape (800x450) and Portrait (450x800)
+	# so HUD typography, modals, and 32x32 sprites stay balanced in both orientations.
+	var win: Window = get_window()
+	if win == null:
 		return
-	var is_portrait: bool = vp_size.y > vp_size.x
-	var zoom_scalar: float = 0.85 if is_portrait else 1.0
-	camera.zoom = Vector2(zoom_scalar, zoom_scalar)
+	var win_size: Vector2i = win.size
+	if win_size.x <= 0 or win_size.y <= 0:
+		return
+	var is_portrait: bool = win_size.y > win_size.x
+	var target_scale_size: Vector2i = PORTRAIT_BASE_SIZE if is_portrait else LANDSCAPE_BASE_SIZE
+	if win.content_scale_size != target_scale_size:
+		win.content_scale_size = target_scale_size
+	camera.zoom = Vector2.ONE
 
 
 func _on_enemy_killed(enemy_pos: Vector2, xp_value: float, _enemy_id: String, _color: Color) -> void:

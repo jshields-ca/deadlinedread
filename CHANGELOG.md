@@ -8,15 +8,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+---
+
+## [0.2.0] - 2026-12-03
+
 ### 🚀 Gameplay & Combat (Phase 1 — Core Vertical Slice)
-- **Spatial Horde Core (`EnemyManager`):** Off-screen camera-aware spawning for both Portrait and Landscape viewports, O(N) spatial-hash enemy separation so hordes surround instead of stacking, and pause-safe combat timers.
+- **Spatial Horde Core (`EnemyManager`):** Camera-aware off-screen spawning for both Portrait and Landscape viewports, O(N) spatial-hash enemy separation so hordes surround instead of stacking, and pause-safe combat timers.
 - **All 4 Core Weapons Rebuilt & Fixed (`WeaponSystem`):**
-  - **Homing Bolts** with true turn-rate steering and target re-acquisition (up to 8 bolts).
-  - **CSS Flexbox Shield** with per-enemy hit cooldowns and working orb count upgrades (1→6 orbs).
-  - **Automated Linter** expanding radial AoE ring with outward knockback.
-  - **Code Spray** close-range shotgun cone with working damage scaling, spread/range upgrades, and one-time *Double Barrel*.
+  - **Stack Tracer** *(renamed from Homing Bolts, HUD tag `TRC`)* — true turn-rate steering and target re-acquisition (up to 8 bolts).
+  - **CSS Flexbox Shield** (`FLX`) — per-enemy hit cooldowns and working orb count upgrades (`1 → 6` orbs).
+  - **Automated Linter** (`LNT`) — expanding radial AoE ring with outward knockback.
+  - **Code Spray** (`SPY`) — close-range shotgun cone with working damage scaling, spread/range upgrades, and one-time *Double Barrel*.
 - **All 6 Core Enemy Archetypes:** *Bug*, *Mutated Bug*, *Creep*, *Tech Debt Tank* (with working 45s guarantee timer & death shockwave), *Scope Creep Blob* (pause-safe timed & on-death splitting), and *Buffer Overflow* (knockback-immune with 75%/50%/25% HP fragment bursts).
 - **Progression & Run Lifecycle:** Batched magnetic XP gems (`XpManager`), unified particle/shockwave VFX across all weapons (`VfxManager`), weighted 3-card Level-Up modal (`1`/`2`/`3` hotkeys, gamepad, and touch), Title Screen, Pause Menu, touch Pause button, and Game Over run summary with clean full-state reset.
+
+### ⚖️ Balance & Portrait/Landscape UX Polish (Review Gate 1)
+- **Orientation-Mirrored UI Scaling:** Automatically mirrors base viewport scale between `800×450` (Landscape) and `450×800` (Portrait) so menus, HUD text, and sprites keep consistent physical proportions on both monitors and phones.
+- **Enemy Threat Tuning:** Increased enemy contact damage by ~10% across all archetypes and tightened post-hit invulnerability frames (`0.65s → 0.45s`) to reward active dodging.
 
 ---
 

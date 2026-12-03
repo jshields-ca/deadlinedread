@@ -75,7 +75,7 @@ func get_state(weapon_id: String) -> Dictionary:
 func get_hud_summary() -> String:
 	var parts: Array[String] = []
 	var short_names: Dictionary = {
-		"homing": "HMG",
+		"homing": "TRC",
 		"orbiting": "FLX",
 		"pulse": "LNT",
 		"codespray": "SPY",

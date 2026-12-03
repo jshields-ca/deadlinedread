@@ -1,6 +1,6 @@
 # 🎮 Deadline Dread
 
-[![Version](https://img.shields.io/badge/version-0.1.0--dev-4CAF50.svg)](https://github.com/jshields-ca/deadlinedread/releases)
+[![Version](https://img.shields.io/badge/version-0.2.0--alpha-4CAF50.svg)](https://github.com/jshields-ca/deadlinedread/releases)
 [![CI](https://github.com/jshields-ca/deadlinedread/actions/workflows/ci.yml/badge.svg)](https://github.com/jshields-ca/deadlinedread/actions/workflows/ci.yml)
 [![Security](https://img.shields.io/badge/security-automated-blue.svg)](https://github.com/jshields-ca/deadlinedread/actions/workflows/security.yml)
 [![Engine](https://img.shields.io/badge/engine-Godot%204-478CBF.svg)](https://godotengine.org/)
@@ -11,7 +11,7 @@
 
 ---
 
-## 🎯 Project Status (v0.1.0 — Godot 4 Rebuild)
+## 🎯 Project Status (v0.2.0 — Core Vertical Slice)
 
 **Deadline Dread** is actively being rebuilt in **Godot 4 (GDScript)** with a crisp **32×32 Neon Pixel Art** aesthetic, targeting native builds on:
 - **Windows** (x86_64)
@@ -27,7 +27,7 @@
 ## ✨ Core Gameplay & Design
 
 - **Auto-Attacking Survivors Combat** — Focus on dodging, positioning, and build crafting as hordes escalate.
-- **Developer-Themed Arsenal** — *Homing Bolts*, *CSS Flexbox Shield*, *Automated Linter*, *Code Spray*, plus planned weapon evolutions and new tools.
+- **Developer-Themed Arsenal** — *Stack Tracer*, *CSS Flexbox Shield*, *Automated Linter*, *Code Spray*, plus planned weapon evolutions, random arena powerups, and new tools.
 - **Distinct Enemy Behaviors** — *Bugs*, *Mutated Bugs*, *Creeps*, *Tanks*, splitting *Scope Creep Blobs*, threshold-bursting *Buffer Overflows*, *Feature Requests*, and timed *Boss Encounters*.
 - **Dual-Orientation Support** — Seamless Portrait and Landscape scaling with Keyboard, Gamepad, and floating Android touch joystick support.
 - **32×32 Neon Pixel Art & Procedural Retro Audio** — High-contrast dark-IDE palette built for legibility on both monitors and phones.
@@ -42,10 +42,10 @@ For full game mechanics and art guidelines, see:
 
 | Version | Milestone | Focus |
 | :--- | :--- | :--- |
-| **`0.1.0`** | **Foundation** *(Current)* | Godot 4 project scaffold, fixed-timestep loop, Portrait/Landscape camera & virtual joystick, CI/security automation |
-| **`0.2.0`** | **Core Vertical Slice** | Scrolling world, enemy separation, all 4 weapons & 6 enemy types rebuilt and fixed, XP & level-up cards |
+| **`0.1.0`** | **Foundation** *(Done)* | Godot 4 project scaffold, fixed-timestep loop, Portrait/Landscape camera & virtual joystick, CI/security automation |
+| **`0.2.0`** | **Core Vertical Slice** *(Current)* | Scrolling world, enemy separation, all 4 weapons & 6 enemy types rebuilt and fixed, XP & level-up cards |
 | **`0.3.0`** | **Art, Audio & Juice** | Full 32×32 Neon Pixel Art sprite set, 3 biome tilemaps, synthesized retro SFX + music, hit-flash & damage numbers |
-| **`0.4.0`** | **Director & Bosses** | Scripted 10–12 min Wave Director, Feature Request enemy, new weapons & evolutions, 2 Boss encounters |
+| **`0.4.0`** | **Director, Powerups & Bosses** | Scripted 10–12 min Wave Director, random arena powerups, Feature Request enemy, new weapons & evolutions, 2 Bosses |
 | **`0.5.0`** | **Meta & Platform UX** | Starter dev classes, persistent meta-progression, run stats breakdown, Android/Desktop UX polish |
 | **`0.9.0-beta.1`** | **Public Beta** | Performance profiling, automated Windows/Linux/Android release artifacts, public tester feedback |
 
