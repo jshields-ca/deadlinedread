@@ -8,8 +8,7 @@ signal leveled_up(new_level: int)
 signal damaged(amount: float)
 signal died
 
-const BASE_XP_TO_LEVEL: float = 90.0
-const XP_LEVEL_GROWTH: float = 1.18
+const BASE_XP_TO_LEVEL: float = 40.0
 const INVULN_DURATION: float = 0.45
 const ANIM_FPS: float = 6.0
 
@@ -126,11 +125,17 @@ func gain_xp(amount: float) -> void:
 	while xp >= xp_to_next_level:
 		xp -= xp_to_next_level
 		level += 1
-		xp_to_next_level = floor(xp_to_next_level * XP_LEVEL_GROWTH)
+		xp_to_next_level = compute_xp_for_level(level)
 		pending_level_ups += 1
 	xp_changed.emit(xp, xp_to_next_level, level)
 	if pending_level_ups > 0:
 		leveled_up.emit(level)
+
+
+func compute_xp_for_level(target_level: int) -> float:
+	## Smooth quadratic+linear curve: fast early upgrades, steady mid/late combat flow.
+	var lv_offset: float = float(maxi(0, target_level - 1))
+	return BASE_XP_TO_LEVEL + lv_offset * 35.0 + lv_offset * lv_offset * 8.0
 
 
 func consume_pending_level_up() -> bool:
@@ -161,8 +166,10 @@ func _draw() -> void:
 		var src := Rect2(frame_idx * fw, 0.0, fw, fh)
 		var dst := Rect2(-16.0, -16.0, 32.0, 32.0)
 		if _facing_left:
-			dst = Rect2(16.0, -16.0, -32.0, 32.0)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1.0, 1.0))
 		draw_texture_rect_region(_sprite_sheet, dst, src, tint)
+		if _facing_left:
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	else:
 		draw_rect(Rect2(-12.0, -12.0, 24.0, 24.0), Color("#00e5ff"), true)
 

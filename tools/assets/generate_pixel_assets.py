@@ -262,49 +262,51 @@ def build_entity_sprites(sprites_dir: pathlib.Path) -> None:
         render_pixel_grid(crp_f2, crp_pal, scale=2),
     ]).save(sprites_dir / "enemy_creep_sheet.png")
 
-    # 5. Tech Debt Tank (TANK): Heavy Violet Monolith Mech (48x48 x 2 -> 16x16 * 3)
+    # 5. Tech Debt Tank (TANK): Animated Heavy Violet Server-Mech with blinking siren & stomping treads
     tank_pal = {
         "p": _rgba("#9b4dff"),
         "d": _rgba("#4e1e8f"),
         "h": _rgba("#d2adff"),
-        "k": _rgba("#1e1b2e"),
+        "k": _rgba("#1a1728"),
+        "t": _rgba("#383254"),
         "y": _rgba("#ffe600"),
-        "r": _rgba("#ff4d4d"),
+        "r": _rgba("#ff3b3b"),
+        "w": WHITE,
     }
     tank_f1 = [
-        "................",
-        "..kkkhhhhhhkkk..",
-        ".kkdppppppppdkk.",
-        ".kdkppppppppkdk.",
-        ".kkdppprrpppdKK.".lower(),
-        ".kdkppprrpppkdk.",
-        ".kkdppppppppdkk.",
-        ".kdkppyyyyppkdk.",
-        ".kkdppppppppdkk.",
-        ".kdkddddddddkdk.",
-        ".kkdppppppppdkk.",
-        ".kdkppppppppkdk.",
-        ".kkddddddddddkk.",
-        "..kkkddddddkkk..",
+        "......rrrr......",
+        ".....rrwwrr.....",
+        "..ttthhhhhhttt..",
+        ".tkdppppppppdkt.",
+        ".ktdppprrpppdkt.",
+        ".tkdppppppppdkt.",
+        ".ktdppyyyyppdkt.",
+        ".tkdppppppppdkt.",
+        ".ktddddddddddkt.",
+        ".tkdppkppkppdkt.",
+        ".ktdppppppppdkt.",
+        ".tkddddddddddkt.",
+        "..tttddddddttt..",
+        "..k.k......k.k..",
         "................",
         "................",
     ]
     tank_f2 = [
         "................",
-        "..dkkhhhhhhkkd..",
-        ".kdkppppppppkdk.",
-        ".kkdppppppppdkk.",
-        ".kdkppprrpppkdk.",
-        ".kkdppprrpppdkk.",
-        ".kdkppppppppkdk.",
-        ".kkdppyyyyppdkk.",
-        ".kdkppppppppkdk.",
-        ".kkdddddddddDkk.".lower(),
-        ".kdkppppppppkdk.",
-        ".kkdppppppppdkk.",
-        ".kdkddddddddkdk.",
-        "..dkkddddddkkd..",
-        "................",
+        "......yyyy......",
+        ".....yywwyy.....",
+        "..kkthhhhhhtkk..",
+        ".ktdppppppppdtk.",
+        ".tkdppyyyyppdtk.",
+        ".ktdppppppppdtk.",
+        ".tkdpprrrrppdtk.",
+        ".ktdppppppppdtk.",
+        ".tkddddddddddtk.",
+        ".ktdppkppkppdtk.",
+        ".tkdppppppppdtk.",
+        ".ktddddddddddtk.",
+        "..kkkddddddkkk..",
+        "...t.t....t.t...",
         "................",
     ]
     pack_horizontal_strip([
@@ -534,59 +536,79 @@ def build_entity_sprites(sprites_dir: pathlib.Path) -> None:
 
 
 def build_biome_tilesets(tiles_dir: pathlib.Path) -> None:
-    """Create 3 crisp seamless 128x128 pixel-art arena floor tiles."""
+    """Create 3 crisp seamless 256x256 pixel-art arena floor tiles (4x larger repeat period)."""
     tiles_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1. Blueprint Grid Biome
-    bp = Image.new("RGBA", (128, 128), _rgba("#151b24"))
+    # 1. Blueprint Grid Biome (256x256 seamless schematic floor)
+    bp = Image.new("RGBA", (256, 256), _rgba("#151b24"))
     d = ImageDraw.Draw(bp)
-    for x in range(0, 128, 32):
-        col = _rgba("#263b52") if x == 0 else _rgba("#1d2b3b")
-        d.line([(x, 0), (x, 127)], fill=col)
-    for y in range(0, 128, 32):
-        col = _rgba("#263b52") if y == 0 else _rgba("#1d2b3b")
-        d.line([(0, y), (127, y)], fill=col)
-    # Technical drafting crosshairs
-    for cx, cy in ((32, 32), (96, 96)):
-        d.line([(cx - 4, cy), (cx + 4, cy)], fill=_rgba("#365d82"))
-        d.line([(cx, cy - 4), (cx, cy + 4)], fill=_rgba("#365d82"))
-    d.rectangle([62, 62, 66, 66], outline=_rgba("#2a4460"))
+    for x in range(0, 256, 32):
+        col = _rgba("#273e57") if x % 128 == 0 else _rgba("#1b2838")
+        d.line([(x, 0), (x, 255)], fill=col)
+    for y in range(0, 256, 32):
+        col = _rgba("#273e57") if y % 128 == 0 else _rgba("#1b2838")
+        d.line([(0, y), (255, y)], fill=col)
+    for cx, cy in ((32, 32), (160, 64), (96, 192), (224, 160)):
+        d.line([(cx - 5, cy), (cx + 5, cy)], fill=_rgba("#365d82"))
+        d.line([(cx, cy - 5), (cx, cy + 5)], fill=_rgba("#365d82"))
+    # Subtle schematic callout rectangles & dashed guide marks
+    d.rectangle([52, 108, 108, 140], outline=_rgba("#243b54"))
+    d.rectangle([174, 174, 212, 212], outline=_rgba("#243b54"))
+    d.line([(108, 124), (144, 124), (160, 140)], fill=_rgba("#26425e"))
     bp.save(tiles_dir / "tile_blueprint.png")
 
-    # 2. Code Matrix Biome (muted dark IDE syntax bars, low contrast so neon pops)
-    code = Image.new("RGBA", (128, 128), _rgba("#12171d"))
+    # 2. Code Matrix Biome (256x256 dark IDE syntax blocks with varied indentation)
+    code = Image.new("RGBA", (256, 256), _rgba("#12171d"))
     dc = ImageDraw.Draw(code)
-    for y in range(0, 128, 16):
-        dc.line([(0, y), (127, y)], fill=_rgba("#161d24"))
-    syntax_bars = [
-        (8, 10, 26, "#1f3a2e"), (30, 10, 56, "#1d3140"), (62, 10, 84, "#242c38"),
-        (16, 26, 44, "#1d3140"), (50, 26, 92, "#1f3a2e"),
-        (16, 42, 34, "#2d2840"), (40, 42, 74, "#242c38"), (80, 42, 110, "#1f3a2e"),
-        (8, 58, 32, "#1f3a2e"), (38, 58, 66, "#1d3140"),
-        (24, 74, 62, "#242c38"), (68, 74, 104, "#1f3a2e"),
-        (16, 90, 48, "#1d3140"), (54, 90, 86, "#2d2840"),
-        (8, 106, 28, "#1f3a2e"), (34, 106, 76, "#242c38"), (82, 106, 114, "#1d3140"),
+    for y in range(0, 256, 16):
+        dc.line([(0, y), (255, y)], fill=_rgba("#151c23"))
+    dc.line([(128, 0), (128, 255)], fill=_rgba("#18212b"))
+    blocks = [
+        (10, 8, 36, "#1f3a2e"), (42, 8, 78, "#1d3140"), (84, 8, 114, "#242c38"),
+        (18, 24, 54, "#1d3140"), (60, 24, 108, "#1f3a2e"),
+        (26, 40, 48, "#2d2840"), (54, 40, 96, "#242c38"),
+        (18, 56, 66, "#1f3a2e"), (72, 56, 118, "#1d3140"),
+        (10, 88, 30, "#2d2840"), (36, 88, 86, "#242c38"),
+        (22, 104, 62, "#1f3a2e"), (68, 104, 110, "#1d3140"),
+        (140, 24, 168, "#1f3a2e"), (174, 24, 224, "#1d3140"),
+        (152, 40, 198, "#242c38"), (204, 40, 244, "#1f3a2e"),
+        (152, 56, 182, "#2d2840"), (188, 56, 234, "#1d3140"),
+        (140, 120, 178, "#1f3a2e"), (184, 120, 238, "#242c38"),
+        (14, 152, 46, "#1d3140"), (52, 152, 98, "#1f3a2e"),
+        (24, 168, 76, "#2d2840"), (82, 168, 120, "#242c38"),
+        (14, 200, 42, "#1f3a2e"), (48, 200, 106, "#1d3140"),
+        (142, 168, 174, "#2d2840"), (180, 168, 236, "#1f3a2e"),
+        (154, 184, 210, "#1d3140"), (216, 184, 246, "#242c38"),
+        (142, 216, 190, "#1f3a2e"), (196, 216, 234, "#1d3140"),
+        (154, 232, 206, "#242c38"),
     ]
-    for x0, y0, x1, hex_col in syntax_bars:
+    for x0, y0, x1, hex_col in blocks:
         dc.rectangle([x0, y0, x1, y0 + 3], fill=_rgba(hex_col))
     code.save(tiles_dir / "tile_code.png")
 
-    # 3. PCB Circuit Board Biome (seamless traces & glowing micro-via solder pads)
-    pcb = Image.new("RGBA", (128, 128), _rgba("#11191a"))
+    # 3. PCB Circuit Board Biome (256x256 varied asymmetric traces & dual IC chips)
+    pcb = Image.new("RGBA", (256, 256), _rgba("#11191a"))
     dp = ImageDraw.Draw(pcb)
-    trace = _rgba("#1c3834")
-    trace_hi = _rgba("#254d45")
+    trace = _rgba("#1a3531")
+    trace_hi = _rgba("#244b43")
     pad = _rgba("#2f6e5c")
-    # Seamless vertical & horizontal bus traces
-    dp.line([(16, 0), (16, 127)], fill=trace, width=2)
-    dp.line([(80, 0), (80, 48), (96, 64), (96, 127)], fill=trace, width=2)
-    dp.line([(0, 32), (48, 32), (64, 48), (127, 48)], fill=trace_hi, width=2)
-    dp.line([(0, 96), (32, 96), (48, 112), (127, 112)], fill=trace, width=2)
-    # IC chip pads & solder vias
-    for px, py in ((16, 32), (64, 48), (80, 48), (96, 64), (48, 112), (16, 96)):
+    # Seamless edge-matched vertical & horizontal bus traces
+    dp.line([(32, 0), (32, 96), (48, 112), (48, 208), (32, 224), (32, 255)], fill=trace, width=2)
+    dp.line([(160, 0), (160, 64), (192, 96), (192, 176), (160, 208), (160, 255)], fill=trace_hi, width=2)
+    dp.line([(0, 48), (80, 48), (96, 64), (208, 64), (224, 48), (255, 48)], fill=trace_hi, width=2)
+    dp.line([(0, 176), (64, 176), (96, 208), (224, 208), (240, 176), (255, 176)], fill=trace, width=2)
+    dp.line([(96, 64), (96, 144), (128, 176)], fill=trace, width=2)
+    # Two distinct IC chip footprints
+    dp.rectangle([86, 108, 122, 144], fill=_rgba("#152223"), outline=trace_hi)
+    dp.rectangle([196, 116, 224, 152], fill=_rgba("#152223"), outline=trace)
+    for pin_y in range(114, 142, 8):
+        dp.line([(80, pin_y), (86, pin_y)], fill=pad, width=2)
+        dp.line([(122, pin_y), (128, pin_y)], fill=pad, width=2)
+    # Glowing micro-via solder pads
+    vias = [(32, 48), (96, 64), (160, 64), (192, 96), (48, 176), (96, 208), (160, 208), (224, 48), (192, 176)]
+    for px, py in vias:
         dp.rectangle([px - 3, py - 3, px + 3, py + 3], fill=pad, outline=_rgba("#0d1414"))
         dp.point((px, py), fill=_rgba("#4caf50"))
-    dp.rectangle([38, 60, 58, 80], fill=_rgba("#162324"), outline=trace_hi)
     pcb.save(tiles_dir / "tile_circuit.png")
 
 

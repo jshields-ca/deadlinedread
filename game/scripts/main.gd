@@ -18,6 +18,7 @@ var _state: GameState = GameState.TITLE
 var _elapsed_seconds: float = 0.0
 var _kills: int = 0
 var _shake_strength: float = 0.0
+var _screen_shake_enabled: bool = true
 var _upgrade_manager := UpgradeManager.new()
 var _current_choices: Array[Dictionary] = []
 
@@ -32,6 +33,7 @@ var _current_choices: Array[Dictionary] = []
 @onready var joystick: TouchJoystick = $CanvasLayer/TouchJoystick
 
 @onready var xp_bar: ProgressBar = $CanvasLayer/XpProgressBar
+@onready var xp_label: Label = $CanvasLayer/XpProgressBar/XpLabel
 @onready var hp_label: Label = $CanvasLayer/HudMargin/HudVBox/RowTop/HpLabel
 @onready var timer_label: Label = $CanvasLayer/HudMargin/HudVBox/RowTop/TimerLabel
 @onready var level_label: Label = $CanvasLayer/HudMargin/HudVBox/RowTop/LevelLabel
@@ -46,6 +48,8 @@ var _current_choices: Array[Dictionary] = []
 @onready var sfx_slider: HSlider = $CanvasLayer/PauseOverlay/Center/Panel/VBox/SfxRow/SfxSlider
 @onready var music_slider: HSlider = $CanvasLayer/PauseOverlay/Center/Panel/VBox/MusicRow/MusicSlider
 @onready var mute_check: CheckButton = $CanvasLayer/PauseOverlay/Center/Panel/VBox/MuteCheck
+@onready var shake_check: CheckButton = $CanvasLayer/PauseOverlay/Center/Panel/VBox/ShakeCheck
+@onready var dmg_nums_check: CheckButton = $CanvasLayer/PauseOverlay/Center/Panel/VBox/DmgNumsCheck
 @onready var level_up_overlay: ColorRect = $CanvasLayer/LevelUpOverlay
 @onready var upgrade_cards_box: VBoxContainer = $CanvasLayer/LevelUpOverlay/Center/Panel/VBox/UpgradeCardsBox
 @onready var game_over_overlay: ColorRect = $CanvasLayer/GameOverOverlay
@@ -125,6 +129,8 @@ func _setup_title_and_audio_ui() -> void:
 	sfx_slider.value = audio_manager.sfx_volume
 	music_slider.value = audio_manager.music_volume
 	mute_check.button_pressed = audio_manager.muted
+	shake_check.button_pressed = _screen_shake_enabled
+	dmg_nums_check.button_pressed = vfx_manager.show_damage_numbers
 
 
 func _connect_signals() -> void:
@@ -197,10 +203,10 @@ func _populate_upgrade_cards() -> void:
 	for i in range(_current_choices.size()):
 		var upg: Dictionary = _current_choices[i]
 		var cat: String = str(upg.get("category", "passive"))
-		var badge: String = "[NEW]" if cat == "weapon_unlock" else ("[WPN]" if cat == "weapon_upgrade" else "[STAT]")
+		var badge: String = "[TOOL]" if cat == "weapon_unlock" else ("[UPG]" if cat == "weapon_upgrade" else "[BUFF]")
 		var btn := Button.new()
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		btn.custom_minimum_size = Vector2(300.0, 48.0)
+		btn.custom_minimum_size = Vector2(310.0, 52.0)
 		btn.add_theme_font_size_override("font_size", 13)
 		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		var icon_tex: Texture2D = SpriteCache.get_upgrade_icon(upg)
@@ -237,14 +243,14 @@ func _select_upgrade(index: int) -> void:
 
 func _update_hud() -> void:
 	hp_label.text = "HP %d/%d" % [int(ceil(player.health)), int(ceil(player.max_health))]
-	timer_label.text = _format_time(_elapsed_seconds)
-	level_label.text = "Lv %d | %d Kills" % [player.level, _kills]
+	timer_label.text = "Uptime %s" % _format_time(_elapsed_seconds)
+	level_label.text = "Lv %d | %d Squashed" % [player.level, _kills]
 	weapons_label.text = weapon_system.get_hud_summary()
-	meta_label.text = "%s | %d active" % [arena_grid.get_biome_name(), enemy_manager.enemies.size()]
+	meta_label.text = "%s | %d bugs" % [arena_grid.get_biome_name(), enemy_manager.enemies.size()]
 
 
 func _update_game_over_summary() -> void:
-	game_over_stats.text = "Biome: %s\nTime Survived: %s\nLevel Reached: %d\nBugs Squashed: %d\nBuild: %s" % [
+	game_over_stats.text = "Repo: %s\nProd Uptime: %s\nCommit Level: %d\nBugs Squashed: %d\nTech Stack: %s" % [
 		arena_grid.get_biome_name(),
 		_format_time(_elapsed_seconds),
 		player.level,
@@ -259,6 +265,8 @@ func _format_time(seconds: float) -> String:
 
 
 func _trigger_shake(amount: float) -> void:
+	if not _screen_shake_enabled:
+		return
 	_shake_strength = maxf(_shake_strength, amount)
 
 
@@ -327,9 +335,10 @@ func _on_player_health_changed(_current: float, _maximum: float) -> void:
 	_update_hud()
 
 
-func _on_player_xp_changed(current_xp: float, required_xp: float, _current_level: int) -> void:
+func _on_player_xp_changed(current_xp: float, required_xp: float, current_level: int) -> void:
 	xp_bar.max_value = maxf(1.0, required_xp)
 	xp_bar.value = clampf(current_xp, 0.0, xp_bar.max_value)
+	xp_label.text = "XP %d / %d  (Lv %d)" % [int(floor(current_xp)), int(ceil(required_xp)), current_level]
 
 
 func _on_player_leveled_up(_new_level: int) -> void:
@@ -379,3 +388,14 @@ func _on_music_slider_value_changed(val: float) -> void:
 
 func _on_mute_check_toggled(toggled_on: bool) -> void:
 	audio_manager.set_muted(toggled_on)
+
+
+func _on_shake_check_toggled(toggled_on: bool) -> void:
+	_screen_shake_enabled = toggled_on
+	if not toggled_on:
+		_shake_strength = 0.0
+		camera.offset = Vector2.ZERO
+
+
+func _on_dmg_nums_check_toggled(toggled_on: bool) -> void:
+	vfx_manager.show_damage_numbers = toggled_on
