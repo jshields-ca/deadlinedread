@@ -1,6 +1,6 @@
 class_name AudioManager
 extends Node
-## Pooled procedural retro SFX player and looping dark-synthwave soundtrack controller.
+## Pooled procedural retro SFX player and seamless 3-biome dark-synthwave soundtrack controller.
 
 const SFX_POOL_SIZE: int = 12
 const SFX_FILES: Dictionary = {
@@ -26,13 +26,19 @@ const SFX_MIN_INTERVALS: Dictionary = {
 	"shield_hit": 0.07,
 	"xp_pickup": 0.045,
 }
-const MUSIC_PATH: String = "res://assets/audio/music/bgm_deadline.wav"
+const BIOME_MUSIC_FILES: Dictionary = {
+	"blueprint": "res://assets/audio/music/bgm_blueprint.wav",
+	"code": "res://assets/audio/music/bgm_code.wav",
+	"circuit": "res://assets/audio/music/bgm_circuit.wav",
+}
 
 var sfx_volume: float = 0.8
 var music_volume: float = 0.55
 var muted: bool = false
 
 var _streams: Dictionary = {}
+var _music_streams: Dictionary = {}
+var _current_biome_id: String = ""
 var _sfx_players: Array[AudioStreamPlayer] = []
 var _next_player_idx: int = 0
 var _last_play_times: Dictionary = {}
@@ -83,10 +89,16 @@ func play_xp_chime() -> void:
 	play_sfx("xp_pickup", pitch, -3.0)
 
 
-func start_music() -> void:
-	if _music_player == null or _music_player.stream == null:
+func play_biome_music(biome_id: String) -> void:
+	if _music_player == null:
 		return
-	if not _music_player.playing:
+	var target_id: String = biome_id if _music_streams.has(biome_id) else "code"
+	if not _music_streams.has(target_id):
+		return
+	if _current_biome_id != target_id or not _music_player.playing:
+		_current_biome_id = target_id
+		_music_player.stop()
+		_music_player.stream = _music_streams[target_id] as AudioStream
 		_music_player.play()
 	_apply_volumes()
 
@@ -117,6 +129,19 @@ func _preload_streams() -> void:
 		if ResourceLoader.exists(path):
 			_streams[sfx_id] = load(path)
 
+	for biome_id in BIOME_MUSIC_FILES.keys():
+		var m_path: String = str(BIOME_MUSIC_FILES[biome_id])
+		if ResourceLoader.exists(m_path):
+			var bgm: AudioStream = load(m_path) as AudioStream
+			if bgm is AudioStreamWAV:
+				var wav: AudioStreamWAV = (bgm as AudioStreamWAV).duplicate() as AudioStreamWAV
+				wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+				wav.loop_begin = 0
+				wav.loop_end = wav.data.size() / 2
+				_music_streams[biome_id] = wav
+			else:
+				_music_streams[biome_id] = bgm
+
 
 func _setup_players() -> void:
 	for _i in range(SFX_POOL_SIZE):
@@ -126,16 +151,6 @@ func _setup_players() -> void:
 
 	_music_player = AudioStreamPlayer.new()
 	add_child(_music_player)
-	if ResourceLoader.exists(MUSIC_PATH):
-		var bgm: AudioStream = load(MUSIC_PATH) as AudioStream
-		if bgm is AudioStreamWAV:
-			var wav: AudioStreamWAV = (bgm as AudioStreamWAV).duplicate() as AudioStreamWAV
-			wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
-			wav.loop_begin = 0
-			wav.loop_end = wav.data.size() / 2
-			_music_player.stream = wav
-		else:
-			_music_player.stream = bgm
 
 
 func _apply_volumes() -> void:

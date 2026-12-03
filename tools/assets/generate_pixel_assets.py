@@ -116,26 +116,27 @@ def build_entity_sprites(sprites_dir: pathlib.Path) -> None:
         render_pixel_grid(p_f2, p_pal, scale=2),
     ]).save(sprites_dir / "player_sheet.png")
 
-    # 2. Standard Bug (BUG): Neon-Crimson Cyber Beetle (32x32 x 2)
+    # 2. Standard Bug (BUG): Hostile Neon-Crimson Glitch Beetle (32x32 x 2)
     bug_pal = {
         "r": _rgba("#ff4d4d"),
-        "d": _rgba("#a81c28"),
+        "d": _rgba("#9e1824"),
         "h": _rgba("#ff9b9b"),
-        "k": _rgba("#2b1116"),
+        "k": _rgba("#260d12"),
         "y": _rgba("#ffe600"),
+        "w": WHITE,
     }
     bug_f1 = [
         "................",
+        "...r........r...",
         "....r......r....",
-        ".....r....r.....",
-        "....khhhhhhk....",
-        "...krrrrrrrrk...",
-        "..krryrrrryrrk..",
-        ".d.krrrrrrrrk.d.",
+        "...kkhhhhhhkk...",
+        "..krrrrrrrrrrk..",
+        "..kryyrrrrrryk..",
+        ".d.krwkrrkwrk.d.",
         "d..drrrkkrrrd..d",
-        "...drrkrrkrrd...",
-        ".d.drrrkkrrrd.d.",
-        "d..drrrrrrrrd..d",
+        "...drrkhhkrrd...",
+        ".d.drrkrrkrrd.d.",
+        "d..drrrkkrrrd..d",
         "...ddrrrrrrdd...",
         "..d..dddddd..d..",
         "................",
@@ -144,16 +145,16 @@ def build_entity_sprites(sprites_dir: pathlib.Path) -> None:
     ]
     bug_f2 = [
         "................",
+        "..r..........r..",
         "...r........r...",
-        "....r......r....",
-        "....khhhhhhk....",
-        "...krrrrrrrrk...",
-        "..krryrrrryrrk..",
-        "..dkrrrrrrrrkd..",
+        "...kkhhhhhhkk...",
+        "..krrrrrrrrrrk..",
+        "..kryyrrrrrryk..",
+        "..dkrwkrrkwrkd..",
         ".d.drrrkkrrrd.d.",
-        "...drrkrrkrrd...",
-        "..ddrrrkkrrrdd..",
-        ".d.drrrrrrrrd.d.",
+        "...drrkhhkrrd...",
+        "..ddrrkrrkrrdd..",
+        ".d.drrrkkrrrd.d.",
         "...ddrrrrrrdd...",
         "...d.dddddd.d...",
         "................",
@@ -165,25 +166,26 @@ def build_entity_sprites(sprites_dir: pathlib.Path) -> None:
         render_pixel_grid(bug_f2, bug_pal, scale=2),
     ]).save(sprites_dir / "enemy_standard_sheet.png")
 
-    # 3. Mutated Bug (MUT): Spiky Radioactive Neon-Green Beetle (32x32 x 2)
+    # 3. Mutated Bug (MUT): Spiky Corrupted Neon-Green Glitch Virus-Beetle (32x32 x 2)
     mut_pal = {
         "g": _rgba("#39ff14"),
-        "d": _rgba("#168018"),
+        "d": _rgba("#147816"),
         "h": _rgba("#b8ff9e"),
         "m": _rgba("#ff33cc"),
-        "k": _rgba("#102914"),
+        "k": _rgba("#0f2412"),
+        "w": WHITE,
     }
     mut_f1 = [
         "..g..........g..",
         "...g..hhhh..g...",
-        "....ghgggghg....",
+        "...kghgggghgk...",
         "..gggggggggggg..",
-        ".dggmggggggmggd.",
-        "d.ggggkggkgggg.d",
-        "..dgggkkkkgggd..",
-        ".d.dggkmmkggd.d.",
-        "d..dgggkkgggd..d",
-        "..ddggggggggdd..",
+        ".dggmmggggmmggd.",
+        "d.ggmwkggkwmgg.d",
+        "..dgggkmmkgggd..",
+        ".d.dggkggkggd.d.",
+        "d..dggkmmkggd..d",
+        "..ddggkggkggdd..",
         ".d..dggggggd..d.",
         "....ddggggdd....",
         "...g..dddd..g...",
@@ -194,14 +196,14 @@ def build_entity_sprites(sprites_dir: pathlib.Path) -> None:
     mut_f2 = [
         "...g........g...",
         "..g...hhhh...g..",
-        "....ghgggghg....",
+        "...kghgggghgk...",
         "..gggggggggggg..",
-        ".dggmggggggmggd.",
-        ".dggggkggkggggd.",
-        "d.dgggkkkkgggd.d",
-        "..ddggkmmkggdd..",
-        ".d.dgggkkgggd.d.",
-        "..ddggggggggdd..",
+        ".dggmmggggmmggd.",
+        ".dggmwkggkwmggd.",
+        "d.dgggkmmkgggd.d",
+        "..ddggkggkggdd..",
+        ".d.dggkmmkggd.d.",
+        "..ddggkggkggdd..",
         "..d.dggggggd.d..",
         "....ddggggdd....",
         "..g...dddd...g..",
@@ -314,61 +316,146 @@ def build_entity_sprites(sprites_dir: pathlib.Path) -> None:
         render_pixel_grid(tank_f2, tank_pal, scale=3),
     ]).save(sprites_dir / "enemy_tank_sheet.png")
 
-    # 6. Scope Creep Blobs (Large 48x48, Medium 32x32, Small 24x24)
-    def make_blob(main_hex: str, dark_hex: str, hi_hex: str, scale: int, out_name: str) -> None:
-        pal = {
-            "m": _rgba(main_hex),
-            "d": _rgba(dark_hex),
-            "h": _rgba(hi_hex),
-            "w": WHITE,
-            "k": _rgba("#141414"),
-        }
-        f1 = [
-            "................",
-            "................",
-            ".....hhhhhh.....",
-            "...hhmmmmmmhh...",
-            "..hmmwmmmmmmmh..",
-            "..hmwmmmmmmmmm..",
-            ".dmmmkmmmmkmmmd.",
-            ".dmmmkmmmmkmmmd.",
-            ".dmmmmmmmmmmmmd.",
-            ".dmmmkmmmmkmmmd.",
-            ".dmmmmkkkkmmmmd.",
-            "..dmmmmmmmmmmd..",
-            "..ddmmmmmmmmdd..",
-            "...dddddddddd...",
-            "................",
-            "................",
-        ]
-        f2 = [
-            "................",
-            "................",
-            "................",
-            "....hhhhhhhh....",
-            "..hhmmmmmmmmhh..",
-            ".hmmwmmmmmmmmmh.",
-            ".hmwmkmmmmkmmmm.",
-            ".dmmmkmmmmkmmmd.",
-            ".dmmmmmmmmmmmmd.",
-            ".dmmmkmmmmkmmmd.",
-            ".dmmmmkkkkmmmmd.",
-            ".ddmmmmmmmmmmdd.",
-            "..dddddddddddd..",
-            "................",
-            "................",
-            "................",
-        ]
-        img1 = render_pixel_grid(f1, pal, scale=scale)
-        img2 = render_pixel_grid(f2, pal, scale=scale)
-        if out_name.endswith("small_sheet.png"):
-            img1 = img1.resize((24, 24), Image.Resampling.NEAREST)
-            img2 = img2.resize((24, 24), Image.Resampling.NEAREST)
-        pack_horizontal_strip([img1, img2]).save(sprites_dir / out_name)
+    # 6. Scope Creep: Corrupted Code-Cluster Hydra (3-node L -> 2-node M -> lone glitch packet S)
+    scp_l_pal = {
+        "m": _rgba("#6a5acd"),
+        "d": _rgba("#35287a"),
+        "h": _rgba("#b3a6ff"),
+        "c": _rgba("#00e5ff"),
+        "r": _rgba("#ff3b3b"),
+        "w": WHITE,
+        "k": _rgba("#141226"),
+    }
+    scp_l_f1 = [
+        "..c..........h..",
+        "....hhhhhh......",
+        "...hmmmmmmh..c..",
+        "..hmmkmmkmmh....",
+        "..hmrrmmrrmd.hh.",
+        "..dmmkmmkmmdhmmh",
+        ".c.ddmmmmddhmmkd",
+        "....ccddcc.hmrrd",
+        ".hhhh....c.dmmkd",
+        "hmmmmh.cc..ddmdd",
+        "hmrrmdhmmhh..c..",
+        "dmmmmhmmkkdh....",
+        ".ddddhmrrmmd.h..",
+        "..c..dmmmmmd....",
+        "......ddddd..c..",
+        "................",
+    ]
+    scp_l_f2 = [
+        "....c......h....",
+        "...hhhhhh....c..",
+        "..hmmmmmmh......",
+        "..hmrrmmrrmd....",
+        "..hmmkmmkmmd.hh.",
+        ".c.dmmmmmmddhmmh",
+        "....ccddcc.hmrrd",
+        ".hhhh....c.dmmkd",
+        "hmmmmh.cc..ddmdd",
+        "hmkkmdhmmhh..c..",
+        "hmrrmhmmkkdh....",
+        "dmmmmhmrrmmd.h..",
+        ".dddddmkkmmh....",
+        "....c.ddddd..c..",
+        "..h.............",
+        "................",
+    ]
+    pack_horizontal_strip([
+        render_pixel_grid(scp_l_f1, scp_l_pal, scale=3),
+        render_pixel_grid(scp_l_f2, scp_l_pal, scale=3),
+    ]).save(sprites_dir / "enemy_scope_creep_large_sheet.png")
 
-    make_blob("#6a5acd", "#3a2e82", "#a99dff", 3, "enemy_scope_creep_large_sheet.png")
-    make_blob("#32cd32", "#1a781a", "#8dff8d", 2, "enemy_scope_creep_medium_sheet.png")
-    make_blob("#ffd700", "#9e7d00", "#fff39c", 2, "enemy_scope_creep_small_sheet.png")
+    scp_m_pal = {
+        "m": _rgba("#32cd32"),
+        "d": _rgba("#157515"),
+        "h": _rgba("#98ff98"),
+        "y": _rgba("#ffe600"),
+        "r": _rgba("#ff3b3b"),
+        "k": _rgba("#0e2412"),
+    }
+    scp_m_f1 = [
+        "................",
+        "..y..........h..",
+        "...hhhhh........",
+        "..hmmmmmd..y....",
+        "..hmrrmmd.......",
+        "..dmkkmmd.hhhh..",
+        "...ddmdd.hmmmmh.",
+        "....y.yy.hmrrmd.",
+        "....yy.y.dmkkmh.",
+        "...hhhh..ddmmdd.",
+        "..hmmmmh...y....",
+        "..hmrrmd........",
+        "..dmmkkd..h.....",
+        "...dddd.........",
+        "................",
+        "................",
+    ]
+    scp_m_f2 = [
+        "................",
+        "....y......h....",
+        "..hhhhh.........",
+        ".hmmmmmd....y...",
+        ".hmkkrmd........",
+        ".dmmmmmd..hhhh..",
+        "..ddmdd..hmmmmh.",
+        "...yy.y..hmkkrd.",
+        "...y.yy..dmmmmh.",
+        "....hhhh.ddmmdd.",
+        "...hmmmmh..y....",
+        "...hmrrmd.......",
+        "...dmmmmh.h.....",
+        "....dddd........",
+        "................",
+        "................",
+    ]
+    pack_horizontal_strip([
+        render_pixel_grid(scp_m_f1, scp_m_pal, scale=2),
+        render_pixel_grid(scp_m_f2, scp_m_pal, scale=2),
+    ]).save(sprites_dir / "enemy_scope_creep_medium_sheet.png")
+
+    scp_s_pal = {
+        "m": _rgba("#ffd700"),
+        "d": _rgba("#9e7a00"),
+        "h": _rgba("#fff5a8"),
+        "r": _rgba("#ff3b3b"),
+        "w": WHITE,
+        "k": _rgba("#261c00"),
+    }
+    scp_s_f1 = [
+        "............",
+        "..w......h..",
+        "...hhhhhh...",
+        "..hmmmmmmh..",
+        ".dmkkmmkkmd.",
+        ".dmrrmmrrmd.",
+        ".dmmmmmmmmd.",
+        "..dmmkkmmh..",
+        "...dddddd...",
+        ".h........w.",
+        "............",
+        "............",
+    ]
+    scp_s_f2 = [
+        "............",
+        "....h..w....",
+        "..hhhhhhhh..",
+        ".hmmmmmmmmh.",
+        ".dmrrmmrrmd.",
+        ".dmkkmmkkmd.",
+        "..dmmmmmmh..",
+        "..ddmkkmd...",
+        "....dddd....",
+        "...w....h...",
+        "............",
+        "............",
+    ]
+    pack_horizontal_strip([
+        render_pixel_grid(scp_s_f1, scp_s_pal, scale=2),
+        render_pixel_grid(scp_s_f2, scp_s_pal, scale=2),
+    ]).save(sprites_dir / "enemy_scope_creep_small_sheet.png")
 
     # 7. Buffer Overflow (BUF): Glitching Flame-Orange Memory Golem (48x48 x 2)
     buf_pal = {

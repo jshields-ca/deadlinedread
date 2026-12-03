@@ -10,6 +10,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [0.3.1] - 2026-12-03
+
+### 🔊 Seamless Per-Biome Soundtracks
+- **Zero-Hitch Looping Audio:** Replaced edge-faded 8-bar looping with mathematically seamless 16-bar (~30s) circular wrap-around mixing and wrapped filter warm-up so playback loops cleanly with zero audible hitch.
+- **3 Zone-Specific Music Tracks (`AudioManager` + `ArenaGrid`):**
+  - **Blueprint (`bgm_blueprint.wav`):** 122 BPM D-minor architectural arp-electro.
+  - **Code Matrix (`bgm_code.wav`):** 128 BPM A-minor dark cyber-chiptune.
+  - **PCB Circuit (`bgm_circuit.wav`):** 132 BPM E-minor industrial acid-synth.
+
+### 🎨 Hostile Glitch-Code Sprite Redesign
+- **Scope Creep → Corrupted Code-Cluster Hydra:** Replaced the smiling slime blobs with jagged glowing glitch-code clusters tethered by neon static (`3-node Large → 2-node Medium → erratic lone spark-packet Small`) with hostile angular eyes.
+- **Sharper Cyber Bugs:** Refined *Standard Bug* and *Mutated Bug* sprites to remove cute mouth-like spots in favor of corrupted glowing cores and fierce angled eyes.
+
+---
+
 ## [0.3.0] - 2026-12-03
 
 ### 🎨 32×32 Neon Pixel Art, Biomes & Combat Juice (Phase 2)

@@ -163,7 +163,7 @@ func _start_new_run() -> void:
 	player.reset_for_run()
 	weapon_system.reset_for_run()
 	camera.reset_smoothing()
-	audio_manager.start_music()
+	audio_manager.play_biome_music(arena_grid.get_biome_id())
 	_update_hud()
 	_enter_state(GameState.PLAYING)
 
