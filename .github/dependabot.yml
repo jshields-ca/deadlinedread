@@ -5,6 +5,10 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
     labels:
       - "dependencies"
       - "ci"
@@ -16,6 +20,10 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
+    groups:
+      python-tooling:
+        patterns:
+          - "*"
     labels:
       - "dependencies"
       - "security"

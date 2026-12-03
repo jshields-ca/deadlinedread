@@ -63,6 +63,12 @@ We use clean, descriptive commit titles (Conventional Commits style):
 - `docs:` — Documentation updates
 - `ci:` / `chore:` — Build workflows, security scans, or maintenance
 
+### Versioning & Release Rhythm (SemVer + Keep a Changelog)
+1. **Active Milestone (`## [Unreleased]`):** Feature PRs merge into `main` and log changes under `## [Unreleased]` in `CHANGELOG.md` while `VERSION` stays on the last published release.
+2. **Review Gate Polish:** Playtesting and pre-tag bug fixes merge into `main` before cutting the milestone's minor tag (`v0.X.0`).
+3. **Post-Release Patches (`v0.X.1`):** Any bug fixes discovered *after* a tag is published ship as a new patch tag (never re-tagging an existing release).
+4. **Public Beta Pre-Releases (`v0.9.0-beta.1`):** Tags containing `-alpha`, `-beta`, or `-rc` are published automatically as GitHub Pre-releases until `v1.0.0`.
+
 ---
 
 ## 🤝 Community Standards
