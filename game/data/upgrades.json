@@ -2,7 +2,7 @@
   "upgrades": [
     {
       "id": "hp_up",
-      "name": "Robust Health",
+      "name": "Memory Allocation",
       "description": "+20 Max Health & Heal 20",
       "category": "passive",
       "weight": 1.0,
@@ -26,7 +26,7 @@
     },
     {
       "id": "xp_gain_up",
-      "name": "Fast Learner",
+      "name": "Read The Docs",
       "description": "+10% XP Gain",
       "category": "passive",
       "weight": 1.0,
@@ -34,7 +34,7 @@
     },
     {
       "id": "pickup_radius_up",
-      "name": "Wider Net",
+      "name": "Global Scope",
       "description": "+20% XP Pickup Radius",
       "category": "passive",
       "weight": 1.0,
@@ -69,8 +69,8 @@
     },
     {
       "id": "homing_add_projectile",
-      "name": "+1 Homing Bolt",
-      "description": "Fire an extra homing bolt (Max 8)",
+      "name": "+1 Stack Tracer",
+      "description": "Fire an extra Stack Tracer bolt (Max 8)",
       "category": "weapon_upgrade",
       "weapon_id": "homing",
       "weight": 1.2,
@@ -78,8 +78,8 @@
     },
     {
       "id": "homing_damage_up",
-      "name": "Sharper Bolts",
-      "description": "+15% Homing Bolt Damage",
+      "name": "Deep Trace",
+      "description": "+15% Stack Tracer Damage",
       "category": "weapon_upgrade",
       "weapon_id": "homing",
       "weight": 1.0,
@@ -87,8 +87,8 @@
     },
     {
       "id": "homing_attack_speed_up",
-      "name": "Rapid Fire",
-      "description": "-10% Homing Cooldown",
+      "name": "Fast Stack",
+      "description": "-10% Stack Tracer Cooldown",
       "category": "weapon_upgrade",
       "weapon_id": "homing",
       "weight": 1.0,
