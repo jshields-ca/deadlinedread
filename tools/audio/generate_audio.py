@@ -196,49 +196,56 @@ def generate_music_loop(music_dir: pathlib.Path) -> None:
         bar = step // 16
         in_bar = step % 16
 
-        # Driving 8th-note synthwave bassline
+        # Driving punchy 8th-note dual-detuned synthwave bassline
         if in_bar % 2 == 0:
             note = bass_roots[bar] + (12 if in_bar in (6, 14) else 0)
             hz = _midi_to_hz(note)
-            saw = 2.0 * ((hz * t) % 1.0) - 1.0
+            saw_a = 2.0 * ((hz * t) % 1.0) - 1.0
+            saw_b = 2.0 * ((hz * 1.006 * t) % 1.0) - 1.0
             sub = np.sin(2.0 * np.pi * hz * t)
-            env = np.exp(-t * 11.0)
-            mix[start:end] += (saw * 0.14 + sub * 0.18) * env
+            env = np.exp(-t * 9.5)
+            mix[start:end] += ((saw_a + saw_b) * 0.11 + sub * 0.24) * env
 
         # Crisp 16th-note neon chiptune arpeggio
         chord = arp_chords[bar]
         arp_hz = _midi_to_hz(chord[in_bar % len(chord)])
         pulse_wave = np.where(((arp_hz * t) % 1.0) < 0.25, 1.0, -1.0)
-        mix[start:end] += pulse_wave * np.exp(-t * 18.0) * 0.065
+        mix[start:end] += pulse_wave * np.exp(-t * 16.0) * 0.085
 
-        # Melodic lead on bars 4-7 for progression
+        # Brighter melodic synth lead on bars 4-7
         if bar >= 4:
             lead_note = lead_pattern[step % len(lead_pattern)]
             if lead_note > 0:
                 lhz = _midi_to_hz(lead_note)
-                lead = np.sin(2.0 * np.pi * lhz * t) * 0.6 + np.sign(np.sin(2.0 * np.pi * lhz * t)) * 0.2
-                mix[start:end] += lead * _adsr(n, 0.08, 0.2, 0.55, 0.35) * 0.085
+                lead = (
+                    np.sin(2.0 * np.pi * lhz * t) * 0.55
+                    + np.sign(np.sin(2.0 * np.pi * lhz * t)) * 0.26
+                    + (2.0 * ((lhz * 0.997 * t) % 1.0) - 1.0) * 0.14
+                )
+                mix[start:end] += lead * _adsr(n, 0.05, 0.18, 0.60, 0.30) * 0.11
 
-        # Retro drum machine: Kick on 0, 4, 8, 12; Snare on 4, 12; Hi-hat on odd 16ths
+        # Punchier retro drum machine: tight kick, crisp snare + body, off-beat hi-hat
         if in_bar % 4 == 0:
-            kick_freq = 120.0 * np.exp(-t * 36.0) + 42.0
-            kick = np.sin(2.0 * np.pi * np.cumsum(kick_freq) / SAMPLE_RATE) * np.exp(-t * 19.0)
-            mix[start:end] += kick * 0.26
+            kick_freq = 165.0 * np.exp(-t * 42.0) + 46.0
+            kick = np.sin(2.0 * np.pi * np.cumsum(kick_freq) / SAMPLE_RATE) * np.exp(-t * 16.0)
+            mix[start:end] += np.tanh(kick * 1.6) * 0.34
         if in_bar in (4, 12):
-            snare = rng.uniform(-1.0, 1.0, n) * np.exp(-t * 28.0)
-            mix[start:end] += snare * 0.13
+            snare_noise = rng.uniform(-1.0, 1.0, n) * np.exp(-t * 24.0)
+            snare_body = np.sin(2.0 * np.pi * 190.0 * t) * np.exp(-t * 32.0)
+            mix[start:end] += snare_noise * 0.18 + snare_body * 0.12
         elif in_bar % 2 == 1:
-            hat = rng.uniform(-1.0, 1.0, n) * np.exp(-t * 75.0)
-            mix[start:end] += hat * 0.045
+            hat = rng.uniform(-1.0, 1.0, n) * np.exp(-t * 68.0)
+            mix[start:end] += hat * 0.065
 
-    # Gentle master filter and seamless loop fade (2ms edges)
-    mix = _lowpass(mix, 0.55)
+    # Warm master drive & seamless loop fade (2ms edges)
+    mix = _lowpass(mix, 0.68)
+    mix = np.tanh(mix * 1.25)
     fade = min(88, total_samples // 20)
     mix[:fade] *= np.linspace(0.0, 1.0, fade)
     mix[-fade:] *= np.linspace(1.0, 0.0, fade)
     peak = float(np.max(np.abs(mix)))
     if peak > 0.0:
-        mix = (mix / peak) * 0.62
+        mix = (mix / peak) * 0.72
 
     write_wav(music_dir / "bgm_deadline.wav", mix.astype(np.float32))
 

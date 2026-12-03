@@ -9,7 +9,7 @@ signal buffer_overflow_burst(pos: Vector2)
 
 const CELL_SIZE: float = 48.0
 const SEPARATION_STRENGTH: float = 120.0
-const BASE_XP_ORB_VALUE: float = 30.0
+const BASE_XP_ORB_VALUE: float = 10.0
 const MAX_ACTIVE_ENEMIES: int = 320
 
 var enemies: Array[Enemy] = []

@@ -8,16 +8,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+---
+
+## [0.3.0] - 2026-12-03
+
 ### 🎨 32×32 Neon Pixel Art, Biomes & Combat Juice (Phase 2)
 - **Antigravity Asset Pipeline (`tools/assets/`):** Added reusable `process_sprites.py` (chroma-key, trim/center, sprite-strip packer, app-icon scaler) and `generate_pixel_assets.py`.
-- **Animated 32×32/48×48 Neon Pixel Art Sprites:** Replaced all geometric placeholders with cohesive 2-frame animated pixel sprites for the cyber developer avatar, all 6 enemy archetypes (9 variants), projectiles, Flexbox Shield orbs, and faceted XP gems (CC BY-SA 4.0).
-- **3 Seamless Dev Arena Biomes:** Added randomized *Blueprint*, *Code Matrix*, and *PCB Circuit* 128×128 seamless floor tilesets with neon arena borders.
-- **UI Art & App Icon:** Added generated Neon Pixel Art app icon & Title Screen emblem plus crisp 32×32 weapon/passive icons on Level-Up upgrade cards.
-- **Combat Juice:** Added batched floating neon damage numbers (`VfxManager`) and subtle `Camera2D` screen shake on player damage and Tank shockwave explosions.
+- **Animated 32×32/48×48 Neon Pixel Art Sprites:** Replaced all geometric placeholders with cohesive 2-frame animated pixel sprites for the cyber developer avatar, all 6 enemy archetypes (including blinking-siren stomping Tech Debt Tank), projectiles, Flexbox Shield orbs, and faceted XP gems (CC BY-SA 4.0).
+- **3 Seamless 256×256 Dev Arena Biomes:** Added randomized *Blueprint*, *Code Matrix*, and *PCB Circuit* floor tilesets with larger non-repetitive patterns and neon arena borders.
+- **UI Art, Crisp Typography & Dev Theming:** Added Neon Pixel Art app icon & Title Screen emblem, crisp 32×32 upgrade icons, MSDF linear UI font rendering (keeping nearest-neighbor strictly on game pixel art), numeric XP display inside the XP bar, and stronger software-dev terminology (*Memory Allocation*, *Read The Docs*, *Global Scope*, *Prod Uptime*, *Tech Stack*).
+- **Combat Juice & Accessibility Toggles:** Added floating neon damage numbers, subtle `Camera2D` screen shake, and Pause-menu toggles for both (enabled by default).
 
 ### 🔊 Procedural Retro Audio & Settings
-- **Python Audio Synthesizer (`tools/audio/generate_audio.py`):** Synthesized 14 zero-dependency retro SFX (weapons, hits, deaths, Scope Creep splits, Buffer Overflow bursts, Tank booms, XP chimes, Level-Up fanfare, Game Over) and a looping 124 BPM dark-synthwave soundtrack (`bgm_deadline.wav`).
-- **Audio Manager (`AudioManager`):** Added 12-channel rate-limited SFX pooling, pitch-escalating XP combo chimes, automatic music ducking during Pause/Level-Up, and Pause-menu SFX/Music volume sliders + Mute toggle.
+- **Python Audio Synthesizer (`tools/audio/generate_audio.py`):** Synthesized 14 retro SFX and a punchy looping 124 BPM dark-synthwave soundtrack (`bgm_deadline.wav`).
+- **Audio Manager (`AudioManager`):** Added 12-channel rate-limited SFX pooling, pitch-escalating XP combo chimes, Pause/Level-Up music ducking, and Pause-menu SFX/Music volume sliders + Mute toggle.
+
+### 🐛 Bug Fixes & Balance (Review Gate 2)
+- **Fixed Left-Facing Sprite/Shadow Desync:** Replaced negative-width `Rect2` flips in `Player` and `Enemy` with centered `draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1, 1))` so sprites, ground shadows, and weapon targeting stay perfectly aligned in all directions.
+- **Rebalanced XP Leveling Curve:** Switched to a smooth quadratic + linear XP progression curve (`40 + 35*(L-1) + 8*(L-1)²` with 10 base XP/bug) for fast early upgrades and comfortable uninterrupted mid-game combat pacing.
 
 ---
 

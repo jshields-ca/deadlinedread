@@ -5,6 +5,8 @@ extends Node2D
 const MAX_PARTICLES: int = 350
 const MAX_DAMAGE_NUMBERS: int = 80
 
+var show_damage_numbers: bool = true
+
 var _particles: Array[Dictionary] = []
 var _shockwaves: Array[Dictionary] = []
 var _damage_numbers: Array[Dictionary] = []
@@ -73,6 +75,8 @@ func add_tank_shockwave(pos: Vector2, color: Color) -> void:
 
 
 func add_damage_number(pos: Vector2, amount: float, color: Color = Color.WHITE) -> void:
+	if not show_damage_numbers:
+		return
 	if _damage_numbers.size() >= MAX_DAMAGE_NUMBERS:
 		_damage_numbers.remove_at(0)
 	var jitter := Vector2(randf_range(-8.0, 8.0), -10.0 + randf_range(-4.0, 2.0))

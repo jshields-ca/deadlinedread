@@ -2,7 +2,7 @@
   "upgrades": [
     {
       "id": "hp_up",
-      "name": "Robust Health",
+      "name": "Memory Allocation",
       "description": "+20 Max Health & Heal 20",
       "category": "passive",
       "weight": 1.0,
@@ -26,7 +26,7 @@
     },
     {
       "id": "xp_gain_up",
-      "name": "Fast Learner",
+      "name": "Read The Docs",
       "description": "+10% XP Gain",
       "category": "passive",
       "weight": 1.0,
@@ -34,7 +34,7 @@
     },
     {
       "id": "pickup_radius_up",
-      "name": "Wider Net",
+      "name": "Global Scope",
       "description": "+20% XP Pickup Radius",
       "category": "passive",
       "weight": 1.0,

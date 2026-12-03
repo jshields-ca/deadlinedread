@@ -81,7 +81,7 @@ func _draw() -> void:
 	for orb in _orbs:
 		var pos: Vector2 = orb["pos"] as Vector2
 		var val: float = float(orb["value"])
-		var is_large: bool = val >= 40.0
+		var is_large: bool = val >= 15.0
 		var tex: Texture2D = _tex_large if is_large else _tex_small
 		if tex != null:
 			var sz: float = 14.0 if is_large else 11.0

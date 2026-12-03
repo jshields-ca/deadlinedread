@@ -149,10 +149,12 @@ func _draw() -> void:
 		var draw_sz: float = maxf(size_px * 1.25, 22.0)
 		var half: float = draw_sz * 0.5
 		var dst := Rect2(-half, -half, draw_sz, draw_sz)
-		if _facing_left:
-			dst = Rect2(half, -half, -draw_sz, draw_sz)
 		var tint: Color = Color(2.4, 2.4, 2.4, 1.0) if _hit_flash_timer > 0.0 else Color.WHITE
+		if _facing_left:
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1.0, 1.0))
 		draw_texture_rect_region(_sprite_sheet, dst, src, tint)
+		if _facing_left:
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	else:
 		var fill_col: Color = Color.WHITE if _hit_flash_timer > 0.0 else base_color
 		draw_circle(Vector2.ZERO, radius, fill_col)

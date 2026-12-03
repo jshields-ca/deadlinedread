@@ -33,6 +33,7 @@ corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
 [node name="Main" type="Node2D"]
+texture_filter = 1
 script = ExtResource("1_main")
 
 [node name="ArenaGrid" type="Node2D" parent="."]
@@ -67,20 +68,38 @@ grow_vertical = 2
 script = ExtResource("9_joystick")
 
 [node name="XpProgressBar" type="ProgressBar" parent="CanvasLayer"]
+texture_filter = 2
 anchors_preset = 10
 anchor_right = 1.0
-offset_bottom = 7.0
+offset_bottom = 16.0
 grow_horizontal = 2
 theme_override_styles/background = SubResource("StyleBoxFlat_xp_bg")
 theme_override_styles/fill = SubResource("StyleBoxFlat_xp_fill")
-max_value = 90.0
+max_value = 40.0
 show_percentage = false
 
+[node name="XpLabel" type="Label" parent="CanvasLayer/XpProgressBar"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.96, 0.99, 1, 1)
+theme_override_colors/font_shadow_color = Color(0.05, 0.07, 0.1, 0.9)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/font_size = 11
+text = "XP 0 / 40  (Lv 1)"
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="HudMargin" type="MarginContainer" parent="CanvasLayer"]
+texture_filter = 2
 anchors_preset = 10
 anchor_right = 1.0
-offset_top = 10.0
-offset_bottom = 58.0
+offset_top = 18.0
+offset_bottom = 66.0
 grow_horizontal = 2
 theme_override_constants/margin_left = 8
 theme_override_constants/margin_right = 8
@@ -137,6 +156,7 @@ text = "Blueprint | 0 active"
 horizontal_alignment = 2
 
 [node name="TitleOverlay" type="ColorRect" parent="CanvasLayer"]
+texture_filter = 2
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -191,6 +211,7 @@ text = "Start Surviving"
 
 [node name="LevelUpOverlay" type="ColorRect" parent="CanvasLayer"]
 visible = false
+texture_filter = 2
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -228,6 +249,7 @@ theme_override_constants/separation = 6
 
 [node name="PauseOverlay" type="ColorRect" parent="CanvasLayer"]
 visible = false
+texture_filter = 2
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -298,6 +320,18 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 12
 text = "Mute All Audio"
 
+[node name="ShakeCheck" type="CheckButton" parent="CanvasLayer/PauseOverlay/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+button_pressed = true
+text = "Screen Shake"
+
+[node name="DmgNumsCheck" type="CheckButton" parent="CanvasLayer/PauseOverlay/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+button_pressed = true
+text = "Damage Numbers"
+
 [node name="ResumeButton" type="Button" parent="CanvasLayer/PauseOverlay/Center/Panel/VBox"]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 36)
@@ -312,6 +346,7 @@ text = "Restart Run"
 
 [node name="GameOverOverlay" type="ColorRect" parent="CanvasLayer"]
 visible = false
+texture_filter = 2
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -360,6 +395,8 @@ text = "Try Again"
 [connection signal="value_changed" from="CanvasLayer/PauseOverlay/Center/Panel/VBox/SfxRow/SfxSlider" to="." method="_on_sfx_slider_value_changed"]
 [connection signal="value_changed" from="CanvasLayer/PauseOverlay/Center/Panel/VBox/MusicRow/MusicSlider" to="." method="_on_music_slider_value_changed"]
 [connection signal="toggled" from="CanvasLayer/PauseOverlay/Center/Panel/VBox/MuteCheck" to="." method="_on_mute_check_toggled"]
+[connection signal="toggled" from="CanvasLayer/PauseOverlay/Center/Panel/VBox/ShakeCheck" to="." method="_on_shake_check_toggled"]
+[connection signal="toggled" from="CanvasLayer/PauseOverlay/Center/Panel/VBox/DmgNumsCheck" to="." method="_on_dmg_nums_check_toggled"]
 [connection signal="pressed" from="CanvasLayer/PauseOverlay/Center/Panel/VBox/ResumeButton" to="." method="_on_resume_button_pressed"]
 [connection signal="pressed" from="CanvasLayer/PauseOverlay/Center/Panel/VBox/RestartPauseButton" to="." method="_on_restart_button_pressed"]
 [connection signal="pressed" from="CanvasLayer/GameOverOverlay/Center/Panel/VBox/RestartButton" to="." method="_on_restart_button_pressed"]
