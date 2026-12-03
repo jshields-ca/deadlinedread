@@ -48,4 +48,4 @@ Maintain strong value separation: **low-contrast dark backgrounds**, **saturated
    - Auto-trim, center-align, and quantize/downscale cleanly to target pixel grid (`16×16`, `32×32`, `48×48`, `64×64`).
    - Pack animation frames into horizontal sprite sheets (`idle`, `walk`, `hit`).
 3. **VFX In-Engine:** Keep hit-flash, glow, floating damage numbers, shockwave rings, and particle bursts procedural inside Godot 4 shaders/particles so they scale cleanly at any screen DPI.
-4. **Licensing:** All final assets committed to `game/assets/` are released under **CC BY-SA 4.0** (see `LICENSE-ASSETS`).
+4. **Licensing:** All final assets committed to `game/assets/` are **All Rights Reserved** (see `LICENSE-ASSETS`).

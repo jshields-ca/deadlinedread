@@ -13,9 +13,9 @@ Deadline Dread is an open-source, learning-focused indie game project built with
 
 ## 📜 Licensing Notice
 
-By submitting a contribution to this repository, you agree that:
-- **Code contributions** (GDScript, scenes, shaders, scripts, configs) are licensed under the **[GNU General Public License v3.0 (GPL-3.0)](LICENSE)**.
-- **Art and audio contributions** (under `game/assets/`) are licensed under **[CC BY-SA 4.0](LICENSE-ASSETS)**.
+- **Source Code** (`game/scripts/`, `game/scenes/`, `game/data/`, `tools/`, `.github/`) is open source under **[GNU General Public License v3.0 (GPL-3.0)](LICENSE)**.
+- **Game Assets & Brand** (`game/assets/` and the "Deadline Dread" name/logo) are **[All Rights Reserved](LICENSE-ASSETS)** (you may build and play locally for personal use, but may not redistribute or sell the assets or builds containing them).
+- By submitting a Pull Request, you confirm you have the right to contribute your changes and grant the project maintainer a perpetual, worldwide, royalty-free license to distribute your contribution under GPLv3 as well as in official commercial builds of Deadline Dread.
 
 ---
 

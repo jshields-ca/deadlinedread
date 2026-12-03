@@ -1,40 +1,38 @@
-Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
-=======================================================================
+Deadline Dread — Game Assets & Brand License (All Rights Reserved)
+==================================================================
 
-Copyright (c) 2024-2026 Jeremy Shields (Deadline Dread)
+Copyright (c) 2024-2026 Jeremy Shields (jshields-ca). All Rights Reserved.
 
 Scope of Licenses in This Repository
 ------------------------------------
-- **Source Code** (GDScript, shaders, build/CI scripts, Python asset tools,
-  Godot scene/project definitions): Licensed under the GNU General Public
-  License v3.0 (GPL-3.0). See the `LICENSE` file in the repository root.
-- **Game Assets** (all visual art, sprites, tilesets, icons, fonts authored
-  for this project, sound effects, and music located under `game/assets/`):
-  Licensed under the Creative Commons Attribution-ShareAlike 4.0 International
-  License (CC BY-SA 4.0), unless otherwise noted in an accompanying attribution
-  file.
+- **Source Code** (`game/scripts/`, `game/scenes/`, `game/data/`, `tools/`,
+  `.github/`, and Godot project configuration files): Licensed under the
+  **GNU General Public License v3.0 (GPL-3.0)**. See the `LICENSE` file in
+  the repository root.
+- **Game Assets & Brand** (all visual art, sprites, tilesets, icons, UI
+  artwork, sound effects, and music located under `game/assets/`, as well as
+  the "Deadline Dread" name, logo, and branding): **All Rights Reserved**.
 
-License Summary (CC BY-SA 4.0)
-------------------------------
-You are free to:
-- **Share** — copy and redistribute the material in any medium or format for
-  any purpose, even commercially.
-- **Adapt** — remix, transform, and build upon the material for any purpose,
-  even commercially.
+What Is Permitted
+-----------------
+- You may clone this repository and use the assets locally to **build, run,
+  and playtest Deadline Dread for personal, non-commercial use**, and to
+  test or develop bug fixes and contributions for this repository.
+- You may record and share gameplay screenshots, videos, or streams of
+  Deadline Dread (including monetized reviews, Let's Plays, and streams).
 
-Under the following terms:
-- **Attribution** — You must give appropriate credit to "Deadline Dread
-  (jshields-ca)", provide a link to the license, and indicate if changes were
-  made. You may do so in any reasonable manner, but not in any way that
-  suggests the licensor endorses you or your use.
-- **ShareAlike** — If you remix, transform, or build upon the material, you
-  must distribute your contributions under the same license as the original.
-- **No additional restrictions** — You may not apply legal terms or
-  technological measures that legally restrict others from doing anything the
-  license permits.
+What Is NOT Permitted (Without Written Permission)
+--------------------------------------------------
+- You may **not** redistribute, repackage, publish, sell, or monetize the
+  assets in `game/assets/`—or compiled builds containing them—on app stores,
+  web portals, or marketplaces (e.g., Google Play, Apple App Store, Steam,
+  itch.io) without prior written permission from the copyright holder.
+- You may **not** use the assets in other games, commercial products, or
+  derivative asset packs.
+- If you fork and redistribute the GPLv3 source code, you must replace all
+  proprietary assets in `game/assets/` and remove the "Deadline Dread" name
+  and branding with your own original assets and name.
 
-Full Legal Code
----------------
-The full legal text of the Creative Commons Attribution-ShareAlike 4.0
-International Public License is available at:
-https://creativecommons.org/licenses/by-sa/4.0/legalcode.txt
+Contact
+-------
+For licensing inquiries or written permission, contact: dev@scootr.ca

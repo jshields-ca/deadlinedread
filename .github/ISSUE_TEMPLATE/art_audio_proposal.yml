@@ -33,7 +33,7 @@ body:
   - type: checkboxes
     id: license_confirm
     attributes:
-      label: Asset Licensing (CC BY-SA 4.0)
+      label: Asset Licensing (All Rights Reserved — LICENSE-ASSETS)
       options:
-        - label: I created this asset (or have full rights to submit it) and agree to license it under CC BY-SA 4.0 per LICENSE-ASSETS.
+        - label: I created this asset (or have full rights to submit it) and agree that if accepted it may be included in Deadline Dread (including official commercial releases) per LICENSE-ASSETS.
           required: true

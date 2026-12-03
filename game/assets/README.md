@@ -1,6 +1,6 @@
 # Deadline Dread — Game Assets
 
-All original art, sprites, tilesets, icons, sound effects, and music in this directory are licensed under **[Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)](../../LICENSE-ASSETS)** unless noted otherwise.
+All visual art, sprites, tilesets, icons, sound effects, and music in this directory are **All Rights Reserved** — see **[LICENSE-ASSETS](../../LICENSE-ASSETS)** for permitted personal build/playtest use and restrictions.
 
 ## Planned Layout (Phase 2)
 - `sprites/` — 32×32 Neon Pixel Art characters, enemies, projectiles, pickups
