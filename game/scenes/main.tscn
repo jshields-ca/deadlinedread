@@ -1,17 +1,60 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://scripts/arena_grid.gd" id="2_arena"]
-[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="3_player"]
-[ext_resource type="Script" path="res://scripts/touch_joystick.gd" id="4_joystick"]
+[ext_resource type="Script" path="res://scripts/xp_manager.gd" id="3_xp"]
+[ext_resource type="Script" path="res://scripts/enemy_manager.gd" id="4_enemies"]
+[ext_resource type="Script" path="res://scripts/weapon_system.gd" id="5_weapons"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="6_player"]
+[ext_resource type="Script" path="res://scripts/vfx_manager.gd" id="7_vfx"]
+[ext_resource type="Script" path="res://scripts/audio_manager.gd" id="8_audio"]
+[ext_resource type="Script" path="res://scripts/touch_joystick.gd" id="9_joystick"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_xp_bg"]
+bg_color = Color(0.12, 0.15, 0.18, 0.9)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_xp_fill"]
+bg_color = Color(0.462745, 0.780392, 0.752941, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+content_margin_left = 18.0
+content_margin_top = 16.0
+content_margin_right = 18.0
+content_margin_bottom = 16.0
+bg_color = Color(0.09, 0.11, 0.14, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.298039, 0.686275, 0.313726, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [node name="Main" type="Node2D"]
+texture_filter = 1
 script = ExtResource("1_main")
 
 [node name="ArenaGrid" type="Node2D" parent="."]
 script = ExtResource("2_arena")
 
-[node name="Player" parent="." instance=ExtResource("3_player")]
+[node name="XpManager" type="Node2D" parent="."]
+script = ExtResource("3_xp")
+
+[node name="EnemyManager" type="Node2D" parent="."]
+script = ExtResource("4_enemies")
+
+[node name="WeaponSystem" type="Node2D" parent="."]
+script = ExtResource("5_weapons")
+
+[node name="Player" parent="." instance=ExtResource("6_player")]
+
+[node name="VfxManager" type="Node2D" parent="."]
+script = ExtResource("7_vfx")
+
+[node name="AudioManager" type="Node" parent="."]
+script = ExtResource("8_audio")
 
 [node name="CanvasLayer" type="CanvasLayer" parent="."]
 
@@ -22,51 +65,106 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("4_joystick")
+script = ExtResource("9_joystick")
 
-[node name="TopBar" type="HBoxContainer" parent="CanvasLayer"]
+[node name="XpProgressBar" type="ProgressBar" parent="CanvasLayer"]
+texture_filter = 2
 anchors_preset = 10
 anchor_right = 1.0
-offset_left = 10.0
-offset_top = 8.0
-offset_right = -10.0
-offset_bottom = 32.0
+offset_bottom = 16.0
 grow_horizontal = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_xp_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_xp_fill")
+max_value = 40.0
+show_percentage = false
 
-[node name="StatusLabel" type="Label" parent="CanvasLayer/TopBar"]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "HP: 100/100 | Time: 00:00"
-
-[node name="VersionLabel" type="Label" parent="CanvasLayer/TopBar"]
-layout_mode = 2
-text = "v0.1.0"
-horizontal_alignment = 2
-
-[node name="ControlsHint" type="Label" parent="CanvasLayer"]
-anchors_preset = 12
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 10.0
-offset_top = -26.0
-offset_right = -10.0
-offset_bottom = -6.0
-grow_horizontal = 2
-grow_vertical = 0
-text = "Move: WASD / Arrows / Gamepad / Touch Drag   |   Pause: ESC"
-horizontal_alignment = 1
-
-[node name="PauseOverlay" type="ColorRect" parent="CanvasLayer"]
-visible = false
+[node name="XpLabel" type="Label" parent="CanvasLayer/XpProgressBar"]
+layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.04, 0.05, 0.07, 0.8)
+theme_override_colors/font_color = Color(0.96, 0.99, 1, 1)
+theme_override_colors/font_shadow_color = Color(0.05, 0.07, 0.1, 0.9)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/font_size = 11
+text = "XP 0 / 40  (Lv 1)"
+horizontal_alignment = 1
+vertical_alignment = 1
 
-[node name="CenterContainer" type="CenterContainer" parent="CanvasLayer/PauseOverlay"]
+[node name="HudMargin" type="MarginContainer" parent="CanvasLayer"]
+texture_filter = 2
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 18.0
+offset_bottom = 66.0
+grow_horizontal = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_right = 8
+
+[node name="HudVBox" type="VBoxContainer" parent="CanvasLayer/HudMargin"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="RowTop" type="HBoxContainer" parent="CanvasLayer/HudMargin/HudVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="HpLabel" type="Label" parent="CanvasLayer/HudMargin/HudVBox/RowTop"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 14
+text = "HP 100/100"
+
+[node name="TimerLabel" type="Label" parent="CanvasLayer/HudMargin/HudVBox/RowTop"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 15
+text = "00:00"
+horizontal_alignment = 1
+
+[node name="LevelLabel" type="Label" parent="CanvasLayer/HudMargin/HudVBox/RowTop"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 14
+text = "Lv 1 | 0 Kills"
+horizontal_alignment = 2
+
+[node name="PauseButton" type="Button" parent="CanvasLayer/HudMargin/HudVBox/RowTop"]
+layout_mode = 2
+custom_minimum_size = Vector2(32, 26)
+theme_override_font_sizes/font_size = 12
+text = "||"
+
+[node name="RowBottom" type="HBoxContainer" parent="CanvasLayer/HudMargin/HudVBox"]
+layout_mode = 2
+
+[node name="WeaponsLabel" type="Label" parent="CanvasLayer/HudMargin/HudVBox/RowBottom"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.462745, 0.780392, 0.752941, 1)
+theme_override_font_sizes/font_size = 12
+text = "TRC Lv1"
+
+[node name="MetaLabel" type="Label" parent="CanvasLayer/HudMargin/HudVBox/RowBottom"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.72, 0.78, 1)
+theme_override_font_sizes/font_size = 12
+text = "Blueprint | 0 active"
+horizontal_alignment = 2
+
+[node name="TitleOverlay" type="ColorRect" parent="CanvasLayer"]
+texture_filter = 2
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.04, 0.05, 0.07, 0.86)
+
+[node name="Center" type="CenterContainer" parent="CanvasLayer/TitleOverlay"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -74,17 +172,231 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="VBoxContainer" type="VBoxContainer" parent="CanvasLayer/PauseOverlay/CenterContainer"]
+[node name="Panel" type="PanelContainer" parent="CanvasLayer/TitleOverlay/Center"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
-[node name="PausedTitle" type="Label" parent="CanvasLayer/PauseOverlay/CenterContainer/VBoxContainer"]
+[node name="VBox" type="VBoxContainer" parent="CanvasLayer/TitleOverlay/Center/Panel"]
 layout_mode = 2
+custom_minimum_size = Vector2(290, 0)
+theme_override_constants/separation = 8
+
+[node name="Emblem" type="TextureRect" parent="CanvasLayer/TitleOverlay/Center/Panel/VBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(72, 72)
+size_flags_horizontal = 4
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="CanvasLayer/TitleOverlay/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.298039, 0.686275, 0.313726, 1)
+theme_override_font_sizes/font_size = 22
+text = "DEADLINE DREAD"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="CanvasLayer/TitleOverlay/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Survive endless Bugs, Scope Creep, and Buffer Overflows!
+Move: WASD / Arrows / Gamepad / Touch Drag
+Weapons fire automatically."
+horizontal_alignment = 1
+
+[node name="StartButton" type="Button" parent="CanvasLayer/TitleOverlay/Center/Panel/VBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 38)
+theme_override_font_sizes/font_size = 14
+text = "Start Surviving"
+
+[node name="LevelUpOverlay" type="ColorRect" parent="CanvasLayer"]
+visible = false
+texture_filter = 2
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.04, 0.05, 0.07, 0.86)
+
+[node name="Center" type="CenterContainer" parent="CanvasLayer/LevelUpOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="CanvasLayer/LevelUpOverlay/Center"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="VBox" type="VBoxContainer" parent="CanvasLayer/LevelUpOverlay/Center/Panel"]
+layout_mode = 2
+custom_minimum_size = Vector2(310, 0)
+theme_override_constants/separation = 8
+
+[node name="Heading" type="Label" parent="CanvasLayer/LevelUpOverlay/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.298039, 0.686275, 0.313726, 1)
+theme_override_font_sizes/font_size = 17
+text = "LEVEL UP! Choose an Upgrade"
+horizontal_alignment = 1
+
+[node name="UpgradeCardsBox" type="VBoxContainer" parent="CanvasLayer/LevelUpOverlay/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="PauseOverlay" type="ColorRect" parent="CanvasLayer"]
+visible = false
+texture_filter = 2
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.04, 0.05, 0.07, 0.84)
+
+[node name="Center" type="CenterContainer" parent="CanvasLayer/PauseOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="CanvasLayer/PauseOverlay/Center"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="VBox" type="VBoxContainer" parent="CanvasLayer/PauseOverlay/Center/Panel"]
+layout_mode = 2
+custom_minimum_size = Vector2(260, 0)
+theme_override_constants/separation = 8
+
+[node name="PausedTitle" type="Label" parent="CanvasLayer/PauseOverlay/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.298039, 0.686275, 0.313726, 1)
+theme_override_font_sizes/font_size = 17
 text = "DEADLINE PAUSED"
 horizontal_alignment = 1
 
-[node name="ResumeButton" type="Button" parent="CanvasLayer/PauseOverlay/CenterContainer/VBoxContainer"]
+[node name="SfxRow" type="HBoxContainer" parent="CanvasLayer/PauseOverlay/Center/Panel/VBox"]
 layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="SfxLabel" type="Label" parent="CanvasLayer/PauseOverlay/Center/Panel/VBox/SfxRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(54, 0)
+theme_override_font_sizes/font_size = 12
+text = "SFX"
+
+[node name="SfxSlider" type="HSlider" parent="CanvasLayer/PauseOverlay/Center/Panel/VBox/SfxRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+max_value = 1.0
+step = 0.05
+value = 0.8
+
+[node name="MusicRow" type="HBoxContainer" parent="CanvasLayer/PauseOverlay/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="MusicLabel" type="Label" parent="CanvasLayer/PauseOverlay/Center/Panel/VBox/MusicRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(54, 0)
+theme_override_font_sizes/font_size = 12
+text = "Music"
+
+[node name="MusicSlider" type="HSlider" parent="CanvasLayer/PauseOverlay/Center/Panel/VBox/MusicRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+max_value = 1.0
+step = 0.05
+value = 0.55
+
+[node name="MuteCheck" type="CheckButton" parent="CanvasLayer/PauseOverlay/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Mute All Audio"
+
+[node name="ShakeCheck" type="CheckButton" parent="CanvasLayer/PauseOverlay/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+button_pressed = true
+text = "Screen Shake"
+
+[node name="DmgNumsCheck" type="CheckButton" parent="CanvasLayer/PauseOverlay/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+button_pressed = true
+text = "Damage Numbers"
+
+[node name="ResumeButton" type="Button" parent="CanvasLayer/PauseOverlay/Center/Panel/VBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 36)
+theme_override_font_sizes/font_size = 14
 text = "Resume Shift"
 
-[connection signal="pressed" from="CanvasLayer/PauseOverlay/CenterContainer/VBoxContainer/ResumeButton" to="." method="_on_resume_button_pressed"]
+[node name="RestartPauseButton" type="Button" parent="CanvasLayer/PauseOverlay/Center/Panel/VBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 36)
+theme_override_font_sizes/font_size = 14
+text = "Restart Run"
+
+[node name="GameOverOverlay" type="ColorRect" parent="CanvasLayer"]
+visible = false
+texture_filter = 2
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.06, 0.03, 0.04, 0.88)
+
+[node name="Center" type="CenterContainer" parent="CanvasLayer/GameOverOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="CanvasLayer/GameOverOverlay/Center"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="VBox" type="VBoxContainer" parent="CanvasLayer/GameOverOverlay/Center/Panel"]
+layout_mode = 2
+custom_minimum_size = Vector2(280, 0)
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="CanvasLayer/GameOverOverlay/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.301961, 0.301961, 1)
+theme_override_font_sizes/font_size = 20
+text = "ISSUE UNRESOLVED!"
+horizontal_alignment = 1
+
+[node name="StatsLabel" type="Label" parent="CanvasLayer/GameOverOverlay/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Time Survived: 00:00"
+horizontal_alignment = 1
+
+[node name="RestartButton" type="Button" parent="CanvasLayer/GameOverOverlay/Center/Panel/VBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 38)
+theme_override_font_sizes/font_size = 14
+text = "Try Again"
+
+[connection signal="pressed" from="CanvasLayer/HudMargin/HudVBox/RowTop/PauseButton" to="." method="_on_pause_button_pressed"]
+[connection signal="pressed" from="CanvasLayer/TitleOverlay/Center/Panel/VBox/StartButton" to="." method="_on_start_button_pressed"]
+[connection signal="value_changed" from="CanvasLayer/PauseOverlay/Center/Panel/VBox/SfxRow/SfxSlider" to="." method="_on_sfx_slider_value_changed"]
+[connection signal="value_changed" from="CanvasLayer/PauseOverlay/Center/Panel/VBox/MusicRow/MusicSlider" to="." method="_on_music_slider_value_changed"]
+[connection signal="toggled" from="CanvasLayer/PauseOverlay/Center/Panel/VBox/MuteCheck" to="." method="_on_mute_check_toggled"]
+[connection signal="toggled" from="CanvasLayer/PauseOverlay/Center/Panel/VBox/ShakeCheck" to="." method="_on_shake_check_toggled"]
+[connection signal="toggled" from="CanvasLayer/PauseOverlay/Center/Panel/VBox/DmgNumsCheck" to="." method="_on_dmg_nums_check_toggled"]
+[connection signal="pressed" from="CanvasLayer/PauseOverlay/Center/Panel/VBox/ResumeButton" to="." method="_on_resume_button_pressed"]
+[connection signal="pressed" from="CanvasLayer/PauseOverlay/Center/Panel/VBox/RestartPauseButton" to="." method="_on_restart_button_pressed"]
+[connection signal="pressed" from="CanvasLayer/GameOverOverlay/Center/Panel/VBox/RestartButton" to="." method="_on_restart_button_pressed"]
