@@ -46,6 +46,10 @@ func select_biome(index: int) -> void:
 	queue_redraw()
 
 
+func get_biome_id() -> String:
+	return str(BIOMES[current_biome_index]["id"])
+
+
 func get_biome_name() -> String:
 	return str(BIOMES[current_biome_index]["name"])
 

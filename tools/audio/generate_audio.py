@@ -14,7 +14,7 @@ import numpy as np
 SAMPLE_RATE: int = 44100
 
 
-def write_wav(path: pathlib.Path, samples: np.ndarray) -> None:
+def write_wav(path: pathlib.Path, samples: np.ndarray, sample_rate: int = SAMPLE_RATE) -> None:
     """Normalize safely and write mono float32 [-1, 1] array as 16-bit PCM WAV."""
     path.parent.mkdir(parents=True, exist_ok=True)
     clipped = np.clip(samples, -1.0, 1.0)
@@ -22,7 +22,7 @@ def write_wav(path: pathlib.Path, samples: np.ndarray) -> None:
     with wave.open(str(path), "wb") as wf:
         wf.setnchannels(1)
         wf.setsampwidth(2)
-        wf.setframerate(SAMPLE_RATE)
+        wf.setframerate(sample_rate)
         wf.writeframes(pcm.tobytes())
 
 
@@ -158,104 +158,190 @@ def _midi_to_hz(midi: int) -> float:
     return 440.0 * (2.0 ** ((midi - 69) / 12.0))
 
 
-def generate_music_loop(music_dir: pathlib.Path) -> None:
-    """Synthesize a seamless 8-bar 124 BPM dark-synthwave / chiptune gameplay loop."""
-    bpm = 124.0
-    step_sec = 60.0 / bpm / 4.0  # 16th-note step
-    total_steps = 128            # 8 bars * 16 steps
-    total_samples = int(round(total_steps * step_sec * SAMPLE_RATE))
+def _add_wrapped(buf: np.ndarray, start: int, chunk: np.ndarray) -> None:
+    """Add audio chunk into circular buffer so decay tails wrap seamlessly across the loop seam."""
+    total = buf.size
+    idx = (start + np.arange(chunk.size)) % total
+    np.add.at(buf, idx, chunk)
+
+
+def _seamless_lowpass(signal: np.ndarray, alpha: float) -> np.ndarray:
+    """Run one-pole lowpass with wrapped warm-up tail so sample 0 matches sample N-1 smoothly."""
+    warmup = min(512, signal.size)
+    extended = np.concatenate([signal[-warmup:], signal])
+    filtered = _lowpass(extended, alpha)
+    return filtered[warmup:]
+
+
+def _synth_zone_track(
+    out_path: pathlib.Path,
+    bpm: float,
+    bass_roots: list[int],
+    arp_chords: list[list[int]],
+    lead_a: list[int],
+    lead_b: list[int],
+    style: str,
+    seed: int,
+) -> None:
+    """Synthesize a mathematically seamless 16-bar (~30s) biome soundtrack."""
+    sr = 22050
+    step_sec = 60.0 / bpm / 4.0
+    total_steps = 256  # 16 bars * 16 sixteenth-note steps
+    total_samples = int(round(total_steps * step_sec * sr))
     mix = np.zeros(total_samples, dtype=np.float64)
+    rng = np.random.default_rng(seed)
 
-    # Dark A-minor cyber progression: Am - F - C - G (2 bars each, repeating with variation)
-    bass_roots = [45, 45, 41, 41, 48, 48, 43, 43]  # A2, F2, C3, G2
-    arp_chords = [
-        [57, 60, 64, 69],  # Am
-        [57, 60, 64, 71],  # Am(add9)
-        [53, 57, 60, 65],  # F
-        [53, 57, 60, 64],  # Fmaj7
-        [60, 64, 67, 72],  # C
-        [60, 64, 67, 71],  # Cmaj7
-        [55, 59, 62, 67],  # G
-        [55, 59, 64, 67],  # G6
-    ]
-    lead_pattern = [
-        76, 0, 72, 0, 71, 0, 69, 0, 72, 0, 76, 0, 79, 0, 76, 0,
-        72, 0, 69, 0, 72, 0, 76, 0, 74, 0, 72, 0, 71, 0, 69, 0,
-    ]
-
-    rng = np.random.default_rng(2026)
+    note_len = int(round(step_sec * 1.85 * sr))
+    t_note = np.arange(note_len, dtype=np.float64) / sr
+    step_len = int(round(step_sec * sr))
+    t_step = np.arange(step_len, dtype=np.float64) / sr
 
     for step in range(total_steps):
-        start = int(round(step * step_sec * SAMPLE_RATE))
-        length = int(round(step_sec * SAMPLE_RATE))
-        end = min(total_samples, start + length)
-        n = end - start
-        if n <= 0:
-            continue
-        t = np.arange(n, dtype=np.float64) / SAMPLE_RATE
+        start = int(round(step * step_sec * sr))
         bar = step // 16
         in_bar = step % 16
+        section_b = bar >= 8
 
-        # Driving punchy 8th-note dual-detuned synthwave bassline
-        if in_bar % 2 == 0:
-            note = bass_roots[bar] + (12 if in_bar in (6, 14) else 0)
-            hz = _midi_to_hz(note)
-            saw_a = 2.0 * ((hz * t) % 1.0) - 1.0
-            saw_b = 2.0 * ((hz * 1.006 * t) % 1.0) - 1.0
-            sub = np.sin(2.0 * np.pi * hz * t)
-            env = np.exp(-t * 9.5)
-            mix[start:end] += ((saw_a + saw_b) * 0.11 + sub * 0.24) * env
+        # 1. Driving bassline (varies by biome style)
+        bass_hit = (in_bar % 2 == 0) if style != "circuit" else (in_bar in (0, 2, 3, 6, 8, 10, 11, 14))
+        if bass_hit:
+            octave_jump = 12 if (in_bar in (6, 14) or (section_b and in_bar == 10)) else 0
+            hz = _midi_to_hz(bass_roots[bar % len(bass_roots)] + octave_jump)
+            saw_a = 2.0 * ((hz * t_note) % 1.0) - 1.0
+            saw_b = 2.0 * ((hz * 1.007 * t_note) % 1.0) - 1.0
+            sub = np.sin(2.0 * np.pi * hz * t_note)
+            if style == "blueprint":
+                wave_b = (sub * 0.24 + np.sin(2.0 * np.pi * hz * 2.0 * t_note) * 0.09) * np.exp(-t_note * 10.0)
+            elif style == "circuit":
+                acid = np.tanh((saw_a + saw_b) * (1.8 if in_bar % 4 == 3 else 1.1))
+                wave_b = (acid * 0.14 + sub * 0.22) * np.exp(-t_note * 11.5)
+            else:
+                wave_b = ((saw_a + saw_b) * 0.10 + sub * 0.23) * np.exp(-t_note * 9.5)
+            _add_wrapped(mix, start, wave_b)
 
-        # Crisp 16th-note neon chiptune arpeggio
-        chord = arp_chords[bar]
-        arp_hz = _midi_to_hz(chord[in_bar % len(chord)])
-        pulse_wave = np.where(((arp_hz * t) % 1.0) < 0.25, 1.0, -1.0)
-        mix[start:end] += pulse_wave * np.exp(-t * 16.0) * 0.085
+        # 2. Atmospheric arpeggio layer
+        chord = arp_chords[bar % len(arp_chords)]
+        arp_idx = (in_bar + (bar % 2)) % len(chord)
+        arp_hz = _midi_to_hz(chord[arp_idx] + (12 if (section_b and in_bar % 4 == 2) else 0))
+        if style == "blueprint":
+            # Glassy FM pluck
+            fm = np.sin(2.0 * np.pi * arp_hz * t_note + 1.4 * np.sin(2.0 * np.pi * arp_hz * 2.0 * t_note))
+            _add_wrapped(mix, start, fm * np.exp(-t_note * 14.0) * 0.095)
+        elif style == "circuit":
+            # High-voltage syncopated stabs
+            if in_bar in (0, 3, 6, 8, 11, 14):
+                stab = np.where(((arp_hz * t_note) % 1.0) < 0.35, 1.0, -1.0)
+                _add_wrapped(mix, start, stab * np.exp(-t_note * 15.0) * 0.085)
+        else:
+            pulse = np.where(((arp_hz * t_note) % 1.0) < 0.25, 1.0, -1.0)
+            _add_wrapped(mix, start, pulse * np.exp(-t_note * 15.0) * 0.075)
 
-        # Brighter melodic synth lead on bars 4-7
-        if bar >= 4:
-            lead_note = lead_pattern[step % len(lead_pattern)]
-            if lead_note > 0:
-                lhz = _midi_to_hz(lead_note)
-                lead = (
-                    np.sin(2.0 * np.pi * lhz * t) * 0.55
-                    + np.sign(np.sin(2.0 * np.pi * lhz * t)) * 0.26
-                    + (2.0 * ((lhz * 0.997 * t) % 1.0) - 1.0) * 0.14
-                )
-                mix[start:end] += lead * _adsr(n, 0.05, 0.18, 0.60, 0.30) * 0.11
+        # 3. A-section and B-section melodies (gives clear 16-bar arc)
+        pattern = lead_b if section_b else lead_a
+        lead_midi = pattern[step % len(pattern)]
+        if lead_midi > 0 and (section_b or bar >= 4):
+            lhz = _midi_to_hz(lead_midi)
+            if style == "blueprint":
+                lead = np.sin(2.0 * np.pi * lhz * t_note) * 0.65 + np.sin(2.0 * np.pi * lhz * 3.0 * t_note) * 0.14
+            elif style == "circuit":
+                lead = (2.0 * ((lhz * t_note) % 1.0) - 1.0) * 0.45 + np.sign(np.sin(2.0 * np.pi * lhz * t_note)) * 0.3
+            else:
+                lead = np.sin(2.0 * np.pi * lhz * t_note) * 0.52 + np.sign(np.sin(2.0 * np.pi * lhz * t_note)) * 0.28
+            env = _adsr(note_len, 0.04, 0.22, 0.52, 0.35)
+            _add_wrapped(mix, start, lead * env * (0.115 if section_b else 0.085))
 
-        # Punchier retro drum machine: tight kick, crisp snare + body, off-beat hi-hat
-        if in_bar % 4 == 0:
-            kick_freq = 165.0 * np.exp(-t * 42.0) + 46.0
-            kick = np.sin(2.0 * np.pi * np.cumsum(kick_freq) / SAMPLE_RATE) * np.exp(-t * 16.0)
-            mix[start:end] += np.tanh(kick * 1.6) * 0.34
-        if in_bar in (4, 12):
-            snare_noise = rng.uniform(-1.0, 1.0, n) * np.exp(-t * 24.0)
-            snare_body = np.sin(2.0 * np.pi * 190.0 * t) * np.exp(-t * 32.0)
-            mix[start:end] += snare_noise * 0.18 + snare_body * 0.12
+        # 4. Crisp drum machine with bar-16 turnaround fill
+        is_fill_bar = (bar == 7 or bar == 15)
+        if in_bar % 4 == 0 or (style == "circuit" and in_bar == 14):
+            k_freq = 165.0 * np.exp(-t_step * 42.0) + 46.0
+            kick = np.sin(2.0 * np.pi * np.cumsum(k_freq) / sr) * np.exp(-t_step * 17.0)
+            _add_wrapped(mix, start, np.tanh(kick * 1.65) * 0.34)
+        if in_bar in (4, 12) or (is_fill_bar and in_bar in (14, 15)):
+            sn_noise = rng.uniform(-1.0, 1.0, step_len) * np.exp(-t_step * 24.0)
+            sn_body = np.sin(2.0 * np.pi * 190.0 * t_step) * np.exp(-t_step * 32.0)
+            _add_wrapped(mix, start, sn_noise * 0.17 + sn_body * 0.11)
         elif in_bar % 2 == 1:
-            hat = rng.uniform(-1.0, 1.0, n) * np.exp(-t * 68.0)
-            mix[start:end] += hat * 0.065
+            hat = rng.uniform(-1.0, 1.0, step_len) * np.exp(-t_step * 68.0)
+            _add_wrapped(mix, start, hat * (0.07 if section_b else 0.05))
 
-    # Warm master drive & seamless loop fade (2ms edges)
-    mix = _lowpass(mix, 0.68)
-    mix = np.tanh(mix * 1.25)
-    fade = min(88, total_samples // 20)
-    mix[:fade] *= np.linspace(0.0, 1.0, fade)
-    mix[-fade:] *= np.linspace(1.0, 0.0, fade)
+    # Seamless circular lowpass + warm saturation (ZERO edge fade -> zero hitch!)
+    mix = _seamless_lowpass(mix, 0.72)
+    mix = np.tanh(mix * 1.28)
     peak = float(np.max(np.abs(mix)))
     if peak > 0.0:
-        mix = (mix / peak) * 0.72
+        mix = (mix / peak) * 0.74
+    write_wav(out_path, mix.astype(np.float32), sample_rate=sr)
 
-    write_wav(music_dir / "bgm_deadline.wav", mix.astype(np.float32))
+
+def generate_music_tracks(music_dir: pathlib.Path) -> None:
+    """Generate 3 distinct seamless 16-bar per-biome soundtracks."""
+    # 1. Blueprint Biome — 122 BPM D-minor Architectural Arp-Electro
+    _synth_zone_track(
+        music_dir / "bgm_blueprint.wav",
+        bpm=122.0,
+        bass_roots=[38, 38, 41, 41, 45, 45, 43, 43],  # D2, F2, A2, G2
+        arp_chords=[
+            [62, 65, 69, 74], [62, 65, 69, 72],
+            [65, 69, 72, 77], [65, 69, 72, 76],
+            [57, 60, 64, 69], [57, 60, 64, 71],
+            [55, 58, 62, 67], [55, 60, 64, 67],
+        ],
+        lead_a=[74, 0, 77, 0, 76, 0, 74, 0, 72, 0, 74, 0, 77, 0, 81, 0],
+        lead_b=[
+            81, 0, 79, 0, 77, 0, 76, 0, 74, 0, 77, 0, 79, 0, 81, 0,
+            86, 0, 84, 0, 81, 0, 79, 0, 77, 0, 76, 0, 74, 0, 72, 0,
+        ],
+        style="blueprint",
+        seed=101,
+    )
+
+    # 2. Code Matrix Biome — 128 BPM A-minor Dark Cyber-Chiptune
+    _synth_zone_track(
+        music_dir / "bgm_code.wav",
+        bpm=128.0,
+        bass_roots=[45, 45, 41, 41, 48, 48, 43, 43],  # A2, F2, C3, G2
+        arp_chords=[
+            [57, 60, 64, 69], [57, 60, 64, 71],
+            [53, 57, 60, 65], [53, 57, 60, 64],
+            [60, 64, 67, 72], [60, 64, 67, 71],
+            [55, 59, 62, 67], [55, 59, 64, 67],
+        ],
+        lead_a=[76, 0, 72, 0, 71, 0, 69, 0, 72, 0, 76, 0, 79, 0, 76, 0],
+        lead_b=[
+            81, 0, 79, 0, 76, 0, 72, 0, 74, 0, 76, 0, 79, 0, 81, 0,
+            84, 0, 81, 0, 79, 0, 76, 0, 74, 0, 72, 0, 71, 0, 69, 0,
+        ],
+        style="code",
+        seed=202,
+    )
+
+    # 3. PCB Circuit Biome — 132 BPM E-minor Industrial Acid-Synth
+    _synth_zone_track(
+        music_dir / "bgm_circuit.wav",
+        bpm=132.0,
+        bass_roots=[40, 40, 43, 43, 47, 47, 45, 42],  # E2, G2, B2, A2, F#2
+        arp_chords=[
+            [64, 67, 71, 76], [64, 67, 70, 76],
+            [67, 71, 74, 79], [67, 71, 74, 78],
+            [59, 62, 66, 71], [59, 62, 66, 69],
+            [57, 60, 64, 69], [54, 59, 62, 66],
+        ],
+        lead_a=[76, 0, 79, 0, 78, 0, 76, 0, 71, 0, 74, 0, 76, 0, 74, 0],
+        lead_b=[
+            83, 0, 81, 0, 79, 0, 78, 0, 76, 0, 79, 0, 81, 0, 83, 0,
+            88, 0, 86, 0, 83, 0, 81, 0, 79, 0, 78, 0, 76, 0, 74, 0,
+        ],
+        style="circuit",
+        seed=303,
+    )
 
 
 def main() -> int:
     repo_root = pathlib.Path(__file__).resolve().parent.parent.parent
     audio_root = repo_root / "game" / "assets" / "audio"
     generate_sfx_bank(audio_root / "sfx")
-    generate_music_loop(audio_root / "music")
-    print(f"Generated retro SFX and looping music into {audio_root}")
+    generate_music_tracks(audio_root / "music")
+    print(f"Generated retro SFX and 3 seamless biome soundtracks into {audio_root}")
     return 0
 
 
