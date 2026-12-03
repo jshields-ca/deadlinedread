@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://scripts/arena_grid.gd" id="2_arena"]
@@ -7,7 +7,8 @@
 [ext_resource type="Script" path="res://scripts/weapon_system.gd" id="5_weapons"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="6_player"]
 [ext_resource type="Script" path="res://scripts/vfx_manager.gd" id="7_vfx"]
-[ext_resource type="Script" path="res://scripts/touch_joystick.gd" id="8_joystick"]
+[ext_resource type="Script" path="res://scripts/audio_manager.gd" id="8_audio"]
+[ext_resource type="Script" path="res://scripts/touch_joystick.gd" id="9_joystick"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_xp_bg"]
 bg_color = Color(0.12, 0.15, 0.18, 0.9)
@@ -20,7 +21,7 @@ content_margin_left = 18.0
 content_margin_top = 16.0
 content_margin_right = 18.0
 content_margin_bottom = 16.0
-bg_color = Color(0.11, 0.13, 0.16, 0.96)
+bg_color = Color(0.09, 0.11, 0.14, 0.96)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
@@ -51,6 +52,9 @@ script = ExtResource("5_weapons")
 [node name="VfxManager" type="Node2D" parent="."]
 script = ExtResource("7_vfx")
 
+[node name="AudioManager" type="Node" parent="."]
+script = ExtResource("8_audio")
+
 [node name="CanvasLayer" type="CanvasLayer" parent="."]
 
 [node name="TouchJoystick" type="Control" parent="CanvasLayer"]
@@ -60,7 +64,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("8_joystick")
+script = ExtResource("9_joystick")
 
 [node name="XpProgressBar" type="ProgressBar" parent="CanvasLayer"]
 anchors_preset = 10
@@ -129,7 +133,7 @@ text = "TRC Lv1"
 layout_mode = 2
 theme_override_colors/font_color = Color(0.65, 0.72, 0.78, 1)
 theme_override_font_sizes/font_size = 12
-text = "v0.2.0 | 0 active"
+text = "Blueprint | 0 active"
 horizontal_alignment = 2
 
 [node name="TitleOverlay" type="ColorRect" parent="CanvasLayer"]
@@ -155,7 +159,14 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 [node name="VBox" type="VBoxContainer" parent="CanvasLayer/TitleOverlay/Center/Panel"]
 layout_mode = 2
 custom_minimum_size = Vector2(290, 0)
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
+
+[node name="Emblem" type="TextureRect" parent="CanvasLayer/TitleOverlay/Center/Panel/VBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(72, 72)
+size_flags_horizontal = 4
+expand_mode = 1
+stretch_mode = 5
 
 [node name="Title" type="Label" parent="CanvasLayer/TitleOverlay/Center/Panel/VBox"]
 layout_mode = 2
@@ -238,7 +249,7 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
 [node name="VBox" type="VBoxContainer" parent="CanvasLayer/PauseOverlay/Center/Panel"]
 layout_mode = 2
-custom_minimum_size = Vector2(250, 0)
+custom_minimum_size = Vector2(260, 0)
 theme_override_constants/separation = 8
 
 [node name="PausedTitle" type="Label" parent="CanvasLayer/PauseOverlay/Center/Panel/VBox"]
@@ -247,6 +258,45 @@ theme_override_colors/font_color = Color(0.298039, 0.686275, 0.313726, 1)
 theme_override_font_sizes/font_size = 17
 text = "DEADLINE PAUSED"
 horizontal_alignment = 1
+
+[node name="SfxRow" type="HBoxContainer" parent="CanvasLayer/PauseOverlay/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="SfxLabel" type="Label" parent="CanvasLayer/PauseOverlay/Center/Panel/VBox/SfxRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(54, 0)
+theme_override_font_sizes/font_size = 12
+text = "SFX"
+
+[node name="SfxSlider" type="HSlider" parent="CanvasLayer/PauseOverlay/Center/Panel/VBox/SfxRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+max_value = 1.0
+step = 0.05
+value = 0.8
+
+[node name="MusicRow" type="HBoxContainer" parent="CanvasLayer/PauseOverlay/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="MusicLabel" type="Label" parent="CanvasLayer/PauseOverlay/Center/Panel/VBox/MusicRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(54, 0)
+theme_override_font_sizes/font_size = 12
+text = "Music"
+
+[node name="MusicSlider" type="HSlider" parent="CanvasLayer/PauseOverlay/Center/Panel/VBox/MusicRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+max_value = 1.0
+step = 0.05
+value = 0.55
+
+[node name="MuteCheck" type="CheckButton" parent="CanvasLayer/PauseOverlay/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Mute All Audio"
 
 [node name="ResumeButton" type="Button" parent="CanvasLayer/PauseOverlay/Center/Panel/VBox"]
 layout_mode = 2
@@ -307,6 +357,9 @@ text = "Try Again"
 
 [connection signal="pressed" from="CanvasLayer/HudMargin/HudVBox/RowTop/PauseButton" to="." method="_on_pause_button_pressed"]
 [connection signal="pressed" from="CanvasLayer/TitleOverlay/Center/Panel/VBox/StartButton" to="." method="_on_start_button_pressed"]
+[connection signal="value_changed" from="CanvasLayer/PauseOverlay/Center/Panel/VBox/SfxRow/SfxSlider" to="." method="_on_sfx_slider_value_changed"]
+[connection signal="value_changed" from="CanvasLayer/PauseOverlay/Center/Panel/VBox/MusicRow/MusicSlider" to="." method="_on_music_slider_value_changed"]
+[connection signal="toggled" from="CanvasLayer/PauseOverlay/Center/Panel/VBox/MuteCheck" to="." method="_on_mute_check_toggled"]
 [connection signal="pressed" from="CanvasLayer/PauseOverlay/Center/Panel/VBox/ResumeButton" to="." method="_on_resume_button_pressed"]
 [connection signal="pressed" from="CanvasLayer/PauseOverlay/Center/Panel/VBox/RestartPauseButton" to="." method="_on_restart_button_pressed"]
 [connection signal="pressed" from="CanvasLayer/GameOverOverlay/Center/Panel/VBox/RestartButton" to="." method="_on_restart_button_pressed"]

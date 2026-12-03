@@ -1,6 +1,6 @@
 class_name XpManager
 extends Node2D
-## Batched XP gem manager with magnetic pickup acceleration toward the player.
+## Batched pixel-art XP gem manager with magnetic pickup acceleration toward the player.
 
 signal xp_collected(amount: float)
 
@@ -10,15 +10,18 @@ const MAGNET_SPEED: float = 340.0
 const MAX_ORBS: int = 400
 
 var _orbs: Array[Dictionary] = []
+var _tex_small: Texture2D = null
+var _tex_large: Texture2D = null
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
+	_tex_small = SpriteCache.get_tex("res://assets/sprites/xp_gem_small.png")
+	_tex_large = SpriteCache.get_tex("res://assets/sprites/xp_gem_large.png")
 
 
 func spawn_orb(pos: Vector2, xp_value: float) -> void:
 	if _orbs.size() >= MAX_ORBS:
-		# Merge into oldest orb to keep total XP fair without unbounded node count
 		_orbs[0]["value"] = float(_orbs[0]["value"]) + xp_value
 		return
 	var jitter := Vector2(randf_range(-6.0, 6.0), randf_range(-6.0, 6.0))
@@ -78,13 +81,12 @@ func _draw() -> void:
 	for orb in _orbs:
 		var pos: Vector2 = orb["pos"] as Vector2
 		var val: float = float(orb["value"])
-		var r: float = 5.0 if val >= 40.0 else 3.5
-		var col: Color = Color("#39ff14") if val >= 40.0 else Color("#76c7c0")
-		var pts := PackedVector2Array([
-			pos + Vector2(0.0, -r),
-			pos + Vector2(r, 0.0),
-			pos + Vector2(0.0, r),
-			pos + Vector2(-r, 0.0),
-		])
-		draw_colored_polygon(pts, col)
-		draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), Color("#0b0e14"), 1.0)
+		var is_large: bool = val >= 40.0
+		var tex: Texture2D = _tex_large if is_large else _tex_small
+		if tex != null:
+			var sz: float = 14.0 if is_large else 11.0
+			draw_texture_rect(tex, Rect2(pos - Vector2(sz, sz) * 0.5, Vector2(sz, sz)), false)
+		else:
+			var r: float = 5.0 if is_large else 3.5
+			var col: Color = Color("#39ff14") if is_large else Color("#76c7c0")
+			draw_circle(pos, r, col)

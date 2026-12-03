@@ -1,5 +1,5 @@
 extends Node2D
-## Root gameplay controller managing Phase 1 core vertical slice states, combat loop, HUD, and overlays.
+## Root gameplay controller managing Phase 2 pixel art, 3 biomes, procedural audio, and combat juice.
 
 enum GameState {
 	TITLE,
@@ -12,19 +12,23 @@ enum GameState {
 const ARENA_HALF_SIZE: Vector2 = Vector2(960.0, 960.0)
 const LANDSCAPE_BASE_SIZE: Vector2i = Vector2i(800, 450)
 const PORTRAIT_BASE_SIZE: Vector2i = Vector2i(450, 800)
+const SHAKE_DECAY: float = 24.0
 
 var _state: GameState = GameState.TITLE
 var _elapsed_seconds: float = 0.0
 var _kills: int = 0
+var _shake_strength: float = 0.0
 var _upgrade_manager := UpgradeManager.new()
 var _current_choices: Array[Dictionary] = []
 
+@onready var arena_grid: ArenaGrid = $ArenaGrid
 @onready var xp_manager: XpManager = $XpManager
 @onready var enemy_manager: EnemyManager = $EnemyManager
 @onready var weapon_system: WeaponSystem = $WeaponSystem
 @onready var player: Player = $Player
 @onready var camera: Camera2D = $Player/Camera2D
 @onready var vfx_manager: VfxManager = $VfxManager
+@onready var audio_manager: AudioManager = $AudioManager
 @onready var joystick: TouchJoystick = $CanvasLayer/TouchJoystick
 
 @onready var xp_bar: ProgressBar = $CanvasLayer/XpProgressBar
@@ -35,9 +39,13 @@ var _current_choices: Array[Dictionary] = []
 @onready var meta_label: Label = $CanvasLayer/HudMargin/HudVBox/RowBottom/MetaLabel
 
 @onready var title_overlay: ColorRect = $CanvasLayer/TitleOverlay
+@onready var title_emblem: TextureRect = $CanvasLayer/TitleOverlay/Center/Panel/VBox/Emblem
 @onready var start_button: Button = $CanvasLayer/TitleOverlay/Center/Panel/VBox/StartButton
 @onready var pause_overlay: ColorRect = $CanvasLayer/PauseOverlay
 @onready var resume_button: Button = $CanvasLayer/PauseOverlay/Center/Panel/VBox/ResumeButton
+@onready var sfx_slider: HSlider = $CanvasLayer/PauseOverlay/Center/Panel/VBox/SfxRow/SfxSlider
+@onready var music_slider: HSlider = $CanvasLayer/PauseOverlay/Center/Panel/VBox/MusicRow/MusicSlider
+@onready var mute_check: CheckButton = $CanvasLayer/PauseOverlay/Center/Panel/VBox/MuteCheck
 @onready var level_up_overlay: ColorRect = $CanvasLayer/LevelUpOverlay
 @onready var upgrade_cards_box: VBoxContainer = $CanvasLayer/LevelUpOverlay/Center/Panel/VBox/UpgradeCardsBox
 @onready var game_over_overlay: ColorRect = $CanvasLayer/GameOverOverlay
@@ -49,9 +57,21 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_load_data()
 	_connect_signals()
+	_setup_title_and_audio_ui()
 	get_viewport().size_changed.connect(_on_viewport_size_changed)
 	_on_viewport_size_changed()
 	_enter_state(GameState.TITLE)
+
+
+func _process(delta: float) -> void:
+	if _shake_strength > 0.05 and _state == GameState.PLAYING and not get_tree().paused:
+		camera.offset = Vector2(
+			randf_range(-_shake_strength, _shake_strength),
+			randf_range(-_shake_strength, _shake_strength)
+		)
+		_shake_strength = maxf(0.0, _shake_strength - SHAKE_DECAY * delta)
+	elif camera.offset != Vector2.ZERO:
+		camera.offset = Vector2.ZERO
 
 
 func _physics_process(delta: float) -> void:
@@ -71,8 +91,10 @@ func _physics_process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
 		if _state == GameState.PLAYING:
+			audio_manager.play_sfx("ui_click")
 			_enter_state(GameState.PAUSED)
 		elif _state == GameState.PAUSED:
+			audio_manager.play_sfx("ui_click")
 			_enter_state(GameState.PLAYING)
 		return
 
@@ -96,20 +118,38 @@ func _load_data() -> void:
 	_upgrade_manager.configure(upgrades_data)
 
 
+func _setup_title_and_audio_ui() -> void:
+	var emblem_tex: Texture2D = SpriteCache.get_tex("res://assets/ui/title_emblem.png")
+	if emblem_tex != null:
+		title_emblem.texture = emblem_tex
+	sfx_slider.value = audio_manager.sfx_volume
+	music_slider.value = audio_manager.music_volume
+	mute_check.button_pressed = audio_manager.muted
+
+
 func _connect_signals() -> void:
 	enemy_manager.enemy_killed.connect(_on_enemy_killed)
+	enemy_manager.enemy_damaged.connect(_on_enemy_damaged)
+	enemy_manager.scope_creep_split.connect(_on_scope_creep_split)
+	enemy_manager.buffer_overflow_burst.connect(_on_buffer_overflow_burst)
+	weapon_system.weapon_fired.connect(_on_weapon_fired)
+	weapon_system.shield_hit.connect(_on_shield_hit)
 	xp_manager.xp_collected.connect(_on_xp_collected)
 	player.health_changed.connect(_on_player_health_changed)
 	player.xp_changed.connect(_on_player_xp_changed)
 	player.leveled_up.connect(_on_player_leveled_up)
+	player.damaged.connect(_on_player_damaged)
 	player.died.connect(_on_player_died)
 
 
 func _start_new_run() -> void:
 	_elapsed_seconds = 0.0
 	_kills = 0
+	_shake_strength = 0.0
+	camera.offset = Vector2.ZERO
 	_current_choices.clear()
 	joystick.reset()
+	arena_grid.randomize_biome()
 	vfx_manager.clear_all()
 	xp_manager.clear_all()
 	enemy_manager.reset()
@@ -117,6 +157,7 @@ func _start_new_run() -> void:
 	player.reset_for_run()
 	weapon_system.reset_for_run()
 	camera.reset_smoothing()
+	audio_manager.start_music()
 	_update_hud()
 	_enter_state(GameState.PLAYING)
 
@@ -128,9 +169,11 @@ func _enter_state(next_state: GameState) -> void:
 	level_up_overlay.visible = (next_state == GameState.LEVEL_UP)
 	game_over_overlay.visible = (next_state == GameState.GAME_OVER)
 	get_tree().paused = (next_state != GameState.PLAYING)
+	audio_manager.set_music_ducked(next_state != GameState.PLAYING)
 
 	if next_state != GameState.PLAYING:
 		joystick.reset()
+		camera.offset = Vector2.ZERO
 
 	match next_state:
 		GameState.TITLE:
@@ -138,8 +181,10 @@ func _enter_state(next_state: GameState) -> void:
 		GameState.PAUSED:
 			resume_button.grab_focus()
 		GameState.LEVEL_UP:
+			audio_manager.play_sfx("level_up")
 			_populate_upgrade_cards()
 		GameState.GAME_OVER:
+			audio_manager.play_sfx("game_over")
 			_update_game_over_summary()
 			restart_button.grab_focus()
 
@@ -155,9 +200,13 @@ func _populate_upgrade_cards() -> void:
 		var badge: String = "[NEW]" if cat == "weapon_unlock" else ("[WPN]" if cat == "weapon_upgrade" else "[STAT]")
 		var btn := Button.new()
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		btn.custom_minimum_size = Vector2(290.0, 46.0)
+		btn.custom_minimum_size = Vector2(300.0, 48.0)
 		btn.add_theme_font_size_override("font_size", 13)
 		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var icon_tex: Texture2D = SpriteCache.get_upgrade_icon(upg)
+		if icon_tex != null:
+			btn.icon = icon_tex
+			btn.expand_icon = false
 		btn.text = "[%d] %s %s — %s" % [
 			i + 1,
 			badge,
@@ -173,6 +222,7 @@ func _populate_upgrade_cards() -> void:
 func _select_upgrade(index: int) -> void:
 	if _state != GameState.LEVEL_UP or index < 0 or index >= _current_choices.size():
 		return
+	audio_manager.play_sfx("ui_click")
 	var chosen: Dictionary = _current_choices[index]
 	_upgrade_manager.apply_upgrade(chosen, player, weapon_system)
 	_current_choices.clear()
@@ -190,12 +240,12 @@ func _update_hud() -> void:
 	timer_label.text = _format_time(_elapsed_seconds)
 	level_label.text = "Lv %d | %d Kills" % [player.level, _kills]
 	weapons_label.text = weapon_system.get_hud_summary()
-	var ver: String = str(ProjectSettings.get_setting("application/config/version", "0.1.0"))
-	meta_label.text = "v%s | %d active" % [ver, enemy_manager.enemies.size()]
+	meta_label.text = "%s | %d active" % [arena_grid.get_biome_name(), enemy_manager.enemies.size()]
 
 
 func _update_game_over_summary() -> void:
-	game_over_stats.text = "Time Survived: %s\nLevel Reached: %d\nBugs Squashed: %d\nBuild: %s" % [
+	game_over_stats.text = "Biome: %s\nTime Survived: %s\nLevel Reached: %d\nBugs Squashed: %d\nBuild: %s" % [
+		arena_grid.get_biome_name(),
 		_format_time(_elapsed_seconds),
 		player.level,
 		_kills,
@@ -208,6 +258,10 @@ func _format_time(seconds: float) -> String:
 	return "%02d:%02d" % [total / 60, total % 60]
 
 
+func _trigger_shake(amount: float) -> void:
+	_shake_strength = maxf(_shake_strength, amount)
+
+
 func _get_visible_half_extents() -> Vector2:
 	var vp_size: Vector2 = get_viewport().get_visible_rect().size
 	var z: Vector2 = camera.zoom
@@ -215,8 +269,6 @@ func _get_visible_half_extents() -> Vector2:
 
 
 func _on_viewport_size_changed() -> void:
-	# Mirror logical base resolution between Landscape (800x450) and Portrait (450x800)
-	# so HUD typography, modals, and 32x32 sprites stay balanced in both orientations.
 	var win: Window = get_window()
 	if win == null:
 		return
@@ -230,12 +282,44 @@ func _on_viewport_size_changed() -> void:
 	camera.zoom = Vector2.ONE
 
 
-func _on_enemy_killed(enemy_pos: Vector2, xp_value: float, _enemy_id: String, _color: Color) -> void:
+func _on_enemy_killed(enemy_pos: Vector2, xp_value: float, enemy_id: String, _color: Color) -> void:
 	_kills += 1
 	xp_manager.spawn_orb(enemy_pos, xp_value)
+	if enemy_id == "tank":
+		audio_manager.play_sfx("tank_boom")
+		_trigger_shake(5.5)
+	elif enemy_id != "scope_creep_split":
+		audio_manager.play_sfx("enemy_death", randf_range(0.92, 1.12))
+
+
+func _on_enemy_damaged(_enemy_pos: Vector2, _amount: float) -> void:
+	audio_manager.play_sfx("enemy_hit", randf_range(0.9, 1.15), -4.0)
+
+
+func _on_scope_creep_split(_pos: Vector2) -> void:
+	audio_manager.play_sfx("scope_split", randf_range(0.95, 1.1))
+
+
+func _on_buffer_overflow_burst(_pos: Vector2) -> void:
+	audio_manager.play_sfx("overflow_burst", randf_range(0.92, 1.08))
+
+
+func _on_weapon_fired(weapon_id: String) -> void:
+	match weapon_id:
+		"homing":
+			audio_manager.play_sfx("tracer_fire", randf_range(0.95, 1.1), -5.0)
+		"codespray":
+			audio_manager.play_sfx("codespray_fire", randf_range(0.92, 1.06), -2.0)
+		"pulse":
+			audio_manager.play_sfx("pulse_fire", randf_range(0.95, 1.05), -2.0)
+
+
+func _on_shield_hit() -> void:
+	audio_manager.play_sfx("shield_hit", randf_range(0.92, 1.15), -3.0)
 
 
 func _on_xp_collected(amount: float) -> void:
+	audio_manager.play_xp_chime()
 	player.gain_xp(amount)
 
 
@@ -253,23 +337,45 @@ func _on_player_leveled_up(_new_level: int) -> void:
 		_enter_state(GameState.LEVEL_UP)
 
 
+func _on_player_damaged(_amount: float) -> void:
+	audio_manager.play_sfx("player_hit")
+	_trigger_shake(7.0)
+
+
 func _on_player_died() -> void:
+	_trigger_shake(9.0)
 	_enter_state(GameState.GAME_OVER)
 
 
 func _on_start_button_pressed() -> void:
+	audio_manager.play_sfx("ui_click")
 	_start_new_run()
 
 
 func _on_pause_button_pressed() -> void:
 	if _state == GameState.PLAYING:
+		audio_manager.play_sfx("ui_click")
 		_enter_state(GameState.PAUSED)
 
 
 func _on_resume_button_pressed() -> void:
 	if _state == GameState.PAUSED:
+		audio_manager.play_sfx("ui_click")
 		_enter_state(GameState.PLAYING)
 
 
 func _on_restart_button_pressed() -> void:
+	audio_manager.play_sfx("ui_click")
 	_start_new_run()
+
+
+func _on_sfx_slider_value_changed(val: float) -> void:
+	audio_manager.set_sfx_volume(val)
+
+
+func _on_music_slider_value_changed(val: float) -> void:
+	audio_manager.set_music_volume(val)
+
+
+func _on_mute_check_toggled(toggled_on: bool) -> void:
+	audio_manager.set_muted(toggled_on)

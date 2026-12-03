@@ -1,11 +1,13 @@
 class_name VfxManager
 extends Node2D
-## Batched particle and shockwave renderer for hit sparks, deaths, and Tank explosions.
+## Batched renderer for hit sparks, death bursts, Tank shockwaves, and floating damage numbers.
 
 const MAX_PARTICLES: int = 350
+const MAX_DAMAGE_NUMBERS: int = 80
 
 var _particles: Array[Dictionary] = []
 var _shockwaves: Array[Dictionary] = []
+var _damage_numbers: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -13,7 +15,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if _particles.is_empty() and _shockwaves.is_empty():
+	if _particles.is_empty() and _shockwaves.is_empty() and _damage_numbers.is_empty():
 		return
 
 	var i: int = _particles.size() - 1
@@ -34,6 +36,17 @@ func _process(delta: float) -> void:
 		if float(s["age"]) >= float(s["duration"]):
 			_shockwaves.remove_at(j)
 		j -= 1
+
+	var k: int = _damage_numbers.size() - 1
+	while k >= 0:
+		var dn: Dictionary = _damage_numbers[k]
+		dn["age"] = float(dn["age"]) + delta
+		if float(dn["age"]) >= float(dn["lifetime"]):
+			_damage_numbers.remove_at(k)
+		else:
+			dn["pos"] = (dn["pos"] as Vector2) + (dn["vel"] as Vector2) * delta
+			dn["vel"] = (dn["vel"] as Vector2) * maxf(0.0, 1.0 - delta * 2.5)
+		k -= 1
 
 	queue_redraw()
 
@@ -59,9 +72,27 @@ func add_tank_shockwave(pos: Vector2, color: Color) -> void:
 	queue_redraw()
 
 
+func add_damage_number(pos: Vector2, amount: float, color: Color = Color.WHITE) -> void:
+	if _damage_numbers.size() >= MAX_DAMAGE_NUMBERS:
+		_damage_numbers.remove_at(0)
+	var jitter := Vector2(randf_range(-8.0, 8.0), -10.0 + randf_range(-4.0, 2.0))
+	var is_big: bool = amount >= 25.0
+	_damage_numbers.append({
+		"pos": pos + jitter,
+		"vel": Vector2(randf_range(-10.0, 10.0), -34.0),
+		"text": str(int(round(amount))),
+		"color": Color("#ffe600") if is_big else color,
+		"size": 12 if is_big else 10,
+		"lifetime": 0.48,
+		"age": 0.0,
+	})
+	queue_redraw()
+
+
 func clear_all() -> void:
 	_particles.clear()
 	_shockwaves.clear()
+	_damage_numbers.clear()
 	queue_redraw()
 
 
@@ -105,3 +136,15 @@ func _draw() -> void:
 		var sz: float = float(p["size"]) * (0.5 + 0.5 * ratio)
 		var pos: Vector2 = p["pos"] as Vector2
 		draw_rect(Rect2(pos - Vector2(sz, sz) * 0.5, Vector2(sz, sz)), col, true)
+
+	var font: Font = ThemeDB.fallback_font
+	for dn in _damage_numbers:
+		var alpha: float = 1.0 - clampf(float(dn["age"]) / float(dn["lifetime"]), 0.0, 1.0)
+		var pos: Vector2 = dn["pos"] as Vector2
+		var txt: String = str(dn["text"])
+		var fsize: int = int(dn["size"])
+		var col: Color = dn["color"] as Color
+		col.a = alpha
+		var shadow := Color(0.04, 0.05, 0.08, alpha * 0.9)
+		draw_string(font, pos + Vector2(1.0, 1.0), txt, HORIZONTAL_ALIGNMENT_CENTER, -1, fsize, shadow)
+		draw_string(font, pos, txt, HORIZONTAL_ALIGNMENT_CENTER, -1, fsize, col)

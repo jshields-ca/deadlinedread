@@ -8,6 +8,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### 🎨 32×32 Neon Pixel Art, Biomes & Combat Juice (Phase 2)
+- **Antigravity Asset Pipeline (`tools/assets/`):** Added reusable `process_sprites.py` (chroma-key, trim/center, sprite-strip packer, app-icon scaler) and `generate_pixel_assets.py`.
+- **Animated 32×32/48×48 Neon Pixel Art Sprites:** Replaced all geometric placeholders with cohesive 2-frame animated pixel sprites for the cyber developer avatar, all 6 enemy archetypes (9 variants), projectiles, Flexbox Shield orbs, and faceted XP gems (CC BY-SA 4.0).
+- **3 Seamless Dev Arena Biomes:** Added randomized *Blueprint*, *Code Matrix*, and *PCB Circuit* 128×128 seamless floor tilesets with neon arena borders.
+- **UI Art & App Icon:** Added generated Neon Pixel Art app icon & Title Screen emblem plus crisp 32×32 weapon/passive icons on Level-Up upgrade cards.
+- **Combat Juice:** Added batched floating neon damage numbers (`VfxManager`) and subtle `Camera2D` screen shake on player damage and Tank shockwave explosions.
+
+### 🔊 Procedural Retro Audio & Settings
+- **Python Audio Synthesizer (`tools/audio/generate_audio.py`):** Synthesized 14 zero-dependency retro SFX (weapons, hits, deaths, Scope Creep splits, Buffer Overflow bursts, Tank booms, XP chimes, Level-Up fanfare, Game Over) and a looping 124 BPM dark-synthwave soundtrack (`bgm_deadline.wav`).
+- **Audio Manager (`AudioManager`):** Added 12-channel rate-limited SFX pooling, pitch-escalating XP combo chimes, automatic music ducking during Pause/Level-Up, and Pause-menu SFX/Music volume sliders + Mute toggle.
+
 ---
 
 ## [0.2.0] - 2026-12-03
