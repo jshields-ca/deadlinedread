@@ -49,6 +49,10 @@ func _handle_drag(event: InputEventScreenDrag) -> void:
 	queue_redraw()
 
 
+func reset() -> void:
+	_reset_joystick()
+
+
 func _reset_joystick() -> void:
 	_active_touch_index = -1
 	_knob_offset = Vector2.ZERO

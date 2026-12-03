@@ -2,8 +2,8 @@
   "max_active_weapons": 4,
   "weapons": {
     "homing": {
-      "name": "Homing Bolts",
-      "description": "Smart projectiles that steer toward nearby bugs.",
+      "name": "Stack Tracer",
+      "description": "Smart trace bolts that track bugs straight to the root cause.",
       "color": "#ffe600",
       "base_damage": 10.0,
       "base_cooldown": 0.5,
