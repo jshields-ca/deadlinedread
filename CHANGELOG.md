@@ -10,6 +10,43 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [0.3.0] - 2026-12-03
+
+### 🎨 32×32 Neon Pixel Art, Biomes & Combat Juice (Phase 2)
+- **Antigravity Asset Pipeline (`tools/assets/`):** Added reusable `process_sprites.py` (chroma-key, trim/center, sprite-strip packer, app-icon scaler) and `generate_pixel_assets.py`.
+- **Animated 32×32/48×48 Neon Pixel Art Sprites:** Replaced all geometric placeholders with cohesive 2-frame animated pixel sprites for the cyber developer avatar, all 6 enemy archetypes (including blinking-siren stomping Tech Debt Tank), projectiles, Flexbox Shield orbs, and faceted XP gems (CC BY-SA 4.0).
+- **3 Seamless 256×256 Dev Arena Biomes:** Added randomized *Blueprint*, *Code Matrix*, and *PCB Circuit* floor tilesets with larger non-repetitive patterns and neon arena borders.
+- **UI Art, Crisp Typography & Dev Theming:** Added Neon Pixel Art app icon & Title Screen emblem, crisp 32×32 upgrade icons, MSDF linear UI font rendering (keeping nearest-neighbor strictly on game pixel art), numeric XP display inside the XP bar, and stronger software-dev terminology (*Memory Allocation*, *Read The Docs*, *Global Scope*, *Prod Uptime*, *Tech Stack*).
+- **Combat Juice & Accessibility Toggles:** Added floating neon damage numbers, subtle `Camera2D` screen shake, and Pause-menu toggles for both (enabled by default).
+
+### 🔊 Procedural Retro Audio & Settings
+- **Python Audio Synthesizer (`tools/audio/generate_audio.py`):** Synthesized 14 retro SFX and a punchy looping 124 BPM dark-synthwave soundtrack (`bgm_deadline.wav`).
+- **Audio Manager (`AudioManager`):** Added 12-channel rate-limited SFX pooling, pitch-escalating XP combo chimes, Pause/Level-Up music ducking, and Pause-menu SFX/Music volume sliders + Mute toggle.
+
+### 🐛 Bug Fixes & Balance (Review Gate 2)
+- **Fixed Left-Facing Sprite/Shadow Desync:** Replaced negative-width `Rect2` flips in `Player` and `Enemy` with centered `draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1, 1))` so sprites, ground shadows, and weapon targeting stay perfectly aligned in all directions.
+- **Rebalanced XP Leveling Curve:** Switched to a smooth quadratic + linear XP progression curve (`40 + 35*(L-1) + 8*(L-1)²` with 10 base XP/bug) for fast early upgrades and comfortable uninterrupted mid-game combat pacing.
+
+---
+
+## [0.2.0] - 2026-12-03
+
+### 🚀 Gameplay & Combat (Phase 1 — Core Vertical Slice)
+- **Spatial Horde Core (`EnemyManager`):** Camera-aware off-screen spawning for both Portrait and Landscape viewports, O(N) spatial-hash enemy separation so hordes surround instead of stacking, and pause-safe combat timers.
+- **All 4 Core Weapons Rebuilt & Fixed (`WeaponSystem`):**
+  - **Stack Tracer** *(renamed from Homing Bolts, HUD tag `TRC`)* — true turn-rate steering and target re-acquisition (up to 8 bolts).
+  - **CSS Flexbox Shield** (`FLX`) — per-enemy hit cooldowns and working orb count upgrades (`1 → 6` orbs).
+  - **Automated Linter** (`LNT`) — expanding radial AoE ring with outward knockback.
+  - **Code Spray** (`SPY`) — close-range shotgun cone with working damage scaling, spread/range upgrades, and one-time *Double Barrel*.
+- **All 6 Core Enemy Archetypes:** *Bug*, *Mutated Bug*, *Creep*, *Tech Debt Tank* (with working 45s guarantee timer & death shockwave), *Scope Creep Blob* (pause-safe timed & on-death splitting), and *Buffer Overflow* (knockback-immune with 75%/50%/25% HP fragment bursts).
+- **Progression & Run Lifecycle:** Batched magnetic XP gems (`XpManager`), unified particle/shockwave VFX across all weapons (`VfxManager`), weighted 3-card Level-Up modal (`1`/`2`/`3` hotkeys, gamepad, and touch), Title Screen, Pause Menu, touch Pause button, and Game Over run summary with clean full-state reset.
+
+### ⚖️ Balance & Portrait/Landscape UX Polish (Review Gate 1)
+- **Orientation-Mirrored UI Scaling:** Automatically mirrors base viewport scale between `800×450` (Landscape) and `450×800` (Portrait) so menus, HUD text, and sprites keep consistent physical proportions on both monitors and phones.
+- **Enemy Threat Tuning:** Increased enemy contact damage by ~10% across all archetypes and tightened post-hit invulnerability frames (`0.65s → 0.45s`) to reward active dodging.
+
+---
+
 ## [0.1.0] - 2026-12-02
 
 ### 🚀 Foundation — Godot 4 Cross-Platform Rebuild

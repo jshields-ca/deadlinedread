@@ -35,7 +35,7 @@ Maintain strong value separation: **low-contrast dark backgrounds**, **saturated
 | **Scope Indigo/Lime/Gold** | `#6a5acd` / `#32cd32` / `#ffd700` | Scope Creep Blob `L` / `M` / `S` tiers |
 | **Overflow Flame** | `#ff4500` | Buffer Overflow & Fragments |
 | **Linter Magenta** | `#ff33cc` | Automated Linter AoE rings |
-| **Homing Gold** | `#ffe600` | Homing Bolts |
+| **Tracer Gold** | `#ffe600` | Stack Tracer bolts |
 | **Spray Sky** | `#00bfff` | Code Spray pellets |
 
 ---
