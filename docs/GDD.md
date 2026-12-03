@@ -68,6 +68,10 @@ Play as an overworked software developer trapped inside a living codebase as a c
 2. **Code Matrix** — Dark IDE floor with drifting muted syntax highlights.
 3. **PCB Circuit** — Printed circuit traces and glowing solder pads.
 
+### Planned Arena & Player Expansion
+- **Phase 3 (`v0.4.0` — Procedural Arena Obstacles & Destructible Crates, `#50`):** Sparse, minimum-spaced biome cover (Server Racks, Blueprint Pillars, Capacitor Towers) and destructible Data Crates dropping XP bursts or Random Arena Powerups, with a guaranteed clear spawn zone around the player.
+- **Phase 4 (`v0.5.0` — Player Model & Avatar Customization, `#51`):** Selectable 32×32 cyber-developer avatars/palettes (hoodie + visor styles) integrated with Starter Dev Classes and milestone unlocks.
+
 ---
 
 ## 6. Cross-Platform UX Requirements

@@ -10,10 +10,13 @@ var show_damage_numbers: bool = true
 var _particles: Array[Dictionary] = []
 var _shockwaves: Array[Dictionary] = []
 var _damage_numbers: Array[Dictionary] = []
+var _dmg_font: Font = null
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
+	if ResourceLoader.exists("res://assets/fonts/font_hud_bold.tres"):
+		_dmg_font = load("res://assets/fonts/font_hud_bold.tres") as Font
 
 
 func _process(delta: float) -> void:
@@ -141,7 +144,7 @@ func _draw() -> void:
 		var pos: Vector2 = p["pos"] as Vector2
 		draw_rect(Rect2(pos - Vector2(sz, sz) * 0.5, Vector2(sz, sz)), col, true)
 
-	var font: Font = ThemeDB.fallback_font
+	var font: Font = _dmg_font if _dmg_font != null else ThemeDB.fallback_font
 	for dn in _damage_numbers:
 		var alpha: float = 1.0 - clampf(float(dn["age"]) / float(dn["lifetime"]), 0.0, 1.0)
 		var pos: Vector2 = dn["pos"] as Vector2

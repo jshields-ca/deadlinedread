@@ -32,7 +32,7 @@ Maintain strong value separation: **low-contrast dark backgrounds**, **saturated
 | **Bug Crimson** | `#ff4d4d` | Standard Bugs, danger flashes |
 | **Creep Amber** | `#ffa500` | Creep swarmers, warning telegraphs |
 | **Tank Violet** | `#9b4dff` | Tech Debt Tanks & shockwaves |
-| **Scope Indigo/Lime/Gold** | `#6a5acd` / `#32cd32` / `#ffd700` | Scope Creep Blob `L` / `M` / `S` tiers |
+| **Scope Creepers (L/M/S)** | `#5b4be0` / `#7c6eff` / `#b5a8ff` | Unified Indigo → Periwinkle → Lavender fracturing glitch-shard family |
 | **Overflow Flame** | `#ff4500` | Buffer Overflow & Fragments |
 | **Linter Magenta** | `#ff33cc` | Automated Linter AoE rings |
 | **Tracer Gold** | `#ffe600` | Stack Tracer bolts |

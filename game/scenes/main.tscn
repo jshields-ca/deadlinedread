@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://scripts/arena_grid.gd" id="2_arena"]
@@ -9,6 +9,9 @@
 [ext_resource type="Script" path="res://scripts/vfx_manager.gd" id="7_vfx"]
 [ext_resource type="Script" path="res://scripts/audio_manager.gd" id="8_audio"]
 [ext_resource type="Script" path="res://scripts/touch_joystick.gd" id="9_joystick"]
+[ext_resource type="FontVariation" path="res://assets/fonts/font_title.tres" id="10_title_font"]
+[ext_resource type="FontVariation" path="res://assets/fonts/font_hud_bold.tres" id="11_hud_font"]
+[ext_resource type="Theme" path="res://assets/fonts/game_theme.tres" id="12_theme"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_xp_bg"]
 bg_color = Color(0.12, 0.15, 0.18, 0.9)
@@ -89,6 +92,7 @@ theme_override_colors/font_color = Color(0.96, 0.99, 1, 1)
 theme_override_colors/font_shadow_color = Color(0.05, 0.07, 0.1, 0.9)
 theme_override_constants/shadow_offset_x = 1
 theme_override_constants/shadow_offset_y = 1
+theme_override_fonts/font = ExtResource("11_hud_font")
 theme_override_font_sizes/font_size = 11
 text = "XP 0 / 40  (Lv 1)"
 horizontal_alignment = 1
@@ -96,6 +100,7 @@ vertical_alignment = 1
 
 [node name="HudMargin" type="MarginContainer" parent="CanvasLayer"]
 texture_filter = 2
+theme = ExtResource("12_theme")
 anchors_preset = 10
 anchor_right = 1.0
 offset_top = 18.0
@@ -115,26 +120,30 @@ theme_override_constants/separation = 8
 [node name="HpLabel" type="Label" parent="CanvasLayer/HudMargin/HudVBox/RowTop"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 14
+theme_override_fonts/font = ExtResource("11_hud_font")
+theme_override_font_sizes/font_size = 13
 text = "HP 100/100"
 
 [node name="TimerLabel" type="Label" parent="CanvasLayer/HudMargin/HudVBox/RowTop"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 15
-text = "00:00"
+theme_override_fonts/font = ExtResource("11_hud_font")
+theme_override_font_sizes/font_size = 14
+text = "Uptime 00:00"
 horizontal_alignment = 1
 
 [node name="LevelLabel" type="Label" parent="CanvasLayer/HudMargin/HudVBox/RowTop"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 14
-text = "Lv 1 | 0 Kills"
+theme_override_fonts/font = ExtResource("11_hud_font")
+theme_override_font_sizes/font_size = 13
+text = "Lv 1 | 0 Squashed"
 horizontal_alignment = 2
 
 [node name="PauseButton" type="Button" parent="CanvasLayer/HudMargin/HudVBox/RowTop"]
 layout_mode = 2
 custom_minimum_size = Vector2(32, 26)
+theme_override_fonts/font = ExtResource("11_hud_font")
 theme_override_font_sizes/font_size = 12
 text = "||"
 
@@ -145,7 +154,8 @@ layout_mode = 2
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.462745, 0.780392, 0.752941, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_fonts/font = ExtResource("11_hud_font")
+theme_override_font_sizes/font_size = 11
 text = "TRC Lv1"
 
 [node name="MetaLabel" type="Label" parent="CanvasLayer/HudMargin/HudVBox/RowBottom"]
@@ -157,6 +167,7 @@ horizontal_alignment = 2
 
 [node name="TitleOverlay" type="ColorRect" parent="CanvasLayer"]
 texture_filter = 2
+theme = ExtResource("12_theme")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -191,14 +202,15 @@ stretch_mode = 5
 [node name="Title" type="Label" parent="CanvasLayer/TitleOverlay/Center/Panel/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.298039, 0.686275, 0.313726, 1)
-theme_override_font_sizes/font_size = 22
+theme_override_fonts/font = ExtResource("10_title_font")
+theme_override_font_sizes/font_size = 24
 text = "DEADLINE DREAD"
 horizontal_alignment = 1
 
 [node name="Subtitle" type="Label" parent="CanvasLayer/TitleOverlay/Center/Panel/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
-text = "Survive endless Bugs, Scope Creep, and Buffer Overflows!
+theme_override_font_sizes/font_size = 11
+text = "Survive Bugs, Scope Creepers & Buffer Overflows!
 Move: WASD / Arrows / Gamepad / Touch Drag
 Weapons fire automatically."
 horizontal_alignment = 1
@@ -206,12 +218,14 @@ horizontal_alignment = 1
 [node name="StartButton" type="Button" parent="CanvasLayer/TitleOverlay/Center/Panel/VBox"]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 38)
+theme_override_fonts/font = ExtResource("11_hud_font")
 theme_override_font_sizes/font_size = 14
 text = "Start Surviving"
 
 [node name="LevelUpOverlay" type="ColorRect" parent="CanvasLayer"]
 visible = false
 texture_filter = 2
+theme = ExtResource("12_theme")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -239,7 +253,8 @@ theme_override_constants/separation = 8
 [node name="Heading" type="Label" parent="CanvasLayer/LevelUpOverlay/Center/Panel/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.298039, 0.686275, 0.313726, 1)
-theme_override_font_sizes/font_size = 17
+theme_override_fonts/font = ExtResource("10_title_font")
+theme_override_font_sizes/font_size = 20
 text = "LEVEL UP! Choose an Upgrade"
 horizontal_alignment = 1
 
@@ -250,6 +265,7 @@ theme_override_constants/separation = 6
 [node name="PauseOverlay" type="ColorRect" parent="CanvasLayer"]
 visible = false
 texture_filter = 2
+theme = ExtResource("12_theme")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -277,7 +293,8 @@ theme_override_constants/separation = 8
 [node name="PausedTitle" type="Label" parent="CanvasLayer/PauseOverlay/Center/Panel/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.298039, 0.686275, 0.313726, 1)
-theme_override_font_sizes/font_size = 17
+theme_override_fonts/font = ExtResource("10_title_font")
+theme_override_font_sizes/font_size = 20
 text = "DEADLINE PAUSED"
 horizontal_alignment = 1
 
@@ -335,18 +352,21 @@ text = "Damage Numbers"
 [node name="ResumeButton" type="Button" parent="CanvasLayer/PauseOverlay/Center/Panel/VBox"]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 36)
+theme_override_fonts/font = ExtResource("11_hud_font")
 theme_override_font_sizes/font_size = 14
 text = "Resume Shift"
 
 [node name="RestartPauseButton" type="Button" parent="CanvasLayer/PauseOverlay/Center/Panel/VBox"]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 36)
+theme_override_fonts/font = ExtResource("11_hud_font")
 theme_override_font_sizes/font_size = 14
 text = "Restart Run"
 
 [node name="GameOverOverlay" type="ColorRect" parent="CanvasLayer"]
 visible = false
 texture_filter = 2
+theme = ExtResource("12_theme")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -374,19 +394,21 @@ theme_override_constants/separation = 10
 [node name="Title" type="Label" parent="CanvasLayer/GameOverOverlay/Center/Panel/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.301961, 0.301961, 1)
-theme_override_font_sizes/font_size = 20
+theme_override_fonts/font = ExtResource("10_title_font")
+theme_override_font_sizes/font_size = 22
 text = "ISSUE UNRESOLVED!"
 horizontal_alignment = 1
 
 [node name="StatsLabel" type="Label" parent="CanvasLayer/GameOverOverlay/Center/Panel/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "Time Survived: 00:00"
 horizontal_alignment = 1
 
 [node name="RestartButton" type="Button" parent="CanvasLayer/GameOverOverlay/Center/Panel/VBox"]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 38)
+theme_override_fonts/font = ExtResource("11_hud_font")
 theme_override_font_sizes/font_size = 14
 text = "Try Again"
 

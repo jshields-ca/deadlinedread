@@ -132,15 +132,8 @@ func _preload_streams() -> void:
 	for biome_id in BIOME_MUSIC_FILES.keys():
 		var m_path: String = str(BIOME_MUSIC_FILES[biome_id])
 		if ResourceLoader.exists(m_path):
-			var bgm: AudioStream = load(m_path) as AudioStream
-			if bgm is AudioStreamWAV:
-				var wav: AudioStreamWAV = (bgm as AudioStreamWAV).duplicate() as AudioStreamWAV
-				wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
-				wav.loop_begin = 0
-				wav.loop_end = wav.data.size() / 2
-				_music_streams[biome_id] = wav
-			else:
-				_music_streams[biome_id] = bgm
+			# Loop mode and sample-exact loop_end are configured natively in each .wav.import
+			_music_streams[biome_id] = load(m_path) as AudioStream
 
 
 func _setup_players() -> void:
