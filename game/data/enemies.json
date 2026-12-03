@@ -103,6 +103,18 @@
       "damage": 9.0,
       "xp_multiplier": 0.5,
       "knockback_immune": false
+    },
+    "feature_request": {
+      "label": "REQ",
+      "color": "#ff2e97",
+      "size_px": 28,
+      "base_health": 42.0,
+      "speed": 64.0,
+      "damage": 15.0,
+      "xp_multiplier": 1.6,
+      "aura_radius": 115.0,
+      "aura_speed_mult": 1.38,
+      "knockback_immune": false
     }
   }
 }

@@ -96,6 +96,21 @@ func add_damage_number(pos: Vector2, amount: float, color: Color = Color.WHITE) 
 	queue_redraw()
 
 
+func add_callout(pos: Vector2, text: String, color: Color = Color("#00e5ff")) -> void:
+	if _damage_numbers.size() >= MAX_DAMAGE_NUMBERS:
+		_damage_numbers.remove_at(0)
+	_damage_numbers.append({
+		"pos": pos + Vector2(0.0, -18.0),
+		"vel": Vector2(0.0, -26.0),
+		"text": text,
+		"color": color,
+		"size": 12,
+		"lifetime": 1.15,
+		"age": 0.0,
+	})
+	queue_redraw()
+
+
 func clear_all() -> void:
 	_particles.clear()
 	_shockwaves.clear()

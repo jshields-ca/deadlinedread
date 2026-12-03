@@ -73,6 +73,14 @@ func clear_all() -> void:
 	queue_redraw()
 
 
+func magnetize_all() -> void:
+	## Pulls every active XP gem across the arena toward the player (git pull Magnet powerup).
+	for orb in _orbs:
+		orb["magnetized"] = true
+		orb["speed"] = maxf(float(orb["speed"]), 240.0)
+	queue_redraw()
+
+
 func get_orb_count() -> int:
 	return _orbs.size()
 

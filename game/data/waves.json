@@ -1,0 +1,96 @@
+{
+  "waves": [
+    {
+      "start_sec": 0.0,
+      "name": "WAVE 1: SPRINT KICKOFF",
+      "spawn_interval": 0.95,
+      "weights": {
+        "standard": 0.72,
+        "creep": 0.28
+      },
+      "burst_event": ""
+    },
+    {
+      "start_sec": 60.0,
+      "name": "WAVE 2: CREEP SWARM!",
+      "spawn_interval": 0.78,
+      "weights": {
+        "standard": 0.35,
+        "creep": 0.42,
+        "scope_creep_large": 0.13,
+        "feature_request": 0.10
+      },
+      "burst_event": "creep_ring"
+    },
+    {
+      "start_sec": 150.0,
+      "name": "WAVE 3: TECH DEBT SURGE",
+      "spawn_interval": 0.68,
+      "weights": {
+        "standard": 0.26,
+        "creep": 0.24,
+        "tank": 0.16,
+        "scope_creep_large": 0.14,
+        "buffer_overflow": 0.10,
+        "feature_request": 0.10
+      },
+      "burst_event": "req_squad"
+    },
+    {
+      "start_sec": 255.0,
+      "name": "WAVE 4: PRE-DEPLOY CRUNCH",
+      "spawn_interval": 0.56,
+      "weights": {
+        "standard": 0.22,
+        "creep": 0.22,
+        "tank": 0.15,
+        "scope_creep_large": 0.17,
+        "buffer_overflow": 0.12,
+        "feature_request": 0.12
+      },
+      "burst_event": "scope_encirclement"
+    },
+    {
+      "start_sec": 300.0,
+      "name": "5:00 — LEGACY MONOLITH APPROACHING!",
+      "spawn_interval": 0.62,
+      "weights": {
+        "standard": 0.25,
+        "creep": 0.22,
+        "tank": 0.12,
+        "scope_creep_large": 0.17,
+        "buffer_overflow": 0.12,
+        "feature_request": 0.12
+      },
+      "burst_event": "miniboss_5m"
+    },
+    {
+      "start_sec": 420.0,
+      "name": "WAVE 5: LAUNCH EVE PANIC",
+      "spawn_interval": 0.46,
+      "weights": {
+        "standard": 0.18,
+        "creep": 0.22,
+        "tank": 0.16,
+        "scope_creep_large": 0.16,
+        "buffer_overflow": 0.15,
+        "feature_request": 0.13
+      },
+      "burst_event": "overflow_rush"
+    },
+    {
+      "start_sec": 600.0,
+      "name": "10:00 — FRIDAY 5PM PROD DEPLOY!",
+      "spawn_interval": 0.42,
+      "weights": {
+        "standard": 0.16,
+        "creep": 0.20,
+        "tank": 0.16,
+        "scope_creep_large": 0.16,
+        "buffer_overflow": 0.16,
+        "feature_request": 0.16
+      },
+      "burst_event": "finalboss_10m"
+    }
+  ]
+}

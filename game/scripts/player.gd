@@ -11,6 +11,8 @@ signal died
 const BASE_XP_TO_LEVEL: float = 40.0
 const INVULN_DURATION: float = 0.45
 const ANIM_FPS: float = 6.0
+const ESPRESSO_SPEED_BONUS: float = 0.35
+const ESPRESSO_DURATION: float = 6.5
 
 @export var base_speed: float = 145.0
 @export var base_max_health: float = 100.0
@@ -31,6 +33,7 @@ var pending_level_ups: int = 0
 
 var facing_direction: Vector2 = Vector2.RIGHT
 var touch_input: Vector2 = Vector2.ZERO
+var espresso_timer: float = 0.0
 var _invuln_timer: float = 0.0
 var _is_dead: bool = false
 var _anim_time: float = 0.0
@@ -59,6 +62,7 @@ func reset_for_run() -> void:
 	pending_level_ups = 0
 	facing_direction = Vector2.RIGHT
 	touch_input = Vector2.ZERO
+	espresso_timer = 0.0
 	_invuln_timer = 0.0
 	_is_dead = false
 	_anim_time = 0.0
@@ -76,6 +80,9 @@ func _physics_process(delta: float) -> void:
 	if _invuln_timer > 0.0:
 		_invuln_timer = maxf(0.0, _invuln_timer - delta)
 		needs_redraw = true
+	if espresso_timer > 0.0:
+		espresso_timer = maxf(0.0, espresso_timer - delta)
+		needs_redraw = true
 
 	var input_vec: Vector2 = _read_move_input()
 	if input_vec.length_squared() > 0.001:
@@ -88,7 +95,8 @@ func _physics_process(delta: float) -> void:
 		_anim_time += delta * 2.0
 		needs_redraw = true
 
-	velocity = input_vec * (base_speed * speed_multiplier)
+	var buff_mult: float = (1.0 + ESPRESSO_SPEED_BONUS) if espresso_timer > 0.0 else 1.0
+	velocity = input_vec * (base_speed * speed_multiplier * buff_mult)
 	move_and_slide()
 	global_position = Vector2(
 		clampf(global_position.x, -arena_half_size.x, arena_half_size.x),
@@ -116,6 +124,30 @@ func heal_and_boost_max_health(delta_hp: float) -> void:
 	health = minf(max_health, health + delta_hp)
 	health_changed.emit(health, max_health)
 	queue_redraw()
+
+
+func heal(amount: float) -> void:
+	if _is_dead:
+		return
+	health = minf(max_health, health + amount)
+	health_changed.emit(health, max_health)
+	queue_redraw()
+
+
+func apply_espresso_buff(heal_amount: float = 18.0) -> void:
+	espresso_timer = ESPRESSO_DURATION
+	heal(heal_amount)
+	queue_redraw()
+
+
+func apply_obstacle_pushout(arena_props: ArenaProps) -> void:
+	if arena_props == null:
+		return
+	var pushed: Vector2 = arena_props.resolve_circle_collision(global_position, hit_radius)
+	global_position = Vector2(
+		clampf(pushed.x, -arena_half_size.x, arena_half_size.x),
+		clampf(pushed.y, -arena_half_size.y, arena_half_size.y)
+	)
 
 
 func gain_xp(amount: float) -> void:
@@ -158,6 +190,9 @@ func _draw() -> void:
 
 	# Soft dark ground shadow for crisp 3/4 depth
 	draw_circle(Vector2(0.0, 12.0), 10.0, Color(0.0, 0.0, 0.0, 0.35))
+	if espresso_timer > 0.0:
+		var pulse_r: float = 15.0 + sin(_anim_time * 3.0) * 2.0
+		draw_arc(Vector2.ZERO, pulse_r, 0.0, TAU, 24, Color(1.0, 0.72, 0.12, 0.75), 2.0)
 
 	if _sprite_sheet != null:
 		var frame_idx: int = int(_anim_time) % 2

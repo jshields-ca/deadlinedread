@@ -547,6 +547,229 @@ def build_entity_sprites(sprites_dir: pathlib.Path) -> None:
         render_pixel_grid(frg_f2, frg_pal, scale=2),
     ]).save(sprites_dir / "enemy_buffer_overflow_fragment_sheet.png")
 
+    # 8b. Feature Request (REQ): High-Priority Magenta/Gold Ticket-Drone (32x32 x 2)
+    req_pal = {
+        "m": _rgba("#ff2e97"),
+        "d": _rgba("#911154"),
+        "h": _rgba("#ff9ad0"),
+        "y": _rgba("#ffe600"),
+        "w": WHITE,
+        "k": _rgba("#26081a"),
+    }
+    req_f1 = [
+        "......yyyy......",
+        ".....yywwyy.....",
+        "....hhhhhhhh....",
+        "...hmmmmmmmmh...",
+        "..hmkmmwwmmkmh..",
+        "..hmkmmwwmmkmh..",
+        "..hmmmywwymmmh..",
+        "..dmmmmmmmmmmd..",
+        "..dmmmmyymmmmd..",
+        ".y.dmmmyymmmd.y.",
+        "...ddmmmmmmdd...",
+        "..m..dddddd..m..",
+        ".....m....m.....",
+        "................",
+        "................",
+        "................",
+    ]
+    req_f2 = [
+        ".....yyyyyy.....",
+        "....yyywwyyy....",
+        "...hhhhhhhhhh...",
+        "..hmmmmmmmmmmh..",
+        "..hmkmmwwmmkmh..",
+        "..hmkmmwwmmkmh..",
+        "..hmmmywwymmmh..",
+        "..dmmmmmmmmmmd..",
+        ".y.dmmmyymmmd.y.",
+        "...dmmmyymmmd...",
+        "....ddmmmmdd....",
+        "...m..dddd..m...",
+        "....m......m....",
+        "................",
+        "................",
+        "................",
+    ]
+    pack_horizontal_strip([
+        render_pixel_grid(req_f1, req_pal, scale=2),
+        render_pixel_grid(req_f2, req_pal, scale=2),
+    ]).save(sprites_dir / "enemy_feature_request_sheet.png")
+
+    # 8c. Biome Obstacles (48x48), Destructible Crate (32x32), and Arena Powerups (24x24)
+    props_dir = sprites_dir.parent / "props"
+    props_dir.mkdir(parents=True, exist_ok=True)
+
+    bp_pillar = [
+        "................",
+        "..cccccccccccc..",
+        ".cbbbbbbbbbbbbc.",
+        ".cbhhhhhhhhhhbc.",
+        ".cbhddddddddhbc.",
+        ".cbhdccccccdhbc.",
+        ".cbhdcddddcdhbc.",
+        ".cbhdcddddcdhbc.",
+        ".cbhdccccccdhbc.",
+        ".cbhddddddddhbc.",
+        ".cbhhhhhhhhhhbc.",
+        ".cbbbbbbbbbbbbc.",
+        ".cddddddddddddc.",
+        "..dddddddddddd..",
+        "................",
+        "................",
+    ]
+    render_pixel_grid(
+        bp_pillar,
+        {"c": _rgba("#38bdf8"), "b": _rgba("#1e344a"), "h": _rgba("#60a5fa"), "d": _rgba("#12202e")},
+        scale=3,
+    ).save(props_dir / "prop_pillar_blueprint.png")
+
+    code_rack = [
+        "................",
+        "..kkkkkkkkkkkk..",
+        ".kddddddddddddk.",
+        ".kdggdkkkkcccgk.",
+        ".kddddddddddddk.",
+        ".kdccdkkkkgggdk.",
+        ".kddddddddddddk.",
+        ".kdggdkkkkrrrdk.",
+        ".kddddddddddddk.",
+        ".kdbbdkkkkbbbdk.",
+        ".kddddddddddddk.",
+        ".kddddddddddddk.",
+        ".kkkkkkkkkkkkkk.",
+        "..kk........kk..",
+        "................",
+        "................",
+    ]
+    render_pixel_grid(
+        code_rack,
+        {
+            "k": _rgba("#2b3644"),
+            "d": _rgba("#161d26"),
+            "g": _rgba("#39ff14"),
+            "c": _rgba("#00e5ff"),
+            "r": _rgba("#ff4d4d"),
+            "b": _rgba("#3b82f6"),
+        },
+        scale=3,
+    ).save(props_dir / "prop_rack_code.png")
+
+    pcb_cap = [
+        "................",
+        "....gggggggg....",
+        "..ggttttttttgg..",
+        ".gttddddddddttg.",
+        ".gtddccccccddtg.",
+        ".gtdcggggggcdtg.",
+        ".gtdcgwwwwgcdtg.",
+        ".gtdcggggggcdtg.",
+        ".gtddccccccddtg.",
+        ".gttddddddddttg.",
+        ".gttddddddddttg.",
+        "..ggttttttttgg..",
+        "...gddddddddg...",
+        "....gggggggg....",
+        "................",
+        "................",
+    ]
+    render_pixel_grid(
+        pcb_cap,
+        {
+            "g": _rgba("#4caf50"),
+            "t": _rgba("#234a42"),
+            "d": _rgba("#132624"),
+            "c": _rgba("#00e5ff"),
+            "w": WHITE,
+        },
+        scale=3,
+    ).save(props_dir / "prop_capacitor_circuit.png")
+
+    crate_grid = [
+        "................",
+        "..yyyyyyyyyyyy..",
+        ".yddddddddddddy.",
+        ".ydyyddddddyydy.",
+        ".yddyyddddyyddy.",
+        ".ydddyyccyydddy.",
+        ".yddddyccyddddy.",
+        ".yddddyccyddddy.",
+        ".ydddyyccyydddy.",
+        ".yddyyddddyyddy.",
+        ".ydyyddddddyydy.",
+        ".yddddddddddddy.",
+        "..yyyyyyyyyyyy..",
+        "................",
+        "................",
+        "................",
+    ]
+    render_pixel_grid(
+        crate_grid,
+        {"y": _rgba("#f59e0b"), "d": _rgba("#45270b"), "c": _rgba("#00e5ff")},
+        scale=2,
+    ).save(props_dir / "prop_crate.png")
+
+    espresso_grid = [
+        "............",
+        "....w..w....",
+        "...w..w.....",
+        "..cccccccc..",
+        "..cbbbbbbcc.",
+        "..cbbbbbbc.c",
+        "..cbbbbbbc.c",
+        "..cbbbbbbcc.",
+        "..cccccccc..",
+        "...dddddd...",
+        "............",
+        "............",
+    ]
+    render_pixel_grid(
+        espresso_grid,
+        {"w": WHITE, "c": _rgba("#e2e8f0"), "b": _rgba("#92400e"), "d": _rgba("#64748b")},
+        scale=2,
+    ).save(sprites_dir / "pickup_espresso.png")
+
+    magnet_grid = [
+        "............",
+        "..rr....rr..",
+        "..ww....ww..",
+        "..cc....cc..",
+        "..cc....cc..",
+        "..cc....cc..",
+        "..cc....cc..",
+        "..ccc..ccc..",
+        "...cccccc...",
+        "....cccc....",
+        "............",
+        "............",
+    ]
+    render_pixel_grid(
+        magnet_grid,
+        {"r": _rgba("#ff4d4d"), "w": WHITE, "c": _rgba("#00e5ff")},
+        scale=2,
+    ).save(sprites_dir / "pickup_magnet.png")
+
+    purge_grid = [
+        "............",
+        "....gggg....",
+        "..ggwwwwgg..",
+        ".ggwggggwgg.",
+        ".ggkggggkgg.",
+        ".ggggwwgggg.",
+        ".ggkggggkgg.",
+        "..gggggggg..",
+        "...g.gg.g...",
+        "....gggg....",
+        "............",
+        "............",
+    ]
+    render_pixel_grid(
+        purge_grid,
+        {"g": _rgba("#39ff14"), "w": WHITE, "k": _rgba("#0f2412")},
+        scale=2,
+    ).save(sprites_dir / "pickup_purge.png")
+
     # 9. Projectiles, Orbs & XP Gems (16x16 crisp sprites)
     tracer_grid = [
         "........",
