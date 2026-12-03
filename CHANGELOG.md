@@ -10,6 +10,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [0.3.2] - 2026-12-03
+
+### 🔊 True Zero-Hitch Seamless Music Looping
+- **Fixed Godot WAV Import Compression Hitch:** Switched biome music `.wav.import` configs from QOA (`compress/mode=2`) to native sample-accurate uncompressed looping (`edit/loop_mode=1`, `edit/loop_end=-1`, `compress/mode=0`) and removed manual runtime `loop_end` overrides in `AudioManager`.
+- **Fluid 16-Bar Groove Continuity:** Smoothed A/B-section melody and drum phrasing across all 3 biome tracks so bar 16 flows organically into bar 1 without an audible restart dip.
+
+### 🎨 Unified Scope Creepers & Custom Developer Fonts
+- **Scope Creepers Color-Family Cohesion:** Unified all 3 tiers (`SCP-L` → `SCP-M` → `SCP-S`) into one distinct **Electric Indigo → Periwinkle → Neon Lavender** (`#5b4be0` → `#7c6eff` → `#b5a8ff`) glitch-shard family, redesigning each tier as an unmistakable single fracturing entity.
+- **Custom Terminal & Pixel Typography (SIL OFL 1.1):** Bundled **Pixelify Sans Bold** (arcade pixel headers) + **JetBrains Mono Bold/Regular** (crisp tabular-numeral IDE HUD, buttons, descriptions, and floating damage numbers) under `game/assets/fonts/`.
+
+### 📋 Roadmap Updates
+- Scoped **Procedural Arena Obstacles & Destructible Data Crates** into Phase 3 (`v0.4.0`, `#50`) and **Player Model & Avatar Customization** into Phase 4 (`v0.5.0`, `#51`).
+
+---
+
 ## [0.3.1] - 2026-12-03
 
 ### 🔊 Seamless Per-Biome Soundtracks

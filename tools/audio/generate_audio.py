@@ -236,33 +236,32 @@ def _synth_zone_track(
             pulse = np.where(((arp_hz * t_note) % 1.0) < 0.25, 1.0, -1.0)
             _add_wrapped(mix, start, pulse * np.exp(-t_note * 15.0) * 0.075)
 
-        # 3. A-section and B-section melodies (gives clear 16-bar arc)
+        # 3. Continuous A-section (bars 0-7) -> B-section (bars 8-15) melody so bar 15 flows seamlessly into bar 0
         pattern = lead_b if section_b else lead_a
         lead_midi = pattern[step % len(pattern)]
-        if lead_midi > 0 and (section_b or bar >= 4):
+        if lead_midi > 0:
             lhz = _midi_to_hz(lead_midi)
             if style == "blueprint":
                 lead = np.sin(2.0 * np.pi * lhz * t_note) * 0.65 + np.sin(2.0 * np.pi * lhz * 3.0 * t_note) * 0.14
             elif style == "circuit":
-                lead = (2.0 * ((lhz * t_note) % 1.0) - 1.0) * 0.45 + np.sign(np.sin(2.0 * np.pi * lhz * t_note)) * 0.3
+                lead = (2.0 * ((lhz * t_note) % 1.0) - 1.0) * 0.42 + np.sign(np.sin(2.0 * np.pi * lhz * t_note)) * 0.28
             else:
-                lead = np.sin(2.0 * np.pi * lhz * t_note) * 0.52 + np.sign(np.sin(2.0 * np.pi * lhz * t_note)) * 0.28
-            env = _adsr(note_len, 0.04, 0.22, 0.52, 0.35)
-            _add_wrapped(mix, start, lead * env * (0.115 if section_b else 0.085))
+                lead = np.sin(2.0 * np.pi * lhz * t_note) * 0.54 + np.sign(np.sin(2.0 * np.pi * lhz * t_note)) * 0.26
+            env = _adsr(note_len, 0.04, 0.22, 0.54, 0.34)
+            _add_wrapped(mix, start, lead * env * (0.105 if section_b else 0.095))
 
-        # 4. Crisp drum machine with bar-16 turnaround fill
-        is_fill_bar = (bar == 7 or bar == 15)
+        # 4. Steady fluid drum groove (consistent energy across loop seam)
         if in_bar % 4 == 0 or (style == "circuit" and in_bar == 14):
             k_freq = 165.0 * np.exp(-t_step * 42.0) + 46.0
             kick = np.sin(2.0 * np.pi * np.cumsum(k_freq) / sr) * np.exp(-t_step * 17.0)
-            _add_wrapped(mix, start, np.tanh(kick * 1.65) * 0.34)
-        if in_bar in (4, 12) or (is_fill_bar and in_bar in (14, 15)):
+            _add_wrapped(mix, start, np.tanh(kick * 1.65) * 0.33)
+        if in_bar in (4, 12) or (bar in (7, 15) and in_bar == 15):
             sn_noise = rng.uniform(-1.0, 1.0, step_len) * np.exp(-t_step * 24.0)
             sn_body = np.sin(2.0 * np.pi * 190.0 * t_step) * np.exp(-t_step * 32.0)
-            _add_wrapped(mix, start, sn_noise * 0.17 + sn_body * 0.11)
+            _add_wrapped(mix, start, sn_noise * 0.16 + sn_body * 0.10)
         elif in_bar % 2 == 1:
             hat = rng.uniform(-1.0, 1.0, step_len) * np.exp(-t_step * 68.0)
-            _add_wrapped(mix, start, hat * (0.07 if section_b else 0.05))
+            _add_wrapped(mix, start, hat * 0.062)
 
     # Seamless circular lowpass + warm saturation (ZERO edge fade -> zero hitch!)
     mix = _seamless_lowpass(mix, 0.72)

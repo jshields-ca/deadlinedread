@@ -45,7 +45,7 @@
     },
     "scope_creep_large": {
       "label": "SCP-L",
-      "color": "#6a5acd",
+      "color": "#5b4be0",
       "size_px": 36,
       "base_health": 30.0,
       "speed": 48.0,
@@ -58,7 +58,7 @@
     },
     "scope_creep_medium": {
       "label": "SCP-M",
-      "color": "#32cd32",
+      "color": "#7c6eff",
       "size_px": 24,
       "base_health": 15.0,
       "speed": 70.0,
@@ -71,7 +71,7 @@
     },
     "scope_creep_small": {
       "label": "SCP-S",
-      "color": "#ffd700",
+      "color": "#b5a8ff",
       "size_px": 16,
       "base_health": 7.0,
       "speed": 96.0,

@@ -21,6 +21,7 @@ var _shake_strength: float = 0.0
 var _screen_shake_enabled: bool = true
 var _upgrade_manager := UpgradeManager.new()
 var _current_choices: Array[Dictionary] = []
+var _hud_bold_font: Font = null
 
 @onready var arena_grid: ArenaGrid = $ArenaGrid
 @onready var xp_manager: XpManager = $XpManager
@@ -126,6 +127,8 @@ func _setup_title_and_audio_ui() -> void:
 	var emblem_tex: Texture2D = SpriteCache.get_tex("res://assets/ui/title_emblem.png")
 	if emblem_tex != null:
 		title_emblem.texture = emblem_tex
+	if ResourceLoader.exists("res://assets/fonts/font_hud_bold.tres"):
+		_hud_bold_font = load("res://assets/fonts/font_hud_bold.tres") as Font
 	sfx_slider.value = audio_manager.sfx_volume
 	music_slider.value = audio_manager.music_volume
 	mute_check.button_pressed = audio_manager.muted
@@ -207,7 +210,9 @@ func _populate_upgrade_cards() -> void:
 		var btn := Button.new()
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		btn.custom_minimum_size = Vector2(310.0, 52.0)
-		btn.add_theme_font_size_override("font_size", 13)
+		btn.add_theme_font_size_override("font_size", 12)
+		if _hud_bold_font != null:
+			btn.add_theme_font_override("font", _hud_bold_font)
 		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		var icon_tex: Texture2D = SpriteCache.get_upgrade_icon(upg)
 		if icon_tex != null:
