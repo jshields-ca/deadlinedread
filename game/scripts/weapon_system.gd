@@ -1,8 +1,11 @@
 class_name WeaponSystem
 extends Node2D
-## Runs all 4 core auto-firing weapons (Homing, Flexbox Shield, Linter Pulse, Code Spray).
+## Runs all 4 core auto-firing weapons with 32x32 neon pixel projectiles and SFX signals.
 
-const SHIELD_ORB_RADIUS: float = 7.5
+signal weapon_fired(weapon_id: String)
+signal shield_hit
+
+const SHIELD_ORB_RADIUS: float = 8.0
 const PROJECTILE_MAX_LIFETIME: float = 4.0
 
 var max_active_weapons: int = 4
@@ -21,9 +24,16 @@ var _pulse_visual_radius: float = 0.0
 var _pulse_origin: Vector2 = Vector2.ZERO
 var _pulse_hit_ids: Dictionary = {}
 
+var _tex_tracer: Texture2D = null
+var _tex_codespray: Texture2D = null
+var _tex_flexbox_orb: Texture2D = null
+
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
+	_tex_tracer = SpriteCache.get_tex("res://assets/sprites/proj_tracer.png")
+	_tex_codespray = SpriteCache.get_tex("res://assets/sprites/proj_codespray.png")
+	_tex_flexbox_orb = SpriteCache.get_tex("res://assets/sprites/orb_flexbox.png")
 
 
 func configure(weapons_json: Dictionary) -> void:
@@ -144,6 +154,7 @@ func _step_homing(delta: float, player: Player, enemy_manager: EnemyManager) -> 
 		return
 
 	st["cooldown_timer"] = 0.0
+	weapon_fired.emit("homing")
 	var base_angle: float = (target.global_position - player.global_position).angle()
 	var count: int = int(st["projectile_count"])
 	var step_rad: float = deg_to_rad(float(cfg.get("spread_angle_deg", 10.0))) if count > 1 else 0.0
@@ -212,6 +223,7 @@ func _step_orbiting(
 			if _orbit_hit_cooldowns.has(eid):
 				continue
 			_orbit_hit_cooldowns[eid] = hit_cd
+			shield_hit.emit()
 			var push_dir: Vector2 = (enemy.global_position - player.global_position).normalized()
 			enemy_manager.damage_enemy(enemy, dmg, push_dir * 110.0, vfx)
 
@@ -256,6 +268,7 @@ func _step_pulse(
 			_pulse_visual_radius = 0.0
 			_pulse_origin = player.global_position
 			_pulse_hit_ids.clear()
+			weapon_fired.emit("pulse")
 
 
 func _step_codespray(delta: float, player: Player, enemy_manager: EnemyManager) -> void:
@@ -272,6 +285,7 @@ func _step_codespray(delta: float, player: Player, enemy_manager: EnemyManager) 
 		return
 
 	st["cooldown_timer"] = 0.0
+	weapon_fired.emit("codespray")
 	var aim_angle: float = (closest.global_position - player.global_position).angle()
 	var count: int = int(st["projectile_count"])
 	if bool(st.get("double_barrel", false)):
@@ -356,14 +370,22 @@ func _draw() -> void:
 		var orb_cfg: Dictionary = weapon_configs.get("orbiting", {}) as Dictionary
 		var o_col := Color(str(orb_cfg.get("color", "#7fd8ff")))
 		for orb_pos in _orbit_positions:
-			draw_circle(orb_pos, SHIELD_ORB_RADIUS + 1.5, Color("#0b0e14"))
-			draw_circle(orb_pos, SHIELD_ORB_RADIUS, o_col)
-			draw_circle(orb_pos, SHIELD_ORB_RADIUS * 0.45, Color.WHITE)
+			if _tex_flexbox_orb != null:
+				draw_texture_rect(_tex_flexbox_orb, Rect2(orb_pos - Vector2(9.0, 9.0), Vector2(18.0, 18.0)), false)
+			else:
+				draw_circle(orb_pos, SHIELD_ORB_RADIUS, o_col)
 
-	# Homing bolts & Code Spray pellets
+	# Stack Tracer bolts & Code Spray pellets
 	for p in _projectiles:
 		var pos: Vector2 = p["pos"] as Vector2
-		var r: float = float(p["radius"])
-		var col: Color = p["color"] as Color
-		draw_circle(pos, r + 1.0, Color("#0b0e14"))
-		draw_circle(pos, r, col)
+		var vel: Vector2 = p["vel"] as Vector2
+		var is_homing: bool = bool(p["homing"])
+		var tex: Texture2D = _tex_tracer if is_homing else _tex_codespray
+		if tex != null:
+			var sz: float = 14.0 if is_homing else 10.0
+			draw_set_transform(pos, vel.angle(), Vector2.ONE)
+			draw_texture_rect(tex, Rect2(-sz * 0.5, -sz * 0.5, sz, sz), false)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		else:
+			var r: float = float(p["radius"])
+			draw_circle(pos, r, p["color"] as Color)

@@ -3,6 +3,9 @@ extends Node2D
 ## Manages spawning, spatial-hash horde separation, combat queries, and enemy lifecycle.
 
 signal enemy_killed(enemy_pos: Vector2, xp_value: float, enemy_id: String, color: Color)
+signal enemy_damaged(enemy_pos: Vector2, amount: float)
+signal scope_creep_split(pos: Vector2)
+signal buffer_overflow_burst(pos: Vector2)
 
 const CELL_SIZE: float = 48.0
 const SEPARATION_STRENGTH: float = 120.0
@@ -79,9 +82,12 @@ func damage_enemy(enemy: Enemy, amount: float, knockback: Vector2, vfx: VfxManag
 	var res: Dictionary = enemy.apply_damage(amount, knockback)
 	if vfx != null:
 		vfx.add_hit_sparks(enemy.global_position, enemy.base_color)
+		vfx.add_damage_number(enemy.global_position, amount, Color.WHITE)
+	enemy_damaged.emit(enemy.global_position, amount)
 
 	var overflow_burst: int = int(res.get("overflow_burst", 0))
 	if overflow_burst > 0:
+		buffer_overflow_burst.emit(enemy.global_position)
 		_spawn_overflow_fragments(enemy, overflow_burst)
 
 	if bool(res.get("should_split", false)):
@@ -216,6 +222,7 @@ func _trigger_scope_creep_split(blob: Enemy, grant_xp: bool) -> void:
 
 	if grant_xp:
 		enemy_killed.emit(pos, xp_val, "scope_creep_split", col)
+	scope_creep_split.emit(pos)
 
 	if not child_type.is_empty():
 		for _i in range(count):
