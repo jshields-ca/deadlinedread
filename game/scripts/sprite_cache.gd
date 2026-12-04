@@ -26,6 +26,7 @@ const PICKUP_PATHS: Dictionary = {
 	"espresso": "res://assets/sprites/pickup_espresso.png",
 	"magnet": "res://assets/sprites/pickup_magnet.png",
 	"purge": "res://assets/sprites/pickup_purge.png",
+	"chest": "res://assets/sprites/pickup_chest.png",
 }
 
 const UPGRADE_ICON_PATHS: Dictionary = {
@@ -33,6 +34,10 @@ const UPGRADE_ICON_PATHS: Dictionary = {
 	"orbiting": "res://assets/ui/icon_orbiting.png",
 	"pulse": "res://assets/ui/icon_pulse.png",
 	"codespray": "res://assets/ui/icon_codespray.png",
+	"git_revert": "res://assets/ui/icon_git_revert.png",
+	"firewall": "res://assets/ui/icon_firewall.png",
+	"gc_drone": "res://assets/ui/icon_gc_drone.png",
+	"evolution": "res://assets/ui/icon_evolution.png",
 	"hp_up": "res://assets/ui/icon_hp.png",
 	"speed_up": "res://assets/ui/icon_speed.png",
 	"global_damage_up": "res://assets/ui/icon_damage.png",
@@ -59,6 +64,8 @@ static func get_enemy_sheet(enemy_id: String) -> Texture2D:
 
 
 static func get_upgrade_icon(upgrade: Dictionary) -> Texture2D:
+	if str(upgrade.get("category", "")) == "weapon_evolution":
+		return get_tex(str(UPGRADE_ICON_PATHS["evolution"]))
 	var weapon_id: String = str(upgrade.get("weapon_id", ""))
 	if not weapon_id.is_empty() and UPGRADE_ICON_PATHS.has(weapon_id):
 		return get_tex(str(UPGRADE_ICON_PATHS[weapon_id]))

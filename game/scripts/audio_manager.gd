@@ -22,6 +22,12 @@ const SFX_FILES: Dictionary = {
 	"powerup_pickup": "res://assets/audio/sfx/sfx_powerup_pickup.wav",
 	"purge_nuke": "res://assets/audio/sfx/sfx_purge_nuke.wav",
 	"wave_alert": "res://assets/audio/sfx/sfx_wave_alert.wav",
+	"boomerang": "res://assets/audio/sfx/sfx_boomerang.wav",
+	"firewall": "res://assets/audio/sfx/sfx_firewall.wav",
+	"boss_siren": "res://assets/audio/sfx/sfx_boss_siren.wav",
+	"boss_slam": "res://assets/audio/sfx/sfx_boss_slam.wav",
+	"chest_open": "res://assets/audio/sfx/sfx_chest_open.wav",
+	"victory": "res://assets/audio/sfx/sfx_victory.wav",
 }
 const SFX_MIN_INTERVALS: Dictionary = {
 	"tracer_fire": 0.08,

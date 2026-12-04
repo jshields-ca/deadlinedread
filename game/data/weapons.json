@@ -1,5 +1,5 @@
 {
-  "max_active_weapons": 4,
+  "max_active_weapons": 5,
   "weapons": {
     "homing": {
       "name": "Stack Tracer",
@@ -43,6 +43,38 @@
       "base_cooldown": 1.0,
       "base_projectile_speed": 420.0,
       "base_range": 160.0
+    },
+    "git_revert": {
+      "name": "Git Revert",
+      "description": "Piercing cyan boomerang that slices outward and returns to you.",
+      "color": "#00f5d4",
+      "base_damage": 18.0,
+      "base_cooldown": 1.45,
+      "base_boomerang_count": 1,
+      "max_boomerang_count": 4,
+      "base_speed": 330.0,
+      "base_out_time": 0.55
+    },
+    "firewall": {
+      "name": "Firewall Trail",
+      "description": "Leaves scorching neon firewall tiles along your path.",
+      "color": "#ff7a00",
+      "base_damage": 11.0,
+      "base_cooldown": 0.34,
+      "base_radius": 20.0,
+      "base_duration": 3.4,
+      "tick_interval": 0.38
+    },
+    "gc_drone": {
+      "name": "Garbage Collector",
+      "description": "Autonomous neon hunter drone that sweeps through nearby bug clusters.",
+      "color": "#39ff14",
+      "base_damage": 14.0,
+      "base_drone_count": 1,
+      "max_drone_count": 3,
+      "base_speed": 235.0,
+      "base_radius": 15.0,
+      "hit_cooldown": 0.36
     }
   }
 }
