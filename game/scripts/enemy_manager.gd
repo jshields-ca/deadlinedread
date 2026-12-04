@@ -6,6 +6,7 @@ signal enemy_killed(enemy_pos: Vector2, xp_value: float, enemy_id: String, color
 signal enemy_damaged(enemy_pos: Vector2, amount: float)
 signal scope_creep_split(pos: Vector2)
 signal buffer_overflow_burst(pos: Vector2)
+signal wave_changed(wave_name: String, burst_event: String)
 
 const CELL_SIZE: float = 48.0
 const SEPARATION_STRENGTH: float = 120.0
@@ -14,6 +15,7 @@ const MAX_ACTIVE_ENEMIES: int = 320
 
 var enemies: Array[Enemy] = []
 var _enemy_table: Dictionary = {}
+var _wave_director := WaveDirector.new()
 var _tank_max_active: int = 10
 var _tank_guarantee_interval: float = 45.0
 var _spawn_timer: float = 0.0
@@ -31,12 +33,17 @@ func configure(enemies_json: Dictionary) -> void:
 	_tank_guarantee_interval = float(enemies_json.get("tank_guarantee_interval_sec", 45.0))
 
 
+func configure_waves(waves_json: Dictionary) -> void:
+	_wave_director.configure(waves_json)
+
+
 func reset() -> void:
 	for enemy in enemies:
 		if is_instance_valid(enemy):
 			enemy.queue_free()
 	enemies.clear()
 	_spatial_grid.clear()
+	_wave_director.reset()
 	_spawn_timer = 0.0
 	_time_since_last_tank = 0.0
 
@@ -46,10 +53,19 @@ func step_enemies(
 	elapsed_time: float,
 	player: Player,
 	visible_half_extents: Vector2,
-	arena_half_size: Vector2
+	arena_half_size: Vector2,
+	arena_props: ArenaProps = null
 ) -> void:
+	var wave_event: Dictionary = _wave_director.update(elapsed_time)
+	if bool(wave_event.get("changed", false)):
+		var wave_name: String = str(wave_event.get("name", ""))
+		var burst_ev: String = str(wave_event.get("burst_event", ""))
+		wave_changed.emit(wave_name, burst_ev)
+		_trigger_burst_event(burst_ev, player.global_position, visible_half_extents, arena_half_size)
+
 	_step_spawner(delta, elapsed_time, player, visible_half_extents, arena_half_size)
 	_rebuild_spatial_grid()
+	_apply_feature_request_auras()
 
 	var timed_splits: Array[Enemy] = []
 	for enemy in enemies:
@@ -57,6 +73,8 @@ func step_enemies(
 			continue
 		var sep: Vector2 = _compute_separation(enemy)
 		var should_split: bool = enemy.step_movement(delta, player.global_position, sep)
+		if arena_props != null:
+			enemy.global_position = arena_props.resolve_circle_collision(enemy.global_position, enemy.radius)
 		enemy.global_position = Vector2(
 			clampf(enemy.global_position.x, -arena_half_size.x, arena_half_size.x),
 			clampf(enemy.global_position.y, -arena_half_size.y, arena_half_size.y)
@@ -72,6 +90,37 @@ func step_enemies(
 	for blob in timed_splits:
 		if is_instance_valid(blob) and not blob.has_split:
 			_trigger_scope_creep_split(blob, false)
+
+
+func spawn_enemy_at(type_id: String, pos: Vector2) -> Enemy:
+	if enemies.size() >= MAX_ACTIVE_ENEMIES:
+		return null
+	return _spawn_single(type_id, pos)
+
+
+func damage_all_on_screen(
+	center: Vector2,
+	half_extents: Vector2,
+	amount: float,
+	vfx: VfxManager
+) -> int:
+	## Damages every enemy visible on screen (used by the rm -rf Purge powerup); returns kill count.
+	var margin: float = 32.0
+	var targets: Array[Enemy] = []
+	for enemy in enemies:
+		if not is_instance_valid(enemy):
+			continue
+		var dx: float = absf(enemy.global_position.x - center.x)
+		var dy: float = absf(enemy.global_position.y - center.y)
+		if dx <= half_extents.x + margin and dy <= half_extents.y + margin:
+			targets.append(enemy)
+
+	var killed_count: int = 0
+	for enemy in targets:
+		if is_instance_valid(enemy):
+			if damage_enemy(enemy, amount, Vector2.ZERO, vfx):
+				killed_count += 1
+	return killed_count
 
 
 func damage_enemy(enemy: Enemy, amount: float, knockback: Vector2, vfx: VfxManager) -> bool:
@@ -146,7 +195,7 @@ func _step_spawner(
 ) -> void:
 	_time_since_last_tank += delta
 	_spawn_timer += delta
-	var spawn_interval: float = maxf(0.35, 1.0 - elapsed_time * 0.0022)
+	var spawn_interval: float = _wave_director.get_spawn_interval(elapsed_time)
 	if _spawn_timer < spawn_interval:
 		return
 	_spawn_timer -= spawn_interval
@@ -157,34 +206,21 @@ func _step_spawner(
 	var origin: Vector2 = _pick_offscreen_spawn_pos(player.global_position, visible_half_extents, arena_half_size)
 	var tank_count: int = _count_type("tank")
 
-	# Working Tank guarantee timer (fixed from v3)
-	if tank_count < _tank_max_active and _time_since_last_tank >= _tank_guarantee_interval:
+	# Working Tank guarantee timer once past the opening minute
+	if elapsed_time >= 60.0 and tank_count < _tank_max_active and _time_since_last_tank >= _tank_guarantee_interval:
 		_time_since_last_tank = 0.0
 		_spawn_single("tank", origin)
 		return
 
-	var creep_chance: float = 0.15 + (elapsed_time / 300.0)
-	var tank_chance: float = 0.10 + (elapsed_time / 400.0)
-	var scope_chance: float = 0.07 + (elapsed_time / 500.0)
-	var overflow_chance: float = 0.04 + (elapsed_time / 800.0)
-
-	var roll: float = randf()
-	var spawn_type: String = "standard"
-	var spawn_count: int = 1
-	var p_level: int = player.level
-
-	if roll < scope_chance and elapsed_time > 20.0:
-		spawn_type = "scope_creep_large"
-	elif roll < scope_chance + tank_chance and elapsed_time > 30.0 and tank_count < _tank_max_active:
-		spawn_type = "tank"
+	var spawn_type: String = _wave_director.pick_weighted_enemy(tank_count, _tank_max_active)
+	if spawn_type == "tank":
 		_time_since_last_tank = 0.0
-	elif roll < scope_chance + tank_chance + creep_chance:
-		spawn_type = "creep"
+
+	var p_level: int = player.level
+	var spawn_count: int = 1
+	if spawn_type == "creep":
 		spawn_count = randi_range(2, 4) + (p_level / 7)
-	elif roll < scope_chance + tank_chance + creep_chance + overflow_chance and elapsed_time > 45.0:
-		spawn_type = "buffer_overflow"
-	else:
-		spawn_type = "standard"
+	elif spawn_type == "standard":
 		spawn_count = 1 + (p_level / 10)
 
 	var mutated_chance: float = minf(0.10 + float(p_level) * 0.015, 0.50)
@@ -196,6 +232,66 @@ func _step_spawner(
 		if spawn_type == "standard" and randf() < mutated_chance:
 			final_type = "mutated"
 		_spawn_single(final_type, origin + offset)
+
+
+func _apply_feature_request_auras() -> void:
+	var emitters: Array[Enemy] = []
+	for enemy in enemies:
+		if not is_instance_valid(enemy):
+			continue
+		enemy.speed_boost_mult = 1.0
+		if enemy.aura_radius > 0.0:
+			emitters.append(enemy)
+
+	if emitters.is_empty():
+		return
+
+	for emitter in emitters:
+		var boosted: Array[Enemy] = get_enemies_in_radius(emitter.global_position, emitter.aura_radius)
+		for target in boosted:
+			if target != emitter and is_instance_valid(target):
+				target.speed_boost_mult = maxf(target.speed_boost_mult, emitter.aura_speed_mult)
+
+
+func _trigger_burst_event(
+	burst_event: String,
+	player_pos: Vector2,
+	visible_half_extents: Vector2,
+	arena_half_size: Vector2
+) -> void:
+	if burst_event.is_empty():
+		return
+	var ring_r: float = maxf(visible_half_extents.x, visible_half_extents.y) + 46.0
+	match burst_event:
+		"creep_ring":
+			_spawn_ring("creep", 14, player_pos, ring_r, arena_half_size)
+		"req_squad":
+			_spawn_ring("feature_request", 3, player_pos, ring_r, arena_half_size)
+			_spawn_ring("standard", 9, player_pos, ring_r + 24.0, arena_half_size)
+		"scope_encirclement":
+			_spawn_ring("scope_creep_large", 6, player_pos, ring_r, arena_half_size)
+		"overflow_rush":
+			_spawn_ring("buffer_overflow", 4, player_pos, ring_r, arena_half_size)
+			_spawn_ring("feature_request", 2, player_pos, ring_r + 16.0, arena_half_size)
+
+
+func _spawn_ring(
+	type_id: String,
+	count: int,
+	center: Vector2,
+	ring_radius: float,
+	arena_half_size: Vector2
+) -> void:
+	for i in range(count):
+		if enemies.size() >= MAX_ACTIVE_ENEMIES:
+			break
+		var ang: float = (float(i) / float(maxi(1, count))) * TAU + randf_range(-0.1, 0.1)
+		var raw: Vector2 = center + Vector2.from_angle(ang) * ring_radius
+		var clamped := Vector2(
+			clampf(raw.x, -arena_half_size.x + 20.0, arena_half_size.x - 20.0),
+			clampf(raw.y, -arena_half_size.y + 20.0, arena_half_size.y - 20.0)
+		)
+		_spawn_single(type_id, clamped)
 
 
 func _spawn_single(type_id: String, pos: Vector2) -> Enemy:

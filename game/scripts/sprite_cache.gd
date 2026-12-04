@@ -12,6 +12,20 @@ const ENEMY_SHEET_PATHS: Dictionary = {
 	"scope_creep_small": "res://assets/sprites/enemy_scope_creep_small_sheet.png",
 	"buffer_overflow": "res://assets/sprites/enemy_buffer_overflow_sheet.png",
 	"buffer_overflow_fragment": "res://assets/sprites/enemy_buffer_overflow_fragment_sheet.png",
+	"feature_request": "res://assets/sprites/enemy_feature_request_sheet.png",
+}
+
+const PROP_PATHS: Dictionary = {
+	"blueprint": "res://assets/props/prop_pillar_blueprint.png",
+	"code": "res://assets/props/prop_rack_code.png",
+	"circuit": "res://assets/props/prop_capacitor_circuit.png",
+	"crate": "res://assets/props/prop_crate.png",
+}
+
+const PICKUP_PATHS: Dictionary = {
+	"espresso": "res://assets/sprites/pickup_espresso.png",
+	"magnet": "res://assets/sprites/pickup_magnet.png",
+	"purge": "res://assets/sprites/pickup_purge.png",
 }
 
 const UPGRADE_ICON_PATHS: Dictionary = {
@@ -52,3 +66,14 @@ static func get_upgrade_icon(upgrade: Dictionary) -> Texture2D:
 	if UPGRADE_ICON_PATHS.has(uid):
 		return get_tex(str(UPGRADE_ICON_PATHS[uid]))
 	return null
+
+
+static func get_prop_tex(prop_id: String) -> Texture2D:
+	var path: String = str(PROP_PATHS.get(prop_id, PROP_PATHS["blueprint"]))
+	return get_tex(path)
+
+
+static func get_pickup_tex(pickup_id: String) -> Texture2D:
+	if not PICKUP_PATHS.has(pickup_id):
+		return null
+	return get_tex(str(PICKUP_PATHS[pickup_id]))

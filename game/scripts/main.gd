@@ -19,12 +19,15 @@ var _elapsed_seconds: float = 0.0
 var _kills: int = 0
 var _shake_strength: float = 0.0
 var _screen_shake_enabled: bool = true
+var _wave_banner_timer: float = 0.0
 var _upgrade_manager := UpgradeManager.new()
 var _current_choices: Array[Dictionary] = []
 var _hud_bold_font: Font = null
 
 @onready var arena_grid: ArenaGrid = $ArenaGrid
+@onready var arena_props: ArenaProps = $ArenaProps
 @onready var xp_manager: XpManager = $XpManager
+@onready var pickup_manager: PickupManager = $PickupManager
 @onready var enemy_manager: EnemyManager = $EnemyManager
 @onready var weapon_system: WeaponSystem = $WeaponSystem
 @onready var player: Player = $Player
@@ -40,6 +43,8 @@ var _hud_bold_font: Font = null
 @onready var level_label: Label = $CanvasLayer/HudMargin/HudVBox/RowTop/LevelLabel
 @onready var weapons_label: Label = $CanvasLayer/HudMargin/HudVBox/RowBottom/WeaponsLabel
 @onready var meta_label: Label = $CanvasLayer/HudMargin/HudVBox/RowBottom/MetaLabel
+@onready var buff_label: Label = $CanvasLayer/HudMargin/HudVBox/BuffLabel
+@onready var wave_banner_label: Label = $CanvasLayer/WaveBannerLabel
 
 @onready var title_overlay: ColorRect = $CanvasLayer/TitleOverlay
 @onready var title_emblem: TextureRect = $CanvasLayer/TitleOverlay/Center/Panel/VBox/Emblem
@@ -78,6 +83,14 @@ func _process(delta: float) -> void:
 	elif camera.offset != Vector2.ZERO:
 		camera.offset = Vector2.ZERO
 
+	if _wave_banner_timer > 0.0 and _state == GameState.PLAYING and not get_tree().paused:
+		_wave_banner_timer = maxf(0.0, _wave_banner_timer - delta)
+		if _wave_banner_timer <= 0.0:
+			wave_banner_label.visible = false
+		else:
+			var alpha: float = clampf(_wave_banner_timer / 0.6, 0.0, 1.0)
+			wave_banner_label.modulate = Color(1.0, 1.0, 1.0, alpha)
+
 
 func _physics_process(delta: float) -> void:
 	if _state != GameState.PLAYING or get_tree().paused:
@@ -85,11 +98,14 @@ func _physics_process(delta: float) -> void:
 
 	_elapsed_seconds += delta
 	player.touch_input = joystick.output_vector
+	player.apply_obstacle_pushout(arena_props)
 
 	var visible_half: Vector2 = _get_visible_half_extents()
-	enemy_manager.step_enemies(delta, _elapsed_seconds, player, visible_half, ARENA_HALF_SIZE)
-	weapon_system.step_weapons(delta, player, enemy_manager, vfx_manager)
+	arena_props.step_props(delta, player.global_position, ARENA_HALF_SIZE)
+	enemy_manager.step_enemies(delta, _elapsed_seconds, player, visible_half, ARENA_HALF_SIZE, arena_props)
+	weapon_system.step_weapons(delta, player, enemy_manager, vfx_manager, arena_props)
 	xp_manager.update_orbs(delta, player.global_position, player.pickup_radius_multiplier)
+	pickup_manager.step_pickups(delta, player.global_position, ARENA_HALF_SIZE)
 	_update_hud()
 
 
@@ -118,8 +134,10 @@ func _load_data() -> void:
 	var weapons_data: Dictionary = DataLoader.load_json_dict("res://data/weapons.json")
 	var enemies_data: Dictionary = DataLoader.load_json_dict("res://data/enemies.json")
 	var upgrades_data: Dictionary = DataLoader.load_json_dict("res://data/upgrades.json")
+	var waves_data: Dictionary = DataLoader.load_json_dict("res://data/waves.json")
 	weapon_system.configure(weapons_data)
 	enemy_manager.configure(enemies_data)
+	enemy_manager.configure_waves(waves_data)
 	_upgrade_manager.configure(upgrades_data)
 
 
@@ -137,10 +155,13 @@ func _setup_title_and_audio_ui() -> void:
 
 
 func _connect_signals() -> void:
+	arena_props.crate_destroyed.connect(_on_crate_destroyed)
+	pickup_manager.pickup_collected.connect(_on_pickup_collected)
 	enemy_manager.enemy_killed.connect(_on_enemy_killed)
 	enemy_manager.enemy_damaged.connect(_on_enemy_damaged)
 	enemy_manager.scope_creep_split.connect(_on_scope_creep_split)
 	enemy_manager.buffer_overflow_burst.connect(_on_buffer_overflow_burst)
+	enemy_manager.wave_changed.connect(_on_wave_changed)
 	weapon_system.weapon_fired.connect(_on_weapon_fired)
 	weapon_system.shield_hit.connect(_on_shield_hit)
 	xp_manager.xp_collected.connect(_on_xp_collected)
@@ -155,12 +176,17 @@ func _start_new_run() -> void:
 	_elapsed_seconds = 0.0
 	_kills = 0
 	_shake_strength = 0.0
+	_wave_banner_timer = 0.0
+	wave_banner_label.visible = false
+	buff_label.visible = false
 	camera.offset = Vector2.ZERO
 	_current_choices.clear()
 	joystick.reset()
 	arena_grid.randomize_biome()
+	arena_props.generate_for_biome(arena_grid.get_biome_id(), ARENA_HALF_SIZE)
 	vfx_manager.clear_all()
 	xp_manager.clear_all()
+	pickup_manager.reset()
 	enemy_manager.reset()
 	_upgrade_manager.reset()
 	player.reset_for_run()
@@ -252,6 +278,11 @@ func _update_hud() -> void:
 	level_label.text = "Lv %d | %d Squashed" % [player.level, _kills]
 	weapons_label.text = weapon_system.get_hud_summary()
 	meta_label.text = "%s | %d bugs" % [arena_grid.get_biome_name(), enemy_manager.enemies.size()]
+	if player.espresso_timer > 0.0:
+		buff_label.visible = true
+		buff_label.text = "ESPRESSO +35%% SPD  %.1fs" % player.espresso_timer
+	else:
+		buff_label.visible = false
 
 
 func _update_game_over_summary() -> void:
@@ -298,11 +329,50 @@ func _on_viewport_size_changed() -> void:
 func _on_enemy_killed(enemy_pos: Vector2, xp_value: float, enemy_id: String, _color: Color) -> void:
 	_kills += 1
 	xp_manager.spawn_orb(enemy_pos, xp_value)
+	if enemy_id != "scope_creep_split" and randf() < 0.025:
+		pickup_manager.spawn_random_pickup(enemy_pos)
 	if enemy_id == "tank":
 		audio_manager.play_sfx("tank_boom")
 		_trigger_shake(5.5)
 	elif enemy_id != "scope_creep_split":
 		audio_manager.play_sfx("enemy_death", randf_range(0.92, 1.12))
+
+
+func _on_crate_destroyed(pos: Vector2) -> void:
+	audio_manager.play_sfx("crate_break", randf_range(0.92, 1.08))
+	_trigger_shake(2.5)
+	if randf() < 0.72:
+		pickup_manager.spawn_random_pickup(pos)
+	else:
+		for _i in range(3):
+			xp_manager.spawn_orb(pos + Vector2(randf_range(-12.0, 12.0), randf_range(-12.0, 12.0)), 18.0)
+
+
+func _on_pickup_collected(pickup_type: String, pos: Vector2) -> void:
+	match pickup_type:
+		"espresso":
+			audio_manager.play_sfx("powerup_pickup")
+			player.apply_espresso_buff(18.0)
+			vfx_manager.add_callout(pos, "ESPRESSO! +18 HP +35% SPD", Color("#fbbf24"))
+		"magnet":
+			audio_manager.play_sfx("powerup_pickup", 1.15)
+			xp_manager.magnetize_all()
+			vfx_manager.add_callout(pos, "GIT PULL! MAGNETIZE XP", Color("#00e5ff"))
+		"purge":
+			audio_manager.play_sfx("purge_nuke")
+			_trigger_shake(8.5)
+			vfx_manager.add_tank_shockwave(player.global_position, Color("#ff3b3b"))
+			var visible_half: Vector2 = _get_visible_half_extents()
+			var purged: int = enemy_manager.damage_all_on_screen(player.global_position, visible_half, 999.0, vfx_manager)
+			vfx_manager.add_callout(pos, "RM -RF! %d PURGED" % purged, Color("#ff4d4d"))
+
+
+func _on_wave_changed(wave_name: String, _burst_event: String) -> void:
+	wave_banner_label.text = wave_name
+	wave_banner_label.modulate = Color.WHITE
+	wave_banner_label.visible = true
+	_wave_banner_timer = 3.6
+	audio_manager.play_sfx("wave_alert")
 
 
 func _on_enemy_damaged(_enemy_pos: Vector2, _amount: float) -> void:

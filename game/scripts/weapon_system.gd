@@ -101,18 +101,19 @@ func step_weapons(
 	delta: float,
 	player: Player,
 	enemy_manager: EnemyManager,
-	vfx: VfxManager
+	vfx: VfxManager,
+	arena_props: ArenaProps = null
 ) -> void:
 	if has_weapon("homing"):
 		_step_homing(delta, player, enemy_manager)
 	if has_weapon("orbiting"):
-		_step_orbiting(delta, player, enemy_manager, vfx)
+		_step_orbiting(delta, player, enemy_manager, vfx, arena_props)
 	if has_weapon("pulse"):
-		_step_pulse(delta, player, enemy_manager, vfx)
+		_step_pulse(delta, player, enemy_manager, vfx, arena_props)
 	if has_weapon("codespray"):
 		_step_codespray(delta, player, enemy_manager)
 
-	_step_projectiles(delta, enemy_manager, vfx)
+	_step_projectiles(delta, enemy_manager, vfx, arena_props)
 	queue_redraw()
 
 
@@ -186,7 +187,8 @@ func _step_orbiting(
 	delta: float,
 	player: Player,
 	enemy_manager: EnemyManager,
-	vfx: VfxManager
+	vfx: VfxManager,
+	arena_props: ArenaProps = null
 ) -> void:
 	var cfg: Dictionary = weapon_configs["orbiting"] as Dictionary
 	var st: Dictionary = weapon_states["orbiting"] as Dictionary
@@ -227,12 +229,16 @@ func _step_orbiting(
 			var push_dir: Vector2 = (enemy.global_position - player.global_position).normalized()
 			enemy_manager.damage_enemy(enemy, dmg, push_dir * 110.0, vfx)
 
+		if arena_props != null:
+			arena_props.damage_crates_in_radius(orb_pos, SHIELD_ORB_RADIUS, dmg * delta * 3.0, vfx)
+
 
 func _step_pulse(
 	delta: float,
 	player: Player,
 	enemy_manager: EnemyManager,
-	vfx: VfxManager
+	vfx: VfxManager,
+	arena_props: ArenaProps = null
 ) -> void:
 	var cfg: Dictionary = weapon_configs["pulse"] as Dictionary
 	var st: Dictionary = weapon_states["pulse"] as Dictionary
@@ -256,6 +262,8 @@ func _step_pulse(
 			enemy_manager.damage_enemy(enemy, dmg, push_dir * 155.0, vfx)
 
 		if progress >= 1.0:
+			if arena_props != null:
+				arena_props.damage_crates_in_radius(_pulse_origin, max_r, dmg, vfx)
 			_pulse_active = false
 			_pulse_visual_radius = 0.0
 	else:
@@ -315,7 +323,12 @@ func _step_codespray(delta: float, player: Player, enemy_manager: EnemyManager) 
 		})
 
 
-func _step_projectiles(delta: float, enemy_manager: EnemyManager, vfx: VfxManager) -> void:
+func _step_projectiles(
+	delta: float,
+	enemy_manager: EnemyManager,
+	vfx: VfxManager,
+	arena_props: ArenaProps = null
+) -> void:
 	var i: int = _projectiles.size() - 1
 	while i >= 0:
 		var p: Dictionary = _projectiles[i]
@@ -347,6 +360,9 @@ func _step_projectiles(delta: float, enemy_manager: EnemyManager, vfx: VfxManage
 			var kb: Vector2 = vel.normalized() * float(p["knockback"])
 			enemy_manager.damage_enemy(victim, float(p["damage"]), kb, vfx)
 			hit_enemy = true
+		elif arena_props != null:
+			if arena_props.damage_crates_in_radius(pos, float(p["radius"]), float(p["damage"]), vfx):
+				hit_enemy = true
 
 		var max_r: float = float(p["max_range"])
 		var out_of_range: bool = max_r > 0.0 and float(p["traveled"]) >= max_r

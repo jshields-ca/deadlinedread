@@ -18,6 +18,10 @@ const SFX_FILES: Dictionary = {
 	"player_hit": "res://assets/audio/sfx/sfx_player_hit.wav",
 	"game_over": "res://assets/audio/sfx/sfx_game_over.wav",
 	"ui_click": "res://assets/audio/sfx/sfx_ui_click.wav",
+	"crate_break": "res://assets/audio/sfx/sfx_crate_break.wav",
+	"powerup_pickup": "res://assets/audio/sfx/sfx_powerup_pickup.wav",
+	"purge_nuke": "res://assets/audio/sfx/sfx_purge_nuke.wav",
+	"wave_alert": "res://assets/audio/sfx/sfx_wave_alert.wav",
 }
 const SFX_MIN_INTERVALS: Dictionary = {
 	"tracer_fire": 0.08,

@@ -29,6 +29,10 @@ var overflow_thresholds: Array = []
 var overflow_spawn_id: String = ""
 var overflow_count: int = 0
 
+var aura_radius: float = 0.0
+var aura_speed_mult: float = 1.0
+var speed_boost_mult: float = 1.0
+
 var knockback_vel: Vector2 = Vector2.ZERO
 var _hit_flash_timer: float = 0.0
 var _anim_time: float = 0.0
@@ -65,6 +69,9 @@ func setup(type_id: String, stats: Dictionary, spawn_pos: Vector2) -> void:
 	overflow_thresholds = stats.get("overflow_thresholds", []) as Array
 	overflow_spawn_id = str(stats.get("overflow_spawn", ""))
 	overflow_count = 0
+	aura_radius = float(stats.get("aura_radius", 0.0))
+	aura_speed_mult = float(stats.get("aura_speed_mult", 1.0))
+	speed_boost_mult = 1.0
 	knockback_vel = Vector2.ZERO
 	_hit_flash_timer = 0.0
 	_anim_time = randf() * 4.0
@@ -80,7 +87,7 @@ func step_movement(delta: float, target_pos: Vector2, separation: Vector2) -> bo
 	var to_target: Vector2 = target_pos - global_position
 	var vel: Vector2 = Vector2.ZERO
 	if to_target.length_squared() > 0.01:
-		vel = to_target.normalized() * move_speed
+		vel = to_target.normalized() * (move_speed * speed_boost_mult)
 		if absf(to_target.x) > 4.0:
 			var next_left: bool = to_target.x < 0.0
 			if next_left != _facing_left:
@@ -97,6 +104,8 @@ func step_movement(delta: float, target_pos: Vector2, separation: Vector2) -> bo
 	var cur_frame: int = int(_anim_time) % 2
 	if cur_frame != _last_frame:
 		_last_frame = cur_frame
+		queue_redraw()
+	elif aura_radius > 0.0:
 		queue_redraw()
 
 	if _hit_flash_timer > 0.0:
@@ -139,6 +148,20 @@ func apply_damage(amount: float, knockback_impulse: Vector2 = Vector2.ZERO) -> D
 
 
 func _draw() -> void:
+	# High-Priority speed aura for Feature Request (REQ)
+	if aura_radius > 0.0:
+		var pulse: float = 0.5 + 0.5 * sin(_anim_time * 1.4)
+		draw_circle(Vector2.ZERO, aura_radius, Color(1.0, 0.18, 0.59, 0.05 + 0.04 * pulse))
+		var ring_col := Color(1.0, 0.30, 0.65, 0.35 + 0.25 * pulse)
+		var seg_count: int = 16
+		var rot: float = _anim_time * 0.22
+		for s in range(seg_count):
+			var a0: float = rot + (float(s) / float(seg_count)) * TAU
+			var a1: float = a0 + (TAU / float(seg_count)) * 0.55
+			draw_arc(Vector2.ZERO, aura_radius, a0, a1, 4, ring_col, 1.5)
+	elif speed_boost_mult > 1.01:
+		draw_arc(Vector2.ZERO, radius + 3.0, 0.0, TAU, 16, Color(1.0, 0.78, 0.15, 0.65), 1.5)
+
 	# Subtle ground shadow
 	draw_circle(Vector2(0.0, radius * 0.72), radius * 0.65, Color(0.0, 0.0, 0.0, 0.32))
 

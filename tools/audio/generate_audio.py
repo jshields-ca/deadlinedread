@@ -153,6 +153,38 @@ def generate_sfx_bank(sfx_dir: pathlib.Path) -> None:
     click = _sweep_wave(0.045, 740.0, 1120.0, "triangle") * np.exp(-t * 55.0) * 0.24
     write_wav(sfx_dir / "sfx_ui_click.wav", click)
 
+    # 15. Data Crate break
+    t = _time(0.16)
+    crate = _lowpass(_noise(0.16, seed=55), 0.35) * 0.55 + _sweep_wave(0.16, 420.0, 120.0, "square") * 0.35
+    write_wav(sfx_dir / "sfx_crate_break.wav", crate * np.exp(-t * 18.0) * 0.38)
+
+    # 16. Powerup pickup chime
+    p_notes = [587.33, 880.0, 1174.66]
+    p_parts = []
+    for idx, freq in enumerate(p_notes):
+        dur = 0.08 if idx < 2 else 0.18
+        tn = _time(dur)
+        tone = np.sin(2.0 * np.pi * freq * tn) * 0.65 + _sweep_wave(dur, freq, freq * 1.03, "triangle") * 0.25
+        p_parts.append(tone * _adsr(tn.size, 0.05, 0.2, 0.6, 0.35) * 0.36)
+    write_wav(sfx_dir / "sfx_powerup_pickup.wav", np.concatenate(p_parts))
+
+    # 17. rm -rf Purge screen-clear shockwave boom
+    t = _time(0.55)
+    purge = (
+        _sweep_wave(0.55, 220.0, 36.0, "saw") * 0.45
+        + _sweep_wave(0.55, 110.0, 28.0, "sine") * 0.6
+        + _lowpass(_noise(0.55, seed=77), 0.18) * 0.55
+    )
+    write_wav(sfx_dir / "sfx_purge_nuke.wav", np.tanh(purge * 1.4) * np.exp(-t * 5.2) * 0.54)
+
+    # 18. Wave alert chime (2-tone terminal warning)
+    w_parts = []
+    for freq in (659.25, 880.0):
+        tn = _time(0.13)
+        tone = np.sin(2.0 * np.pi * freq * tn) * 0.6 + np.sign(np.sin(2.0 * np.pi * freq * tn)) * 0.2
+        w_parts.append(tone * _adsr(tn.size, 0.05, 0.2, 0.6, 0.35) * 0.34)
+    write_wav(sfx_dir / "sfx_wave_alert.wav", np.concatenate(w_parts))
+
 
 def _midi_to_hz(midi: int) -> float:
     return 440.0 * (2.0 ** ((midi - 69) / 12.0))
