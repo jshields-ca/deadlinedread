@@ -16,7 +16,6 @@ const MIN_SOLID_SPACING: float = 220.0
 const MIN_PROP_SPACING: float = 135.0
 const ARENA_EDGE_MARGIN: float = 110.0
 
-var _biome_id: String = "blueprint"
 var _solids: Array[Dictionary] = []
 var _crates: Array[Dictionary] = []
 var _tex_solid: Texture2D = null
@@ -30,7 +29,6 @@ func _ready() -> void:
 
 
 func generate_for_biome(biome_id: String, arena_half_size: Vector2) -> void:
-	_biome_id = biome_id
 	_tex_solid = SpriteCache.get_prop_tex(biome_id)
 	_tex_crate = SpriteCache.get_prop_tex("crate")
 	_solids.clear()
