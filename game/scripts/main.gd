@@ -7,6 +7,7 @@ enum GameState {
 	PAUSED,
 	LEVEL_UP,
 	GAME_OVER,
+	VICTORY,
 }
 
 const ARENA_HALF_SIZE: Vector2 = Vector2(960.0, 960.0)
@@ -29,6 +30,7 @@ var _hud_bold_font: Font = null
 @onready var xp_manager: XpManager = $XpManager
 @onready var pickup_manager: PickupManager = $PickupManager
 @onready var enemy_manager: EnemyManager = $EnemyManager
+@onready var boss_manager: BossManager = $BossManager
 @onready var weapon_system: WeaponSystem = $WeaponSystem
 @onready var player: Player = $Player
 @onready var camera: Camera2D = $Player/Camera2D
@@ -44,6 +46,9 @@ var _hud_bold_font: Font = null
 @onready var weapons_label: Label = $CanvasLayer/HudMargin/HudVBox/RowBottom/WeaponsLabel
 @onready var meta_label: Label = $CanvasLayer/HudMargin/HudVBox/RowBottom/MetaLabel
 @onready var buff_label: Label = $CanvasLayer/HudMargin/HudVBox/BuffLabel
+@onready var boss_bar_margin: MarginContainer = $CanvasLayer/BossBarMargin
+@onready var boss_name_label: Label = $CanvasLayer/BossBarMargin/BossVBox/BossNameLabel
+@onready var boss_hp_bar: ProgressBar = $CanvasLayer/BossBarMargin/BossVBox/BossHpBar
 @onready var wave_banner_label: Label = $CanvasLayer/WaveBannerLabel
 
 @onready var title_overlay: ColorRect = $CanvasLayer/TitleOverlay
@@ -61,6 +66,9 @@ var _hud_bold_font: Font = null
 @onready var game_over_overlay: ColorRect = $CanvasLayer/GameOverOverlay
 @onready var game_over_stats: Label = $CanvasLayer/GameOverOverlay/Center/Panel/VBox/StatsLabel
 @onready var restart_button: Button = $CanvasLayer/GameOverOverlay/Center/Panel/VBox/RestartButton
+@onready var victory_overlay: ColorRect = $CanvasLayer/VictoryOverlay
+@onready var victory_stats: Label = $CanvasLayer/VictoryOverlay/Center/Panel/VBox/VictoryStatsLabel
+@onready var continue_button: Button = $CanvasLayer/VictoryOverlay/Center/Panel/VBox/ContinueButton
 
 
 func _ready() -> void:
@@ -103,7 +111,8 @@ func _physics_process(delta: float) -> void:
 	var visible_half: Vector2 = _get_visible_half_extents()
 	arena_props.step_props(delta, player.global_position, ARENA_HALF_SIZE)
 	enemy_manager.step_enemies(delta, _elapsed_seconds, player, visible_half, ARENA_HALF_SIZE, arena_props)
-	weapon_system.step_weapons(delta, player, enemy_manager, vfx_manager, arena_props)
+	boss_manager.step_bosses(delta, player, enemy_manager, vfx_manager, ARENA_HALF_SIZE)
+	weapon_system.step_weapons(delta, player, enemy_manager, vfx_manager, arena_props, boss_manager)
 	xp_manager.update_orbs(delta, player.global_position, player.pickup_radius_multiplier)
 	pickup_manager.step_pickups(delta, player.global_position, ARENA_HALF_SIZE)
 	_update_hud()
@@ -162,6 +171,11 @@ func _connect_signals() -> void:
 	enemy_manager.scope_creep_split.connect(_on_scope_creep_split)
 	enemy_manager.buffer_overflow_burst.connect(_on_buffer_overflow_burst)
 	enemy_manager.wave_changed.connect(_on_wave_changed)
+	boss_manager.boss_spawned.connect(_on_boss_spawned)
+	boss_manager.boss_hp_changed.connect(_on_boss_hp_changed)
+	boss_manager.boss_defeated.connect(_on_boss_defeated)
+	boss_manager.boss_slam_impact.connect(_on_boss_slam_impact)
+	boss_manager.chest_collected.connect(_on_boss_chest_collected)
 	weapon_system.weapon_fired.connect(_on_weapon_fired)
 	weapon_system.shield_hit.connect(_on_shield_hit)
 	xp_manager.xp_collected.connect(_on_xp_collected)
@@ -178,6 +192,7 @@ func _start_new_run() -> void:
 	_shake_strength = 0.0
 	_wave_banner_timer = 0.0
 	wave_banner_label.visible = false
+	boss_bar_margin.visible = false
 	buff_label.visible = false
 	camera.offset = Vector2.ZERO
 	_current_choices.clear()
@@ -188,6 +203,7 @@ func _start_new_run() -> void:
 	xp_manager.clear_all()
 	pickup_manager.reset()
 	enemy_manager.reset()
+	boss_manager.reset()
 	_upgrade_manager.reset()
 	player.reset_for_run()
 	weapon_system.reset_for_run()
@@ -203,6 +219,7 @@ func _enter_state(next_state: GameState) -> void:
 	pause_overlay.visible = (next_state == GameState.PAUSED)
 	level_up_overlay.visible = (next_state == GameState.LEVEL_UP)
 	game_over_overlay.visible = (next_state == GameState.GAME_OVER)
+	victory_overlay.visible = (next_state == GameState.VICTORY)
 	get_tree().paused = (next_state != GameState.PLAYING)
 	audio_manager.set_music_ducked(next_state != GameState.PLAYING)
 
@@ -222,21 +239,33 @@ func _enter_state(next_state: GameState) -> void:
 			audio_manager.play_sfx("game_over")
 			_update_game_over_summary()
 			restart_button.grab_focus()
+		GameState.VICTORY:
+			audio_manager.play_sfx("victory")
+			_update_victory_summary()
+			continue_button.grab_focus()
 
 
 func _populate_upgrade_cards() -> void:
 	for child in upgrade_cards_box.get_children():
 		child.queue_free()
 
-	_current_choices = _upgrade_manager.roll_choices(3, weapon_system)
+	_current_choices = _upgrade_manager.roll_choices(3, weapon_system, player)
 	for i in range(_current_choices.size()):
 		var upg: Dictionary = _current_choices[i]
 		var cat: String = str(upg.get("category", "passive"))
-		var badge: String = "[TOOL]" if cat == "weapon_unlock" else ("[UPG]" if cat == "weapon_upgrade" else "[BUFF]")
+		var badge: String = "[BUFF]"
+		if cat == "weapon_evolution":
+			badge = "[EVO!]"
+		elif cat == "weapon_unlock":
+			badge = "[TOOL]"
+		elif cat == "weapon_upgrade":
+			badge = "[UPG]"
 		var btn := Button.new()
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		btn.custom_minimum_size = Vector2(310.0, 52.0)
 		btn.add_theme_font_size_override("font_size", 12)
+		if cat == "weapon_evolution":
+			btn.add_theme_color_override("font_color", Color("#ffe600"))
 		if _hud_bold_font != null:
 			btn.add_theme_font_override("font", _hud_bold_font)
 		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -286,7 +315,15 @@ func _update_hud() -> void:
 
 
 func _update_game_over_summary() -> void:
-	game_over_stats.text = "Repo: %s\nProd Uptime: %s\nCommit Level: %d\nBugs Squashed: %d\nTech Stack: %s" % [
+	game_over_stats.text = _build_run_summary_text()
+
+
+func _update_victory_summary() -> void:
+	victory_stats.text = "Friday 5PM Prod Deploy neutralized!\n\n" + _build_run_summary_text()
+
+
+func _build_run_summary_text() -> String:
+	return "Repo: %s\nProd Uptime: %s\nCommit Level: %d\nBugs Squashed: %d\nTech Stack: %s" % [
 		arena_grid.get_biome_name(),
 		_format_time(_elapsed_seconds),
 		player.level,
@@ -364,15 +401,64 @@ func _on_pickup_collected(pickup_type: String, pos: Vector2) -> void:
 			vfx_manager.add_tank_shockwave(player.global_position, Color("#ff3b3b"))
 			var visible_half: Vector2 = _get_visible_half_extents()
 			var purged: int = enemy_manager.damage_all_on_screen(player.global_position, visible_half, 999.0, vfx_manager)
+			boss_manager.damage_all_bosses(180.0, vfx_manager)
 			vfx_manager.add_callout(pos, "RM -RF! %d PURGED" % purged, Color("#ff4d4d"))
 
 
-func _on_wave_changed(wave_name: String, _burst_event: String) -> void:
+func _on_wave_changed(wave_name: String, burst_event: String) -> void:
 	wave_banner_label.text = wave_name
 	wave_banner_label.modulate = Color.WHITE
 	wave_banner_label.visible = true
 	_wave_banner_timer = 3.6
-	audio_manager.play_sfx("wave_alert")
+	if burst_event == "miniboss_5m":
+		boss_manager.spawn_boss("legacy_monolith", player.global_position, _get_visible_half_extents(), ARENA_HALF_SIZE)
+	elif burst_event == "finalboss_10m":
+		boss_manager.spawn_boss("prod_deploy", player.global_position, _get_visible_half_extents(), ARENA_HALF_SIZE)
+	else:
+		audio_manager.play_sfx("wave_alert")
+
+
+func _on_boss_spawned(_boss_id: String, boss_name: String, max_hp: float) -> void:
+	boss_name_label.text = boss_name
+	boss_hp_bar.max_value = maxf(1.0, max_hp)
+	boss_hp_bar.value = max_hp
+	boss_bar_margin.visible = true
+	audio_manager.play_sfx("boss_siren")
+	_trigger_shake(7.5)
+
+
+func _on_boss_hp_changed(boss_name: String, hp: float, max_hp: float) -> void:
+	boss_name_label.text = boss_name
+	boss_hp_bar.max_value = maxf(1.0, max_hp)
+	boss_hp_bar.value = clampf(hp, 0.0, max_hp)
+
+
+func _on_boss_defeated(boss_id: String, boss_name: String, pos: Vector2) -> void:
+	if not boss_manager.has_active_boss():
+		boss_bar_margin.visible = false
+	_kills += 1
+	_trigger_shake(10.0)
+	vfx_manager.add_callout(pos, "%s DEFEATED!" % boss_name, Color("#39ff14"))
+	for _i in range(6):
+		xp_manager.spawn_orb(pos + Vector2(randf_range(-24.0, 24.0), randf_range(-24.0, 24.0)), 35.0)
+	if boss_id == "prod_deploy":
+		_enter_state(GameState.VICTORY)
+	else:
+		audio_manager.play_sfx("tank_boom")
+
+
+func _on_boss_slam_impact(_pos: Vector2) -> void:
+	audio_manager.play_sfx("boss_slam")
+	_trigger_shake(6.0)
+
+
+func _on_boss_chest_collected(pos: Vector2) -> void:
+	audio_manager.play_sfx("chest_open")
+	player.heal(35.0)
+	vfx_manager.add_callout(pos, "BOSS CHEST! +35 HP + UPGRADE!", Color("#ffe600"))
+	player.pending_level_ups += 1
+	if _state == GameState.PLAYING:
+		_enter_state(GameState.LEVEL_UP)
 
 
 func _on_enemy_damaged(_enemy_pos: Vector2, _amount: float) -> void:
@@ -395,6 +481,10 @@ func _on_weapon_fired(weapon_id: String) -> void:
 			audio_manager.play_sfx("codespray_fire", randf_range(0.92, 1.06), -2.0)
 		"pulse":
 			audio_manager.play_sfx("pulse_fire", randf_range(0.95, 1.05), -2.0)
+		"git_revert":
+			audio_manager.play_sfx("boomerang", randf_range(0.94, 1.08), -2.0)
+		"firewall":
+			audio_manager.play_sfx("firewall", randf_range(0.9, 1.12), -6.0)
 
 
 func _on_shield_hit() -> void:
@@ -451,6 +541,12 @@ func _on_resume_button_pressed() -> void:
 func _on_restart_button_pressed() -> void:
 	audio_manager.play_sfx("ui_click")
 	_start_new_run()
+
+
+func _on_continue_button_pressed() -> void:
+	if _state == GameState.VICTORY:
+		audio_manager.play_sfx("ui_click")
+		_enter_state(GameState.PLAYING)
 
 
 func _on_sfx_slider_value_changed(val: float) -> void:

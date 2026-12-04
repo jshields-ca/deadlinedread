@@ -1,6 +1,6 @@
 class_name UpgradeManager
 extends RefCounted
-## Filters, weights, and applies Level-Up upgrades from game/data/upgrades.json.
+## Filters, weights, and applies Level-Up upgrades and Ultimate Evolutions from upgrades.json.
 
 var _all_upgrades: Array = []
 var _taken_unique_ids: Dictionary = {}
@@ -14,8 +14,8 @@ func reset() -> void:
 	_taken_unique_ids.clear()
 
 
-func roll_choices(count: int, weapon_system: WeaponSystem) -> Array[Dictionary]:
-	var pool: Array[Dictionary] = _get_eligible_pool(weapon_system)
+func roll_choices(count: int, weapon_system: WeaponSystem, player: Player = null) -> Array[Dictionary]:
+	var pool: Array[Dictionary] = _get_eligible_pool(weapon_system, player)
 	var picked: Array[Dictionary] = []
 
 	while picked.size() < count and not pool.is_empty():
@@ -38,6 +38,7 @@ func apply_upgrade(upgrade: Dictionary, player: Player, weapon_system: WeaponSys
 	var category: String = str(upgrade.get("category", ""))
 	match category:
 		"passive":
+			player.record_passive(uid)
 			_apply_passive(upgrade.get("effect", {}) as Dictionary, player)
 		"weapon_unlock":
 			var w_id: String = str(upgrade.get("weapon_id", ""))
@@ -45,18 +46,21 @@ func apply_upgrade(upgrade: Dictionary, player: Player, weapon_system: WeaponSys
 		"weapon_upgrade":
 			var w_id: String = str(upgrade.get("weapon_id", ""))
 			_apply_weapon_upgrade(w_id, upgrade.get("effect", {}) as Dictionary, weapon_system)
+		"weapon_evolution":
+			var w_id: String = str(upgrade.get("weapon_id", ""))
+			weapon_system.evolve_weapon(w_id, str(upgrade.get("name", "")))
 
 
-func _get_eligible_pool(weapon_system: WeaponSystem) -> Array[Dictionary]:
+func _get_eligible_pool(weapon_system: WeaponSystem, player: Player) -> Array[Dictionary]:
 	var eligible: Array[Dictionary] = []
 	for raw in _all_upgrades:
 		var upg: Dictionary = raw as Dictionary
-		if _is_eligible(upg, weapon_system):
+		if _is_eligible(upg, weapon_system, player):
 			eligible.append(upg)
 	return eligible
 
 
-func _is_eligible(upg: Dictionary, weapon_system: WeaponSystem) -> bool:
+func _is_eligible(upg: Dictionary, weapon_system: WeaponSystem, player: Player) -> bool:
 	var uid: String = str(upg.get("id", ""))
 	if bool(upg.get("unique", false)) and _taken_unique_ids.has(uid):
 		return false
@@ -75,6 +79,19 @@ func _is_eligible(upg: Dictionary, weapon_system: WeaponSystem) -> bool:
 		var stat_name: String = str(eff.get("stat", ""))
 		if eff.has("max") and float(st.get(stat_name, 0.0)) >= float(eff["max"]):
 			return false
+
+	if category == "weapon_evolution":
+		var w_id: String = str(upg.get("weapon_id", ""))
+		if not weapon_system.has_weapon(w_id) or weapon_system.is_evolved(w_id):
+			return false
+		var st: Dictionary = weapon_system.get_state(w_id)
+		var req_lv: int = int(upg.get("required_level", 4))
+		if int(st.get("level", 1)) < req_lv:
+			return false
+		var req_passive: String = str(upg.get("required_passive", ""))
+		if not req_passive.is_empty():
+			if player == null or not player.has_passive(req_passive):
+				return false
 
 	return true
 

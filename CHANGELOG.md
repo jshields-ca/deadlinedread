@@ -14,6 +14,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Random Arena Powerups (`PickupManager`):** Added bobbing neon *Espresso Shot* (+18 HP & +35% speed for 6.5s), *`git pull` Magnet* (vacuums all arena XP gems), and *`rm -rf` Purge* (screen-wide shockwave clearing visible bugs).
 - **New Enemy — Feature Request (`REQ`):** High-priority neon magenta/gold drone that projects a pulsing speed aura (`+38%` movement speed) onto nearby bugs.
 
+### ⚔️ 3 New Weapons, 7 Ultimate Evolutions & Boss Encounters
+- **3 New Weapons (`WeaponSystem` + `WeaponSpecials`, max active weapons increased to 5):**
+  - **Git Revert (`GRV`):** Piercing returning cyan boomerang slicing through enemies both ways.
+  - **Firewall Trail (`FWL`):** Drops burning neon hazard tiles along your movement path.
+  - **Garbage Collector (`GCD`):** Autonomous emerald hunter drone sweeping through bug clusters.
+- **7 Ultimate Evolutions (`[EVO!]`):** Reaching Level 4+ on any weapon while holding its paired passive unlocks a gold `[EVO!]` transformation (*Root Cause Laser*, *CSS Grid Fortress*, *Strict Mode CI*, *Prod Hotfix Cannon*, *Force Push --hard*, *Zero-Trust Mesh*, and *Auto-Scaler Swarm*).
+- **2 Boss Encounters (`BossManager`) & Victory Flow:**
+  - **5:00 Mini-Boss — *Legacy Monolith*:** Telegraphed AoE slam circles + bug summons; drops a glowing **Boss Upgrade Chest** (+35 HP & free bonus Level-Up).
+  - **10:00 Final Boss — *Friday 5PM Prod Deploy*:** Two-phase Overlord firing radial Error-500 bullet volleys, Outage hazard zones, and panic dashes; defeating it opens the **DEPLOY SURVIVED!** Victory modal with **Continue Endless Overtime** or **New Run**.
+
 ---
 
 ## [0.3.2] - 2026-12-03

@@ -185,6 +185,57 @@ def generate_sfx_bank(sfx_dir: pathlib.Path) -> None:
         w_parts.append(tone * _adsr(tn.size, 0.05, 0.2, 0.6, 0.35) * 0.34)
     write_wav(sfx_dir / "sfx_wave_alert.wav", np.concatenate(w_parts))
 
+    # 19. Git Revert boomerang whoosh
+    t = _time(0.18)
+    boom_w = _sweep_wave(0.18, 420.0, 920.0, "triangle") * 0.45 + _sweep_wave(0.18, 860.0, 340.0, "sine") * 0.35
+    write_wav(sfx_dir / "sfx_boomerang.wav", boom_w * _adsr(t.size, 0.1, 0.2, 0.5, 0.4) * 0.36)
+
+    # 20. Firewall ignition crackle
+    t = _time(0.14)
+    fw = _lowpass(_noise(0.14, seed=53), 0.32) * 0.55 + _sweep_wave(0.14, 180.0, 95.0, "saw") * 0.28
+    write_wav(sfx_dir / "sfx_firewall.wav", fw * np.exp(-t * 14.0) * 0.34)
+
+    # 21. Boss incoming siren (3 ominous warning pulses)
+    s_parts = []
+    for _ in range(3):
+        tn = _time(0.24)
+        siren = _sweep_wave(0.24, 190.0, 360.0, "saw") * 0.45 + _sweep_wave(0.24, 95.0, 180.0, "square") * 0.25
+        s_parts.append(_lowpass(siren, 0.35) * _adsr(tn.size, 0.08, 0.2, 0.65, 0.25) * 0.44)
+    write_wav(sfx_dir / "sfx_boss_siren.wav", np.concatenate(s_parts))
+
+    # 22. Boss AoE slam impact
+    t = _time(0.46)
+    slam = (
+        _sweep_wave(0.46, 150.0, 32.0, "sine") * 0.72
+        + _sweep_wave(0.46, 240.0, 48.0, "saw") * 0.32
+        + _lowpass(_noise(0.46, seed=88), 0.22) * 0.52
+    )
+    write_wav(sfx_dir / "sfx_boss_slam.wav", np.tanh(slam * 1.45) * np.exp(-t * 6.0) * 0.54)
+
+    # 23. Boss Upgrade Chest fanfare
+    c_notes = [523.25, 659.25, 783.99, 1046.50, 1318.51]
+    c_parts = []
+    for idx, freq in enumerate(c_notes):
+        dur = 0.08 if idx < 4 else 0.28
+        tn = _time(dur)
+        tone = np.sin(2.0 * np.pi * freq * tn) * 0.62 + _sweep_wave(dur, freq, freq * 1.02, "triangle") * 0.28
+        c_parts.append(tone * _adsr(tn.size, 0.04, 0.2, 0.65, 0.35) * 0.38)
+    write_wav(sfx_dir / "sfx_chest_open.wav", np.concatenate(c_parts))
+
+    # 24. Final Boss Defeated Victory Fanfare
+    v_notes = [523.25, 659.25, 783.99, 1046.50, 987.77, 1046.50]
+    v_parts = []
+    for idx, freq in enumerate(v_notes):
+        dur = 0.11 if idx < 5 else 0.42
+        tn = _time(dur)
+        tone = (
+            np.sin(2.0 * np.pi * freq * tn) * 0.55
+            + np.sin(2.0 * np.pi * freq * 0.5 * tn) * 0.25
+            + np.sign(np.sin(2.0 * np.pi * freq * tn)) * 0.14
+        )
+        v_parts.append(_lowpass(tone, 0.5) * _adsr(tn.size, 0.04, 0.2, 0.7, 0.35) * 0.42)
+    write_wav(sfx_dir / "sfx_victory.wav", np.concatenate(v_parts))
+
 
 def _midi_to_hz(midi: int) -> float:
     return 440.0 * (2.0 ** ((midi - 69) / 12.0))

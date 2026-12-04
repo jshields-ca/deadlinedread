@@ -68,6 +68,33 @@
       "unique": true
     },
     {
+      "id": "unlock_git_revert",
+      "name": "Git Revert",
+      "description": "Unlock piercing returning cyan boomerang",
+      "category": "weapon_unlock",
+      "weapon_id": "git_revert",
+      "weight": 2.2,
+      "unique": true
+    },
+    {
+      "id": "unlock_firewall",
+      "name": "Firewall Trail",
+      "description": "Unlock burning neon firewall hazard trail",
+      "category": "weapon_unlock",
+      "weapon_id": "firewall",
+      "weight": 2.2,
+      "unique": true
+    },
+    {
+      "id": "unlock_gc_drone",
+      "name": "Garbage Collector",
+      "description": "Unlock autonomous bug-sweeping hunter drone",
+      "category": "weapon_unlock",
+      "weapon_id": "gc_drone",
+      "weight": 2.2,
+      "unique": true
+    },
+    {
       "id": "homing_add_projectile",
       "name": "+1 Stack Tracer",
       "description": "Fire an extra Stack Tracer bolt (Max 8)",
@@ -184,6 +211,164 @@
       "weapon_id": "codespray",
       "weight": 1.0,
       "effect": { "stat": "range", "delta": 30.0, "max": 310.0 }
+    },
+    {
+      "id": "git_revert_count",
+      "name": "+1 Git Revert",
+      "description": "Throw an extra returning boomerang (Max 4)",
+      "category": "weapon_upgrade",
+      "weapon_id": "git_revert",
+      "weight": 1.2,
+      "effect": { "stat": "boomerang_count", "delta": 1, "max": 4 }
+    },
+    {
+      "id": "git_revert_damage",
+      "name": "Clean Rollback",
+      "description": "+20% Git Revert Damage",
+      "category": "weapon_upgrade",
+      "weapon_id": "git_revert",
+      "weight": 1.0,
+      "effect": { "stat": "damage_mult", "factor": 1.2 }
+    },
+    {
+      "id": "git_revert_cooldown",
+      "name": "Cherry-Pick Speed",
+      "description": "-12% Git Revert Cooldown",
+      "category": "weapon_upgrade",
+      "weapon_id": "git_revert",
+      "weight": 1.0,
+      "effect": { "stat": "cooldown_mult", "factor": 0.88 }
+    },
+    {
+      "id": "firewall_damage",
+      "name": "Packet Burn",
+      "description": "+20% Firewall Trail Damage",
+      "category": "weapon_upgrade",
+      "weapon_id": "firewall",
+      "weight": 1.1,
+      "effect": { "stat": "damage_mult", "factor": 1.2 }
+    },
+    {
+      "id": "firewall_duration",
+      "name": "Persistent Rules",
+      "description": "+25% Firewall Trail Duration",
+      "category": "weapon_upgrade",
+      "weapon_id": "firewall",
+      "weight": 1.0,
+      "effect": { "stat": "duration_mult", "factor": 1.25 }
+    },
+    {
+      "id": "firewall_radius",
+      "name": "Broadband Blaze",
+      "description": "+18% Firewall Tile Size",
+      "category": "weapon_upgrade",
+      "weapon_id": "firewall",
+      "weight": 1.0,
+      "effect": { "stat": "radius_mult", "factor": 1.18 }
+    },
+    {
+      "id": "gc_drone_count",
+      "name": "+1 GC Drone",
+      "description": "Deploy an extra Garbage Collector drone (Max 3)",
+      "category": "weapon_upgrade",
+      "weapon_id": "gc_drone",
+      "weight": 1.2,
+      "effect": { "stat": "drone_count", "delta": 1, "max": 3 }
+    },
+    {
+      "id": "gc_drone_damage",
+      "name": "Heap Compaction",
+      "description": "+20% GC Drone Damage",
+      "category": "weapon_upgrade",
+      "weapon_id": "gc_drone",
+      "weight": 1.0,
+      "effect": { "stat": "damage_mult", "factor": 1.2 }
+    },
+    {
+      "id": "gc_drone_speed",
+      "name": "Concurrent Sweep",
+      "description": "+18% GC Drone Speed",
+      "category": "weapon_upgrade",
+      "weapon_id": "gc_drone",
+      "weight": 1.0,
+      "effect": { "stat": "speed_mult", "factor": 1.18 }
+    },
+    {
+      "id": "evo_homing",
+      "name": "Root Cause Laser",
+      "description": "EVOLUTION (Stack Tracer + Refactor Ray): Piercing high-speed golden bolts!",
+      "category": "weapon_evolution",
+      "weapon_id": "homing",
+      "required_level": 4,
+      "required_passive": "global_damage_up",
+      "weight": 6.5,
+      "unique": true
+    },
+    {
+      "id": "evo_orbiting",
+      "name": "CSS Grid Fortress",
+      "description": "EVOLUTION (Flexbox Shield + Agile Sprint): Dual high-speed inner & outer orb rings!",
+      "category": "weapon_evolution",
+      "weapon_id": "orbiting",
+      "required_level": 4,
+      "required_passive": "speed_up",
+      "weight": 6.5,
+      "unique": true
+    },
+    {
+      "id": "evo_pulse",
+      "name": "Strict Mode CI",
+      "description": "EVOLUTION (Automated Linter + Global Scope): Massive double-ring shock pulse!",
+      "category": "weapon_evolution",
+      "weapon_id": "pulse",
+      "required_level": 4,
+      "required_passive": "pickup_radius_up",
+      "weight": 6.5,
+      "unique": true
+    },
+    {
+      "id": "evo_codespray",
+      "name": "Prod Hotfix Cannon",
+      "description": "EVOLUTION (Code Spray + Memory Allocation): Piercing rapid syntax torrent!",
+      "category": "weapon_evolution",
+      "weapon_id": "codespray",
+      "required_level": 4,
+      "required_passive": "hp_up",
+      "weight": 6.5,
+      "unique": true
+    },
+    {
+      "id": "evo_git_revert",
+      "name": "Force Push --hard",
+      "description": "EVOLUTION (Git Revert + Read The Docs): Giant twin high-damage boomerangs!",
+      "category": "weapon_evolution",
+      "weapon_id": "git_revert",
+      "required_level": 4,
+      "required_passive": "xp_gain_up",
+      "weight": 6.5,
+      "unique": true
+    },
+    {
+      "id": "evo_firewall",
+      "name": "Zero-Trust Mesh",
+      "description": "EVOLUTION (Firewall Trail + Agile Sprint): Huge blazing crimson plasma trail!",
+      "category": "weapon_evolution",
+      "weapon_id": "firewall",
+      "required_level": 4,
+      "required_passive": "speed_up",
+      "weight": 6.5,
+      "unique": true
+    },
+    {
+      "id": "evo_gc_drone",
+      "name": "Auto-Scaler Swarm",
+      "description": "EVOLUTION (Garbage Collector + Global Scope): Overclocked twin hunter drones!",
+      "category": "weapon_evolution",
+      "weapon_id": "gc_drone",
+      "required_level": 4,
+      "required_passive": "pickup_radius_up",
+      "weight": 6.5,
+      "unique": true
     }
   ]
 }

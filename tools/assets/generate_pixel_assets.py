@@ -845,6 +845,184 @@ def build_entity_sprites(sprites_dir: pathlib.Path) -> None:
         gem_large, {"g": _rgba("#39ff14"), "d": _rgba("#1a8f10"), "w": WHITE}, scale=2
     ).resize((16, 16), Image.Resampling.NEAREST).save(sprites_dir / "xp_gem_large.png")
 
+    # 10. Phase 3B Weapon & Boss Sprites
+    boomerang_grid = [
+        "..........",
+        "....cccc..",
+        "..ccwwwwc.",
+        ".ccwcccc..",
+        ".cwcc.....",
+        ".cwcc.....",
+        ".ccwcccc..",
+        "..ccwwwwc.",
+        "....cccc..",
+        "..........",
+    ]
+    render_pixel_grid(
+        boomerang_grid, {"c": _rgba("#00f5d4"), "w": WHITE}, scale=2
+    ).save(sprites_dir / "proj_git_revert.png")
+
+    firewall_grid = [
+        "............",
+        ".....yy.....",
+        "....ywwy....",
+        "...oywwyo...",
+        "..ooyyyyoo..",
+        ".rrooyyoorr.",
+        ".rroooyoorr.",
+        ".rrrooooorr.",
+        "..rrrrrrrr..",
+        "...dddddd...",
+        "............",
+        "............",
+    ]
+    render_pixel_grid(
+        firewall_grid,
+        {"w": WHITE, "y": _rgba("#ffe600"), "o": _rgba("#ff7a00"), "r": _rgba("#ff2e2e"), "d": _rgba("#7f1d1d")},
+        scale=2,
+    ).save(sprites_dir / "fx_firewall_tile.png")
+
+    gc_drone_grid = [
+        "............",
+        "..gg....gg..",
+        "...g.cc.g...",
+        "..ggccccgg..",
+        ".ggcwwwwcgg.",
+        ".ggcwggwcgg.",
+        ".ggcwwwwcgg.",
+        "..ggccccgg..",
+        "...g.dd.g...",
+        "..gg....gg..",
+        "............",
+        "............",
+    ]
+    render_pixel_grid(
+        gc_drone_grid,
+        {"g": _rgba("#39ff14"), "c": _rgba("#00e5ff"), "w": WHITE, "d": _rgba("#166534")},
+        scale=2,
+    ).save(sprites_dir / "drone_gc.png")
+
+    chest_grid = [
+        "..............",
+        "..yyyyyyyyyy..",
+        ".yddddddddddy.",
+        ".ydyyyyyyyydy.",
+        ".ydyccccccydy.",
+        ".yyyywwwwyyyy.",
+        ".ydddwwwwdddy.",
+        ".yddddwwddddy.",
+        ".ydyyyyyyyydy.",
+        ".yddddddddddy.",
+        ".yddddddddddy.",
+        "..yyyyyyyyyy..",
+        "..............",
+        "..............",
+    ]
+    render_pixel_grid(
+        chest_grid,
+        {"y": _rgba("#fbbf24"), "d": _rgba("#78350f"), "c": _rgba("#00e5ff"), "w": WHITE},
+        scale=2,
+    ).save(sprites_dir / "pickup_chest.png")
+
+    # Boss 1 (5:00): Legacy Monolith (64x64 x 2) — Ancient furnace server-golem
+    monolith_pal = {
+        "m": _rgba("#64748b"),
+        "s": _rgba("#334155"),
+        "d": _rgba("#1e293b"),
+        "o": _rgba("#f97316"),
+        "y": _rgba("#fde047"),
+        "r": _rgba("#ef4444"),
+        "w": WHITE,
+    }
+    monolith_f0 = [
+        "................",
+        "...mmmmmmmmmm...",
+        "..mssssssssssm..",
+        ".msddddddddddsm.",
+        ".msdrrddddrrds..",
+        ".msdwwddddwwdsm.",
+        ".msddddddddddsm.",
+        ".msddooooooodsm.",
+        ".msdoyyyyyyodsm.",
+        ".msdoywwwwyodsm.",
+        ".msdoyyyyyyodsm.",
+        ".msddooooooodsm.",
+        ".msddddddddddsm.",
+        "..mddm....mddm..",
+        "..mddm....mddm..",
+        "................",
+    ]
+    monolith_f1 = [
+        "................",
+        "...mmmmmmmmmm...",
+        "..mssssssssssm..",
+        ".msddddddddddsm.",
+        ".msdwwddddwwdsm.",
+        ".msdrrddddrrdsm.",
+        ".msddooooooodsm.",
+        ".msdoyyyyyyodsm.",
+        ".msdoywwwwyodsm.",
+        ".msdoywwwwyodsm.",
+        ".msdoyyyyyyodsm.",
+        ".msddooooooodsm.",
+        ".msddddddddddsm.",
+        "...mddm..mddm...",
+        "...mddm..mddm...",
+        "................",
+    ]
+    m0 = render_pixel_grid([r.ljust(16, ".")[:16] for r in monolith_f0], monolith_pal, scale=4)
+    m1 = render_pixel_grid([r.ljust(16, ".")[:16] for r in monolith_f1], monolith_pal, scale=4)
+    pack_horizontal_strip([m0, m1]).save(sprites_dir / "boss_monolith_sheet.png")
+
+    # Boss 2 (10:00): Friday 5PM Prod Deploy (64x64 x 2) — Crimson Error-500 Overlord
+    prod_pal = {
+        "r": _rgba("#ff1e42"),
+        "p": _rgba("#c026d3"),
+        "d": _rgba("#2b0918"),
+        "o": _rgba("#ff6b00"),
+        "y": _rgba("#ffe600"),
+        "w": WHITE,
+    }
+    prod_f0 = [
+        "..r..........r..",
+        ".rrr..rrrr..rrr.",
+        "..rrppddddpprr..",
+        "...pddddddddp...",
+        "..pddrrddrrddp..",
+        ".ppdrwwddwwrdpp.",
+        ".pddrrrrrrrrddp.",
+        ".pddroooooorddp.",
+        ".pddroyyyyorddp.",
+        ".pddrowwwworddp.",
+        ".pddroooooorddp.",
+        "..pddddddddddp..",
+        "..rppddrrddppr..",
+        ".rr..pp..pp..rr.",
+        ".r...r....r...r.",
+        "................",
+    ]
+    prod_f1 = [
+        ".r............r.",
+        "..rr..rrrr..rr..",
+        ".rrrppddddpprrr.",
+        "...pddddddddp...",
+        "..pddwwddwwddp..",
+        ".ppdrrrddrrrdpp.",
+        ".pddroooooorddp.",
+        ".pddroyyyyorddp.",
+        ".pddrowwwworddp.",
+        ".pddroyyyyorddp.",
+        ".pddrrrrrrrrddp.",
+        "..pddddddddddp..",
+        "...ppddrrddpp...",
+        "..rr.pp..pp.rr..",
+        "..r..r....r..r..",
+        "................",
+    ]
+    p0 = render_pixel_grid([r.ljust(16, ".")[:16] for r in prod_f0], prod_pal, scale=4)
+    p1 = render_pixel_grid([r.ljust(16, ".")[:16] for r in prod_f1], prod_pal, scale=4)
+    pack_horizontal_strip([p0, p1]).save(sprites_dir / "boss_prod_deploy_sheet.png")
+
 
 def build_biome_tilesets(tiles_dir: pathlib.Path) -> None:
     """Create 3 crisp seamless 256x256 pixel-art arena floor tiles (4x larger repeat period)."""
@@ -1116,6 +1294,90 @@ def build_ui_icons(ui_dir: pathlib.Path) -> None:
                 "................",
             ],
             {"r": _rgba("#ff4d4d"), "w": WHITE, "c": _rgba("#00e5ff")},
+        ),
+        "icon_git_revert.png": (
+            [
+                "................",
+                "......cccccc....",
+                "....ccwwwwwwcc..",
+                "...cwwccccccwwc.",
+                "..cwwc......cwc.",
+                "..cwc...........",
+                ".cwwwc..........",
+                "cwwwwwc.........",
+                "..cwc...........",
+                "..cwwc......cwc.",
+                "...cwwccccccwwc.",
+                "....ccwwwwwwcc..",
+                "......cccccc....",
+                "................",
+                "................",
+                "................",
+            ],
+            {"c": _rgba("#00f5d4"), "w": WHITE},
+        ),
+        "icon_firewall.png": (
+            [
+                "................",
+                ".......yy.......",
+                "......ywwy......",
+                ".....oywwyo.....",
+                "....ooyyyyoo....",
+                "...rrooyyoorr...",
+                "..rrrooyyoorrr..",
+                "..rrooywwyoorr..",
+                "..rrooyyyyoorr..",
+                "..rrrooooooorr..",
+                "...rrrrrrrrrr...",
+                "....rrrrrrrr....",
+                ".....dddddd.....",
+                "................",
+                "................",
+                "................",
+            ],
+            {"w": WHITE, "y": _rgba("#ffe600"), "o": _rgba("#ff7a00"), "r": _rgba("#ff2e2e"), "d": _rgba("#7f1d1d")},
+        ),
+        "icon_gc_drone.png": (
+            [
+                "................",
+                "................",
+                "...gg......gg...",
+                "....gg.cc.gg....",
+                "...ggccccccgg...",
+                "..ggccwwwwccgg..",
+                "..ggcwggggwcgg..",
+                "..ggcwggggwcgg..",
+                "..ggccwwwwccgg..",
+                "...ggccccccgg...",
+                "....gg.dd.gg....",
+                "...gg......gg...",
+                "................",
+                "................",
+                "................",
+                "................",
+            ],
+            {"g": _rgba("#39ff14"), "c": _rgba("#00e5ff"), "w": WHITE, "d": _rgba("#166534")},
+        ),
+        "icon_evolution.png": (
+            [
+                "................",
+                ".......yy.......",
+                ".......yy.......",
+                "......ywwy......",
+                ".....pywwyp.....",
+                "....ppywwypp....",
+                ".yyyyywwwwyyyyy.",
+                ".ywwwwwwwwwwwwy.",
+                ".yyyyywwwwyyyyy.",
+                "....ppywwypp....",
+                ".....pywwyp.....",
+                "......ywwy......",
+                ".......yy.......",
+                ".......yy.......",
+                "................",
+                "................",
+            ],
+            {"y": _rgba("#ffe600"), "p": _rgba("#ff2e97"), "w": WHITE},
         ),
     }
 

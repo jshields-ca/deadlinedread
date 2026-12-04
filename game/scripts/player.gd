@@ -34,6 +34,7 @@ var pending_level_ups: int = 0
 var facing_direction: Vector2 = Vector2.RIGHT
 var touch_input: Vector2 = Vector2.ZERO
 var espresso_timer: float = 0.0
+var owned_passives: Dictionary = {}
 var _invuln_timer: float = 0.0
 var _is_dead: bool = false
 var _anim_time: float = 0.0
@@ -63,6 +64,7 @@ func reset_for_run() -> void:
 	facing_direction = Vector2.RIGHT
 	touch_input = Vector2.ZERO
 	espresso_timer = 0.0
+	owned_passives.clear()
 	_invuln_timer = 0.0
 	_is_dead = false
 	_anim_time = 0.0
@@ -138,6 +140,16 @@ func apply_espresso_buff(heal_amount: float = 18.0) -> void:
 	espresso_timer = ESPRESSO_DURATION
 	heal(heal_amount)
 	queue_redraw()
+
+
+func record_passive(passive_id: String) -> void:
+	if passive_id.is_empty():
+		return
+	owned_passives[passive_id] = int(owned_passives.get(passive_id, 0)) + 1
+
+
+func has_passive(passive_id: String) -> bool:
+	return int(owned_passives.get(passive_id, 0)) > 0
 
 
 func apply_obstacle_pushout(arena_props: ArenaProps) -> void:
