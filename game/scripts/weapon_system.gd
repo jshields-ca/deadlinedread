@@ -225,7 +225,8 @@ func _step_homing(
 	weapon_fired.emit("homing")
 	var base_angle: float = (target_pos - player.global_position).angle()
 	var count: int = int(st["projectile_count"]) + (1 if evolved else 0)
-	var step_rad: float = deg_to_rad(float(cfg.get("spread_angle_deg", 10.0))) if count > 1 else 0.0
+	var base_spread: float = float(cfg.get("spread_angle_deg", 34.0))
+	var step_rad: float = deg_to_rad(minf(base_spread, 150.0 / float(count - 1))) if count > 1 else 0.0
 	var start_angle: float = base_angle - step_rad * float(count - 1) * 0.5
 	var dmg: float = float(cfg.get("base_damage", 10.0)) * player.global_damage_multiplier * float(st["damage_mult"])
 	if evolved:
@@ -236,14 +237,16 @@ func _step_homing(
 
 	for i in range(count):
 		var ang: float = start_angle + float(i) * step_rad
+		var launch_off: Vector2 = Vector2.from_angle(ang) * (8.0 if count > 1 else 0.0)
 		_projectiles.append({
-			"pos": player.global_position,
+			"pos": player.global_position + launch_off,
 			"vel": Vector2.from_angle(ang) * spd,
 			"speed": spd,
 			"damage": dmg,
 			"radius": 6.0 if evolved else 4.5,
 			"color": col,
 			"homing": true,
+			"homing_delay": 0.16 if count > 1 else 0.0,
 			"turn_rate": turn_rate,
 			"max_range": max_range,
 			"traveled": 0.0,
@@ -444,7 +447,7 @@ func _step_projectiles(
 		var vel: Vector2 = p["vel"] as Vector2
 		var spd: float = float(p["speed"])
 
-		if bool(p["homing"]):
+		if bool(p["homing"]) and float(p["age"]) >= float(p.get("homing_delay", 0.0)):
 			var target_pos: Vector2 = WeaponSpecials.find_target_pos(
 				pos, enemy_manager, boss_manager, INF, arena_props
 			)
