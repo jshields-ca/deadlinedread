@@ -21,6 +21,7 @@ var _tank_guarantee_interval: float = 45.0
 var _spawn_timer: float = 0.0
 var _time_since_last_tank: float = 0.0
 var _spatial_grid: Dictionary = {}
+var _current_scaling: Dictionary = {"hp_mult": 1.0, "dmg_mult": 1.0, "xp_mult": 1.0}
 
 
 func _ready() -> void:
@@ -46,6 +47,7 @@ func reset() -> void:
 	_wave_director.reset()
 	_spawn_timer = 0.0
 	_time_since_last_tank = 0.0
+	_current_scaling = {"hp_mult": 1.0, "dmg_mult": 1.0, "xp_mult": 1.0}
 
 
 func step_enemies(
@@ -57,6 +59,7 @@ func step_enemies(
 	arena_props: ArenaProps = null
 ) -> void:
 	var wave_event: Dictionary = _wave_director.update(elapsed_time)
+	_current_scaling = _wave_director.get_scaling(elapsed_time)
 	if bool(wave_event.get("changed", false)):
 		var wave_name: String = str(wave_event.get("name", ""))
 		var burst_ev: String = str(wave_event.get("burst_event", ""))
@@ -298,7 +301,14 @@ func _spawn_single(type_id: String, pos: Vector2) -> Enemy:
 	var stats: Dictionary = _enemy_table.get(type_id, _enemy_table.get("standard", {})) as Dictionary
 	var enemy := Enemy.new()
 	add_child(enemy)
-	enemy.setup(type_id, stats, pos)
+	enemy.setup(
+		type_id,
+		stats,
+		pos,
+		float(_current_scaling.get("hp_mult", 1.0)),
+		float(_current_scaling.get("dmg_mult", 1.0)),
+		float(_current_scaling.get("xp_mult", 1.0))
+	)
 	enemies.append(enemy)
 	return enemy
 

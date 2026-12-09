@@ -45,18 +45,25 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 
 
-func setup(type_id: String, stats: Dictionary, spawn_pos: Vector2) -> void:
+func setup(
+	type_id: String,
+	stats: Dictionary,
+	spawn_pos: Vector2,
+	hp_mult: float = 1.0,
+	dmg_mult: float = 1.0,
+	xp_mult: float = 1.0
+) -> void:
 	enemy_id = type_id
 	global_position = spawn_pos
 	label = str(stats.get("label", "BUG"))
 	base_color = Color(str(stats.get("color", "#ff4d4d")))
 	size_px = float(stats.get("size_px", 24.0))
 	radius = size_px * 0.5
-	max_health = float(stats.get("base_health", 20.0))
+	max_health = float(stats.get("base_health", 20.0)) * hp_mult
 	health = max_health
 	move_speed = float(stats.get("speed", 58.0))
-	contact_damage = float(stats.get("damage", 16.0))
-	xp_multiplier = float(stats.get("xp_multiplier", 1.0))
+	contact_damage = float(stats.get("damage", 16.0)) * dmg_mult
+	xp_multiplier = float(stats.get("xp_multiplier", 1.0)) * xp_mult
 	knockback_immune = bool(stats.get("knockback_immune", false))
 	jitter_strength = float(stats.get("jitter_strength", 0.0))
 

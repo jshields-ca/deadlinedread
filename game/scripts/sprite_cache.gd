@@ -44,6 +44,7 @@ const UPGRADE_ICON_PATHS: Dictionary = {
 	"global_damage_up": "res://assets/ui/icon_damage.png",
 	"xp_gain_up": "res://assets/ui/icon_xp.png",
 	"pickup_radius_up": "res://assets/ui/icon_pickup.png",
+	"armor_regen": "res://assets/ui/icon_hp.png",
 }
 
 static var _textures: Dictionary = {}

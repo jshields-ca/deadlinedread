@@ -8,8 +8,9 @@
       "base_damage": 10.0,
       "base_cooldown": 0.5,
       "base_projectile_count": 1,
-      "max_projectile_count": 8,
+      "max_projectile_count": 6,
       "base_projectile_speed": 220.0,
+      "base_range": 350.0,
       "turn_rate_rad": 6.5,
       "spread_angle_deg": 10.0
     },
@@ -19,7 +20,7 @@
       "color": "#7fd8ff",
       "base_damage": 15.0,
       "base_orb_count": 1,
-      "max_orb_count": 6,
+      "max_orb_count": 5,
       "base_orbit_radius": 52.0,
       "base_orbit_speed_rad": 3.0,
       "hit_cooldown": 0.5
@@ -28,21 +29,21 @@
       "name": "Automated Linter",
       "description": "Periodically emits a damaging radial lint pulse.",
       "color": "#ff33cc",
-      "base_damage": 25.0,
-      "base_radius": 78.0,
-      "base_cooldown": 3.0,
+      "base_damage": 32.0,
+      "base_radius": 86.0,
+      "base_cooldown": 2.2,
       "pulse_duration": 0.3
     },
     "codespray": {
       "name": "Code Spray",
       "description": "Close-range syntax shotgun spread fired at nearby threats.",
       "color": "#00bfff",
-      "base_damage": 6.0,
+      "base_damage": 8.0,
       "base_projectile_count": 6,
       "base_spread_deg": 45.0,
       "base_cooldown": 1.0,
       "base_projectile_speed": 420.0,
-      "base_range": 160.0
+      "base_range": 175.0
     },
     "git_revert": {
       "name": "Git Revert",
@@ -53,7 +54,7 @@
       "base_boomerang_count": 1,
       "max_boomerang_count": 4,
       "base_speed": 330.0,
-      "base_out_time": 0.55
+      "base_out_time": 0.60
     },
     "firewall": {
       "name": "Firewall Trail",
@@ -61,7 +62,7 @@
       "color": "#ff7a00",
       "base_damage": 11.0,
       "base_cooldown": 0.34,
-      "base_radius": 20.0,
+      "base_radius": 22.0,
       "base_duration": 3.4,
       "tick_interval": 0.38
     },
@@ -75,7 +76,7 @@
       "base_speed": 185.0,
       "base_radius": 14.0,
       "hit_cooldown": 0.52,
-      "base_leash_radius": 175.0,
+      "base_leash_radius": 215.0,
       "return_pause": 0.42
     }
   }

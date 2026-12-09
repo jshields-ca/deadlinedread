@@ -4,6 +4,7 @@ extends RefCounted
 
 var _all_upgrades: Array = []
 var _taken_unique_ids: Dictionary = {}
+var _upgrade_stacks: Dictionary = {}
 
 
 func configure(upgrades_json: Dictionary) -> void:
@@ -12,6 +13,7 @@ func configure(upgrades_json: Dictionary) -> void:
 
 func reset() -> void:
 	_taken_unique_ids.clear()
+	_upgrade_stacks.clear()
 
 
 func roll_choices(count: int, weapon_system: WeaponSystem, player: Player = null) -> Array[Dictionary]:
@@ -34,6 +36,7 @@ func apply_upgrade(upgrade: Dictionary, player: Player, weapon_system: WeaponSys
 	var uid: String = str(upgrade.get("id", ""))
 	if bool(upgrade.get("unique", false)):
 		_taken_unique_ids[uid] = true
+	_upgrade_stacks[uid] = int(_upgrade_stacks.get(uid, 0)) + 1
 
 	var category: String = str(upgrade.get("category", ""))
 	match category:
@@ -64,34 +67,30 @@ func _is_eligible(upg: Dictionary, weapon_system: WeaponSystem, player: Player) 
 	var uid: String = str(upg.get("id", ""))
 	if bool(upg.get("unique", false)) and _taken_unique_ids.has(uid):
 		return false
+	if upg.has("max_stacks") and int(_upgrade_stacks.get(uid, 0)) >= int(upg["max_stacks"]):
+		return false
 
 	var category: String = str(upg.get("category", ""))
+	var w_id: String = str(upg.get("weapon_id", ""))
 	if category == "weapon_unlock":
-		var w_id: String = str(upg.get("weapon_id", ""))
 		return weapon_system.can_unlock_more() and not weapon_system.has_weapon(w_id)
 
 	if category == "weapon_upgrade":
-		var w_id: String = str(upg.get("weapon_id", ""))
 		if not weapon_system.has_weapon(w_id):
 			return false
 		var st: Dictionary = weapon_system.get_state(w_id)
 		var eff: Dictionary = upg.get("effect", {}) as Dictionary
 		var stat_name: String = str(eff.get("stat", ""))
-		if eff.has("max") and float(st.get(stat_name, 0.0)) >= float(eff["max"]):
-			return false
+		return not eff.has("max") or float(st.get(stat_name, 0.0)) < float(eff["max"])
 
 	if category == "weapon_evolution":
-		var w_id: String = str(upg.get("weapon_id", ""))
 		if not weapon_system.has_weapon(w_id) or weapon_system.is_evolved(w_id):
 			return false
 		var st: Dictionary = weapon_system.get_state(w_id)
 		var req_lv: int = int(upg.get("required_level", 4))
-		if int(st.get("level", 1)) < req_lv:
-			return false
 		var req_passive: String = str(upg.get("required_passive", ""))
-		if not req_passive.is_empty():
-			if player == null or not player.has_passive(req_passive):
-				return false
+		var has_pass: bool = req_passive.is_empty() or (player != null and player.has_passive(req_passive))
+		return int(st.get("level", 1)) >= req_lv and has_pass
 
 	return true
 
@@ -102,13 +101,18 @@ func _apply_passive(eff: Dictionary, player: Player) -> void:
 		"max_health":
 			player.heal_and_boost_max_health(float(eff.get("delta", 20.0)))
 		"speed_mult":
-			player.speed_multiplier *= float(eff.get("factor", 1.1))
+			player.speed_multiplier = minf(1.65, player.speed_multiplier * float(eff.get("factor", 1.1)))
 		"damage_mult":
 			player.global_damage_multiplier *= float(eff.get("factor", 1.15))
 		"xp_mult":
 			player.xp_gain_multiplier *= float(eff.get("factor", 1.1))
 		"pickup_mult":
 			player.pickup_radius_multiplier *= float(eff.get("factor", 1.2))
+		"armor_regen":
+			player.add_armor_and_regen(
+				float(eff.get("dmg_reduction", 0.12)),
+				float(eff.get("regen", 0.6))
+			)
 
 
 func _apply_weapon_upgrade(weapon_id: String, eff: Dictionary, weapon_system: WeaponSystem) -> void:
@@ -128,7 +132,8 @@ func _apply_weapon_upgrade(weapon_id: String, eff: Dictionary, weapon_system: We
 		else:
 			st[stat_name] = next_val
 	elif eff.has("factor"):
-		st[stat_name] = float(st.get(stat_name, 1.0)) * float(eff["factor"])
+		var scaled: float = float(st.get(stat_name, 1.0)) * float(eff["factor"])
+		st[stat_name] = maxf(0.45, scaled) if stat_name == "cooldown_mult" else scaled
 
 	st["level"] = int(st.get("level", 1)) + 1
 

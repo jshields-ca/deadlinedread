@@ -56,13 +56,13 @@ func spawn_boss(
 	)
 
 	var boss_name: String = "Y2K MILLENNIUM BUG"
-	var max_hp: float = 1100.0
+	var max_hp: float = 2800.0
 	var speed: float = 52.0
 	var radius: float = 28.0
 	var contact_dmg: float = 24.0
 	if boss_id == "prod_deploy":
 		boss_name = "ILOVEYOU.VBS OVERLORD"
-		max_hp = 2600.0
+		max_hp = 7500.0
 		speed = 64.0
 		radius = 30.0
 		contact_dmg = 28.0

@@ -214,8 +214,9 @@ func _step_homing(
 	if float(st["cooldown_timer"]) < cd:
 		return
 
+	var max_range: float = float(cfg.get("base_range", 350.0)) * (1.2 if evolved else 1.0)
 	var target_pos: Vector2 = WeaponSpecials.find_target_pos(
-		player.global_position, enemy_manager, boss_manager, INF, arena_props
+		player.global_position, enemy_manager, boss_manager, max_range, arena_props
 	)
 	if target_pos == Vector2.INF:
 		return
@@ -244,7 +245,7 @@ func _step_homing(
 			"color": col,
 			"homing": true,
 			"turn_rate": turn_rate,
-			"max_range": 0.0,
+			"max_range": max_range,
 			"traveled": 0.0,
 			"age": 0.0,
 			"knockback": 85.0,
@@ -291,8 +292,10 @@ func _step_orbiting(
 	for i in range(orb_count):
 		var ang: float = _orbit_angle + (float(i) / float(orb_count)) * TAU
 		_orbit_positions.append(player.global_position + Vector2.from_angle(ang) * orbit_r)
-		if evolved:
-			var out_ang: float = -_orbit_angle * 0.8 + (float(i) / float(orb_count)) * TAU
+	if evolved:
+		var outer_count: int = mini(orb_count, 3)
+		for j in range(outer_count):
+			var out_ang: float = -_orbit_angle * 0.8 + (float(j) / float(outer_count)) * TAU
 			_orbit_positions.append(player.global_position + Vector2.from_angle(out_ang) * (orbit_r + 34.0))
 
 	for orb_pos in _orbit_positions:
@@ -394,9 +397,11 @@ func _step_codespray(
 	weapon_fired.emit("codespray")
 	var aim_angle: float = (closest_pos - player.global_position).angle()
 	var count: int = int(st["projectile_count"]) + (4 if evolved else 0)
+	var spread_deg: float = float(st["spread_deg"]) * (1.2 if evolved else 1.0)
 	if bool(st.get("double_barrel", false)):
-		count *= 2
-	var spread_rad: float = deg_to_rad(float(st["spread_deg"]) * (1.2 if evolved else 1.0))
+		count += 6
+		spread_deg *= 0.88
+	var spread_rad: float = deg_to_rad(spread_deg)
 	var start_angle: float = aim_angle - spread_rad * 0.5
 	var dmg: float = float(cfg.get("base_damage", 6.0)) * player.global_damage_multiplier * float(st["damage_mult"])
 	if evolved:
