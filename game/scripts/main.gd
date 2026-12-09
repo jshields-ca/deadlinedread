@@ -188,6 +188,7 @@ func _connect_signals() -> void:
 	boss_manager.boss_slam_impact.connect(_on_boss_slam_impact)
 	boss_manager.chest_collected.connect(_on_boss_chest_collected)
 	weapon_system.weapon_fired.connect(_on_weapon_fired)
+	weapon_system.weapon_evolved.connect(_on_weapon_evolved)
 	weapon_system.shield_hit.connect(_on_shield_hit)
 	xp_manager.xp_collected.connect(_on_xp_collected)
 	player.health_changed.connect(_on_player_health_changed)
@@ -491,17 +492,22 @@ func _on_buffer_overflow_burst(_pos: Vector2) -> void:
 
 
 func _on_weapon_fired(weapon_id: String) -> void:
-	match weapon_id:
-		"homing":
-			audio_manager.play_sfx("tracer_fire", randf_range(0.95, 1.1), -5.0)
-		"codespray":
-			audio_manager.play_sfx("codespray_fire", randf_range(0.92, 1.06), -2.0)
-		"pulse":
-			audio_manager.play_sfx("pulse_fire", randf_range(0.95, 1.05), -2.0)
-		"git_revert":
-			audio_manager.play_sfx("boomerang", randf_range(0.94, 1.08), -2.0)
-		"firewall":
-			audio_manager.play_sfx("firewall", randf_range(0.9, 1.12), -6.0)
+	var evolved: bool = weapon_system.is_evolved(weapon_id)
+	WeaponVfx.play_fire_sfx(audio_manager, weapon_id, evolved)
+	if evolved and weapon_id == "pulse":
+		_trigger_shake(2.8)
+
+
+func _on_weapon_evolved(_weapon_id: String, evolved_name: String) -> void:
+	lighting_layer.trigger_screen_flash(atmosphere_rect, Color("#fff275"), 0.62)
+	wave_banner_label.text = "* EVOLVED: %s *" % evolved_name.to_upper()
+	wave_banner_label.modulate = Color.WHITE
+	wave_banner_label.visible = true
+	_wave_banner_timer = 3.8
+	_trigger_shake(9.5)
+	WeaponVfx.trigger_evolution_celebration(
+		vfx_manager, audio_manager, enemy_manager, player.global_position, evolved_name
+	)
 
 
 func _on_shield_hit() -> void:

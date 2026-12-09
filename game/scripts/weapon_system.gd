@@ -3,6 +3,7 @@ extends Node2D
 ## Runs all 7 auto-firing weapons, Ultimate Evolutions, and Boss/Crate combat interactions.
 
 signal weapon_fired(weapon_id: String)
+signal weapon_evolved(weapon_id: String, evolved_name: String)
 signal shield_hit
 
 const SHIELD_ORB_RADIUS: float = 8.0
@@ -17,10 +18,15 @@ var _projectiles: Array[Dictionary] = []
 var _orbit_angle: float = 0.0
 var _orbit_positions: Array[Vector2] = []
 var _orbit_hit_cooldowns: Dictionary = {}
+var _orbit_evolved: bool = false
+var _orbit_inner_count: int = 0
+var _orbit_center: Vector2 = Vector2.ZERO
+var _orbit_radius: float = 52.0
 
 var _pulse_active: bool = false
 var _pulse_elapsed: float = 0.0
 var _pulse_visual_radius: float = 0.0
+var _pulse_visual_progress: float = 0.0
 var _pulse_origin: Vector2 = Vector2.ZERO
 var _pulse_hit_ids: Dictionary = {}
 var _pulse_evolved_visual: bool = false
@@ -54,9 +60,12 @@ func reset_for_run() -> void:
 	_orbit_angle = 0.0
 	_orbit_positions.clear()
 	_orbit_hit_cooldowns.clear()
+	_orbit_evolved = false
+	_orbit_inner_count = 0
 	_pulse_active = false
 	_pulse_elapsed = 0.0
 	_pulse_visual_radius = 0.0
+	_pulse_visual_progress = 0.0
 	_pulse_hit_ids.clear()
 	_pulse_evolved_visual = false
 	_specials.reset()
@@ -82,6 +91,7 @@ func evolve_weapon(weapon_id: String, evolved_name: String) -> void:
 	st["evolved"] = true
 	st["evolved_name"] = evolved_name
 	st["level"] = int(st.get("level", 1)) + 1
+	weapon_evolved.emit(weapon_id, evolved_name)
 
 
 func is_evolved(weapon_id: String) -> bool:
@@ -230,29 +240,32 @@ func _step_homing(
 	var start_angle: float = base_angle - step_rad * float(count - 1) * 0.5
 	var dmg: float = float(cfg.get("base_damage", 10.0)) * player.global_damage_multiplier * float(st["damage_mult"])
 	if evolved:
-		dmg *= 1.5
-	var spd: float = float(st["projectile_speed"]) * (1.35 if evolved else 1.0)
+		dmg *= 1.75
+	var spd: float = float(st["projectile_speed"]) * (1.55 if evolved else 1.0)
 	var turn_rate: float = float(cfg.get("turn_rate_rad", 6.5))
 	var col := Color("#fff066") if evolved else Color(str(cfg.get("color", "#ffe600")))
 
 	for i in range(count):
 		var ang: float = start_angle + float(i) * step_rad
 		var launch_off: Vector2 = Vector2.from_angle(ang) * (8.0 if count > 1 else 0.0)
+		var spawn_pos: Vector2 = player.global_position + launch_off
 		_projectiles.append({
-			"pos": player.global_position + launch_off,
+			"pos": spawn_pos,
 			"vel": Vector2.from_angle(ang) * spd,
 			"speed": spd,
 			"damage": dmg,
-			"radius": 6.0 if evolved else 4.5,
+			"radius": 8.0 if evolved else 4.5,
 			"color": col,
 			"homing": true,
+			"evolved": evolved,
+			"trail": [spawn_pos],
 			"homing_delay": 0.16 if count > 1 else 0.0,
 			"turn_rate": turn_rate,
 			"max_range": max_range,
 			"traveled": 0.0,
 			"age": 0.0,
-			"knockback": 85.0,
-			"pierce": 3 if evolved else 1,
+			"knockback": 110.0 if evolved else 85.0,
+			"pierce": 4 if evolved else 1,
 			"hit_ids": {},
 		})
 
@@ -292,6 +305,10 @@ func _step_orbiting(
 	for k in expired_keys:
 		_orbit_hit_cooldowns.erase(k)
 
+	_orbit_evolved = evolved
+	_orbit_inner_count = orb_count
+	_orbit_center = player.global_position
+	_orbit_radius = orbit_r
 	for i in range(orb_count):
 		var ang: float = _orbit_angle + (float(i) / float(orb_count)) * TAU
 		_orbit_positions.append(player.global_position + Vector2.from_angle(ang) * orbit_r)
@@ -301,8 +318,10 @@ func _step_orbiting(
 			var out_ang: float = -_orbit_angle * 0.8 + (float(j) / float(outer_count)) * TAU
 			_orbit_positions.append(player.global_position + Vector2.from_angle(out_ang) * (orbit_r + 34.0))
 
+	var orb_rad: float = 12.0 if evolved else SHIELD_ORB_RADIUS
+	var orb_kb: float = 160.0 if evolved else 110.0
 	for orb_pos in _orbit_positions:
-		var hits: Array[Enemy] = enemy_manager.get_enemies_in_radius(orb_pos, SHIELD_ORB_RADIUS)
+		var hits: Array[Enemy] = enemy_manager.get_enemies_in_radius(orb_pos, orb_rad)
 		for enemy in hits:
 			var eid: int = enemy.get_instance_id()
 			if _orbit_hit_cooldowns.has(eid):
@@ -310,13 +329,13 @@ func _step_orbiting(
 			_orbit_hit_cooldowns[eid] = hit_cd
 			shield_hit.emit()
 			var push_dir: Vector2 = (enemy.global_position - player.global_position).normalized()
-			enemy_manager.damage_enemy(enemy, dmg, push_dir * 110.0, vfx)
+			enemy_manager.damage_enemy(enemy, dmg, push_dir * orb_kb, vfx)
 		if boss_manager != null and not _orbit_hit_cooldowns.has(-99):
-			if boss_manager.damage_bosses_in_radius(orb_pos, SHIELD_ORB_RADIUS, dmg, vfx):
+			if boss_manager.damage_bosses_in_radius(orb_pos, orb_rad, dmg, vfx):
 				_orbit_hit_cooldowns[-99] = hit_cd
 				shield_hit.emit()
 		if arena_props != null:
-			arena_props.damage_crates_in_radius(orb_pos, SHIELD_ORB_RADIUS, dmg * delta * 3.0, vfx)
+			arena_props.damage_crates_in_radius(orb_pos, orb_rad, dmg * delta * 3.0, vfx)
 
 
 func _step_pulse(
@@ -330,19 +349,21 @@ func _step_pulse(
 	var cfg: Dictionary = weapon_configs["pulse"] as Dictionary
 	var st: Dictionary = weapon_states["pulse"] as Dictionary
 	var evolved: bool = bool(st.get("evolved", false))
-	var max_r: float = float(cfg.get("base_radius", 78.0)) * float(st["radius_mult"]) * (1.42 if evolved else 1.0)
+	var max_r: float = float(cfg.get("base_radius", 78.0)) * float(st["radius_mult"]) * (1.52 if evolved else 1.0)
 	var duration: float = float(cfg.get("pulse_duration", 0.3))
 	var dmg: float = float(cfg.get("base_damage", 25.0)) * player.global_damage_multiplier * float(st["damage_mult"])
 	if evolved:
-		dmg *= 1.65
+		dmg *= 1.85
 
 	if _pulse_active:
 		_pulse_elapsed += delta
 		_pulse_origin = player.global_position
 		var progress: float = clampf(_pulse_elapsed / maxf(0.05, duration), 0.0, 1.0)
 		_pulse_visual_radius = max_r * progress
+		_pulse_visual_progress = progress
 		_pulse_evolved_visual = evolved
 
+		var pulse_kb: float = 225.0 if evolved else 155.0
 		var hits: Array[Enemy] = enemy_manager.get_enemies_in_radius(_pulse_origin, _pulse_visual_radius)
 		for enemy in hits:
 			var eid: int = enemy.get_instance_id()
@@ -350,7 +371,7 @@ func _step_pulse(
 				continue
 			_pulse_hit_ids[eid] = true
 			var push_dir: Vector2 = (enemy.global_position - _pulse_origin).normalized()
-			enemy_manager.damage_enemy(enemy, dmg, push_dir * 155.0, vfx)
+			enemy_manager.damage_enemy(enemy, dmg, push_dir * pulse_kb, vfx)
 
 		if boss_manager != null and not _pulse_hit_ids.has(-99):
 			if boss_manager.damage_bosses_in_radius(_pulse_origin, _pulse_visual_radius, dmg, vfx):
@@ -408,8 +429,8 @@ func _step_codespray(
 	var start_angle: float = aim_angle - spread_rad * 0.5
 	var dmg: float = float(cfg.get("base_damage", 6.0)) * player.global_damage_multiplier * float(st["damage_mult"])
 	if evolved:
-		dmg *= 1.45
-	var spd: float = float(cfg.get("base_projectile_speed", 420.0))
+		dmg *= 1.65
+	var spd: float = float(cfg.get("base_projectile_speed", 420.0)) * (1.32 if evolved else 1.0)
 	var col := Color("#7ef7ff") if evolved else Color(str(cfg.get("color", "#00bfff")))
 
 	for i in range(count):
@@ -420,15 +441,17 @@ func _step_codespray(
 			"vel": Vector2.from_angle(ang) * spd,
 			"speed": spd,
 			"damage": dmg,
-			"radius": 4.5 if evolved else 3.5,
+			"radius": 6.0 if evolved else 3.5,
 			"color": col,
 			"homing": false,
+			"evolved": evolved,
+			"trail": [player.global_position],
 			"turn_rate": 0.0,
 			"max_range": max_range,
 			"traveled": 0.0,
 			"age": 0.0,
-			"knockback": 55.0,
-			"pierce": 2 if evolved else 1,
+			"knockback": 75.0 if evolved else 55.0,
+			"pierce": 3 if evolved else 1,
 			"hit_ids": {},
 		})
 
@@ -464,6 +487,8 @@ func _step_projectiles(
 		p["pos"] = pos
 		p["age"] = float(p["age"]) + delta
 		p["traveled"] = float(p["traveled"]) + step_vec.length()
+		if bool(p.get("evolved", false)):
+			WeaponVfx.push_trail(p["trail"] as Array, pos, 7 if bool(p["homing"]) else 5)
 
 		var consumed: bool = _check_projectile_hits(p, pos, vel, enemy_manager, vfx, arena_props, boss_manager)
 		var max_r: float = float(p["max_range"])
@@ -485,6 +510,8 @@ func _check_projectile_hits(
 	var hit_ids: Dictionary = p["hit_ids"] as Dictionary
 	var rad: float = float(p["radius"])
 	var dmg: float = float(p["damage"])
+	var is_evo: bool = bool(p.get("evolved", false))
+	var evo_col := Color("#ffe600") if bool(p["homing"]) else Color("#ff33cc")
 	var hits: Array[Enemy] = enemy_manager.get_enemies_in_radius(pos, rad)
 	for victim in hits:
 		var eid: int = victim.get_instance_id()
@@ -492,6 +519,8 @@ func _check_projectile_hits(
 			continue
 		hit_ids[eid] = true
 		enemy_manager.damage_enemy(victim, dmg, vel.normalized() * float(p["knockback"]), vfx)
+		if is_evo and vfx != null:
+			vfx.add_evo_impact(pos, evo_col)
 		p["pierce"] = int(p["pierce"]) - 1
 		if int(p["pierce"]) <= 0:
 			return true
@@ -499,6 +528,8 @@ func _check_projectile_hits(
 	if boss_manager != null and not hit_ids.has(-99):
 		if boss_manager.damage_bosses_in_radius(pos, rad, dmg, vfx):
 			hit_ids[-99] = true
+			if is_evo and vfx != null:
+				vfx.add_evo_impact(pos, evo_col)
 			p["pierce"] = int(p["pierce"]) - 1
 			if int(p["pierce"]) <= 0:
 				return true
@@ -514,62 +545,52 @@ func _check_projectile_hits(
 func _draw() -> void:
 	_specials.draw_all(self)
 
-	# Automated Linter AoE pulse ring
+	# Automated Linter / Strict Mode CI AoE pulse ring
 	if _pulse_active and _pulse_visual_radius > 0.0:
-		var pulse_cfg: Dictionary = weapon_configs.get("pulse", {}) as Dictionary
-		var p_col := Color(str(pulse_cfg.get("color", "#ff33cc")))
-		draw_circle(_pulse_origin, _pulse_visual_radius, Color(p_col.r, p_col.g, p_col.b, 0.16))
-		draw_arc(_pulse_origin, _pulse_visual_radius, 0.0, TAU, 36, Color(p_col.r, p_col.g, p_col.b, 0.85), 2.5)
 		if _pulse_evolved_visual:
-			draw_arc(_pulse_origin, _pulse_visual_radius * 0.72, 0.0, TAU, 32, Color(1.0, 0.9, 0.25, 0.75), 2.0)
-
-	# CSS Flexbox Shield orbs + glowing orbit tether
-	if not _orbit_positions.is_empty():
-		var orb_cfg: Dictionary = weapon_configs.get("orbiting", {}) as Dictionary
-		var o_col := Color(str(orb_cfg.get("color", "#7fd8ff")))
-		if _orbit_positions.size() >= 2:
-			for idx in range(_orbit_positions.size()):
-				var next_idx: int = (idx + 1) % _orbit_positions.size()
-				if _orbit_positions[idx].distance_squared_to(_orbit_positions[next_idx]) < 26000.0:
-					draw_line(_orbit_positions[idx], _orbit_positions[next_idx], Color(o_col.r, o_col.g, o_col.b, 0.22), 1.5)
-		for orb_pos in _orbit_positions:
-			if _tex_flexbox_orb != null:
-				draw_texture_rect(_tex_flexbox_orb, Rect2(orb_pos - Vector2(9.0, 9.0), Vector2(18.0, 18.0)), false)
-			else:
-				draw_circle(orb_pos, SHIELD_ORB_RADIUS, o_col)
-
-	# Stack Tracer bolts & Code Spray pellets + neon velocity streaks
-	for p in _projectiles:
-		var pos: Vector2 = p["pos"] as Vector2
-		var vel: Vector2 = p["vel"] as Vector2
-		var is_homing: bool = bool(p["homing"])
-		var streak_col: Color = p["color"] as Color
-		var back_dir: Vector2 = -vel.normalized() if vel.length_squared() > 1.0 else Vector2.LEFT
-		var streak_len: float = 16.0 if is_homing else 10.0
-		draw_line(pos, pos + back_dir * streak_len, Color(streak_col.r, streak_col.g, streak_col.b, 0.45), 2.0)
-		var tex: Texture2D = _tex_tracer if is_homing else _tex_codespray
-		if tex != null:
-			var sz: float = 16.0 if int(p["pierce"]) > 1 else (14.0 if is_homing else 10.0)
-			draw_set_transform(pos, vel.angle(), Vector2.ONE)
-			draw_texture_rect(tex, Rect2(-sz * 0.5, -sz * 0.5, sz, sz), false)
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			WeaponVfx.draw_evolved_pulse(self, _pulse_origin, _pulse_visual_radius, _pulse_visual_progress)
 		else:
-			draw_circle(pos, float(p["radius"]), p["color"] as Color)
+			var pulse_cfg: Dictionary = weapon_configs.get("pulse", {}) as Dictionary
+			var p_col := Color(str(pulse_cfg.get("color", "#ff33cc")))
+			draw_circle(_pulse_origin, _pulse_visual_radius, Color(p_col.r, p_col.g, p_col.b, 0.16))
+			draw_arc(_pulse_origin, _pulse_visual_radius, 0.0, TAU, 36, Color(p_col.r, p_col.g, p_col.b, 0.85), 2.5)
+
+	# CSS Flexbox Shield / CSS Grid Fortress
+	WeaponVfx.draw_orbiting(
+		self, _orbit_positions, _orbit_center, _orbit_radius,
+		_orbit_inner_count, _tex_flexbox_orb, _orbit_evolved
+	)
+
+	# Stack Tracer / Root Cause Laser & Code Spray / Prod Hotfix Cannon
+	for p in _projectiles:
+		WeaponVfx.draw_projectile(self, p, _tex_tracer, _tex_codespray)
 
 
 func get_glow_points() -> Array[Dictionary]:
 	var pts: Array[Dictionary] = []
-	for orb_pos in _orbit_positions:
-		pts.append({"pos": orb_pos, "radius": 28.0, "color": Color("#7fd8ff"), "alpha": 0.45})
+	for idx in range(_orbit_positions.size()):
+		var is_outer: bool = _orbit_evolved and idx >= _orbit_inner_count
+		pts.append({
+			"pos": _orbit_positions[idx],
+			"radius": 44.0 if _orbit_evolved else 28.0,
+			"color": Color("#ffe600") if is_outer else Color("#7fd8ff"),
+			"alpha": 0.62 if _orbit_evolved else 0.45,
+		})
 	if _pulse_active and _pulse_visual_radius > 0.0:
 		var pulse_col := Color("#ffe600") if _pulse_evolved_visual else Color("#ff33cc")
-		pts.append({"pos": _pulse_origin, "radius": _pulse_visual_radius * 1.28, "color": pulse_col, "alpha": 0.34})
-	for p in _projectiles:
+		var p_mult: float = 1.58 if _pulse_evolved_visual else 1.28
+		var p_alpha: float = 0.58 if _pulse_evolved_visual else 0.34
 		pts.append({
-			"pos": p["pos"] as Vector2,
-			"radius": 26.0 if bool(p["homing"]) else 18.0,
-			"color": p["color"] as Color,
-			"alpha": 0.44,
+			"pos": _pulse_origin,
+			"radius": _pulse_visual_radius * p_mult,
+			"color": pulse_col,
+			"alpha": p_alpha,
 		})
+	for p in _projectiles:
+		var is_evo: bool = bool(p.get("evolved", false))
+		var is_h: bool = bool(p["homing"])
+		var g_rad: float = (54.0 if is_h else 38.0) if is_evo else (26.0 if is_h else 18.0)
+		var g_alpha: float = (0.68 if is_h else 0.58) if is_evo else 0.44
+		pts.append({"pos": p["pos"] as Vector2, "radius": g_rad, "color": p["color"] as Color, "alpha": g_alpha})
 	_specials.append_glow_points(pts)
 	return pts
