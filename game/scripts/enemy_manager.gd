@@ -56,7 +56,8 @@ func step_enemies(
 	player: Player,
 	visible_half_extents: Vector2,
 	arena_half_size: Vector2,
-	arena_props: ArenaProps = null
+	arena_props: ArenaProps = null,
+	vfx: VfxManager = null
 ) -> void:
 	var wave_event: Dictionary = _wave_director.update(elapsed_time)
 	_current_scaling = _wave_director.get_scaling(elapsed_time)
@@ -71,10 +72,15 @@ func step_enemies(
 	_apply_feature_request_auras()
 
 	var timed_splits: Array[Enemy] = []
+	var barrier_hits: Array[Enemy] = []
 	for enemy in enemies:
 		if not is_instance_valid(enemy):
 			continue
 		var sep: Vector2 = _compute_separation(enemy)
+		if arena_props != null:
+			var to_p: Vector2 = player.global_position - enemy.global_position
+			var to_dir: Vector2 = to_p.normalized() if to_p.length_squared() > 0.01 else Vector2.ZERO
+			sep += arena_props.compute_avoidance(enemy.global_position, enemy.radius, to_dir, enemy.get_instance_id())
 		var should_split: bool = enemy.step_movement(delta, player.global_position, sep)
 		if arena_props != null:
 			enemy.global_position = arena_props.resolve_circle_collision(enemy.global_position, enemy.radius)
@@ -85,10 +91,21 @@ func step_enemies(
 		if should_split:
 			timed_splits.append(enemy)
 
-		# Contact damage check against player
-		var hit_dist: float = enemy.radius + player.hit_radius
-		if enemy.global_position.distance_squared_to(player.global_position) < hit_dist * hit_dist:
-			player.take_damage(enemy.contact_damage)
+		# Under Construction barrier bump or standard contact damage
+		if player.construction_timer > 0.0:
+			var bar_r: float = enemy.radius + 40.0
+			if enemy.global_position.distance_squared_to(player.global_position) < bar_r * bar_r:
+				if enemy.knockback_vel.length_squared() < 4000.0:
+					barrier_hits.append(enemy)
+		else:
+			var hit_dist: float = enemy.radius + player.hit_radius
+			if enemy.global_position.distance_squared_to(player.global_position) < hit_dist * hit_dist:
+				player.take_damage(enemy.contact_damage)
+
+	for b_enemy in barrier_hits:
+		if is_instance_valid(b_enemy):
+			var push: Vector2 = (b_enemy.global_position - player.global_position).normalized()
+			damage_enemy(b_enemy, 28.0, push * 250.0, vfx)
 
 	for blob in timed_splits:
 		if is_instance_valid(blob) and not blob.has_split:

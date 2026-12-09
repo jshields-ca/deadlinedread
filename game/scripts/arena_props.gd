@@ -4,22 +4,25 @@ extends Node2D
 
 signal crate_destroyed(pos: Vector2)
 
-const SOLID_COUNT: int = 10
-const CRATE_INITIAL_COUNT: int = 10
-const CRATE_MAX_COUNT: int = 10
+const SOLID_COUNT: int = 18
+const CRATE_INITIAL_COUNT: int = 14
+const CRATE_MAX_COUNT: int = 14
 const CRATE_RESPAWN_INTERVAL: float = 34.0
 const SOLID_RADIUS: float = 22.0
 const CRATE_RADIUS: float = 15.0
 const CRATE_MAX_HP: float = 30.0
 const SPAWN_CLEAR_RADIUS: float = 220.0
-const MIN_SOLID_SPACING: float = 220.0
-const MIN_PROP_SPACING: float = 135.0
-const ARENA_EDGE_MARGIN: float = 110.0
+const MIN_SOLID_SPACING: float = 260.0
+const MIN_PROP_SPACING: float = 145.0
+const ARENA_EDGE_MARGIN: float = 120.0
 
 var _solids: Array[Dictionary] = []
 var _crates: Array[Dictionary] = []
 var _debris: Array[Dictionary] = []
 var _tex_solid: Texture2D = null
+var _tex_barricade: Texture2D = null
+var _tex_console_wide: Texture2D = null
+var _tex_hub_round: Texture2D = null
 var _tex_crate: Texture2D = null
 var _tex_crate_sheet: Texture2D = null
 var _crate_respawn_timer: float = 0.0
@@ -31,12 +34,18 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	_tex_crate = SpriteCache.get_prop_tex("crate")
 	_tex_crate_sheet = SpriteCache.get_prop_tex("crate_sheet")
+	_tex_barricade = SpriteCache.get_prop_tex("barricade")
+	_tex_console_wide = SpriteCache.get_prop_tex("console_wide")
+	_tex_hub_round = SpriteCache.get_prop_tex("hub_round")
 
 
 func generate_for_biome(biome_id: String, arena_half_size: Vector2) -> void:
 	_tex_solid = SpriteCache.get_prop_tex(biome_id)
 	_tex_crate = SpriteCache.get_prop_tex("crate")
 	_tex_crate_sheet = SpriteCache.get_prop_tex("crate_sheet")
+	_tex_barricade = SpriteCache.get_prop_tex("barricade")
+	_tex_console_wide = SpriteCache.get_prop_tex("console_wide")
+	_tex_hub_round = SpriteCache.get_prop_tex("hub_round")
 	_solids.clear()
 	_crates.clear()
 	_debris.clear()
@@ -49,10 +58,37 @@ func generate_for_biome(biome_id: String, arena_half_size: Vector2) -> void:
 	var bound_x: float = maxf(180.0, arena_half_size.x - ARENA_EDGE_MARGIN)
 	var bound_y: float = maxf(180.0, arena_half_size.y - ARENA_EDGE_MARGIN)
 
-	for _i in range(SOLID_COUNT):
+	for idx in range(SOLID_COUNT):
 		var pos: Vector2 = _find_open_position(bound_x, bound_y, MIN_SOLID_SPACING, Vector2.ZERO)
 		if pos != Vector2.INF:
-			_solids.append({"pos": pos, "radius": SOLID_RADIUS})
+			var roll: int = idx % 5
+			if roll == 0 or roll == 3:
+				_solids.append({
+					"pos": pos,
+					"radius": SOLID_RADIUS,
+					"shape": "tower",
+					"variant": 0,
+					"colliders": [{"off": Vector2.ZERO, "r": SOLID_RADIUS}],
+				})
+			elif roll == 1 or roll == 4:
+				_solids.append({
+					"pos": pos,
+					"radius": 24.0,
+					"shape": "wide",
+					"variant": 0 if (idx % 2 == 0) else 1,
+					"colliders": [
+						{"off": Vector2(-20.0, 0.0), "r": 18.0},
+						{"off": Vector2(20.0, 0.0), "r": 18.0},
+					],
+				})
+			else:
+				_solids.append({
+					"pos": pos,
+					"radius": 16.0,
+					"shape": "hub",
+					"variant": 0,
+					"colliders": [{"off": Vector2.ZERO, "r": 16.0}],
+				})
 
 	for _j in range(CRATE_INITIAL_COUNT):
 		_spawn_crate(bound_x, bound_y, Vector2.ZERO)
@@ -150,13 +186,35 @@ func get_glow_points() -> Array[Dictionary]:
 
 
 func resolve_circle_collision(pos: Vector2, radius: float) -> Vector2:
-	## Pushes a moving circle out of solid obstacles and unbroken crates so movement slides smoothly.
+	## Pushes a moving circle out of multi-shape solid obstacles and unbroken crates.
 	var resolved: Vector2 = pos
 	for solid in _solids:
-		resolved = _push_out(resolved, radius, solid["pos"] as Vector2, float(solid["radius"]))
+		var spos: Vector2 = solid["pos"] as Vector2
+		for col in (solid["colliders"] as Array):
+			var c: Dictionary = col as Dictionary
+			resolved = _push_out(resolved, radius, spos + (c["off"] as Vector2), float(c["r"]))
 	for crate in _crates:
 		resolved = _push_out(resolved, radius, crate["pos"] as Vector2, float(crate["radius"]))
 	return resolved
+
+
+func compute_avoidance(pos: Vector2, radius: float, desired_dir: Vector2, side_seed: int) -> Vector2:
+	## Computes tangential wrap-around steering so enemies flow around obstacles instead of sticking.
+	if desired_dir.length_squared() < 0.001:
+		return Vector2.ZERO
+	var steer := Vector2.ZERO
+	for solid in _solids:
+		var spos: Vector2 = solid["pos"] as Vector2
+		for col in (solid["colliders"] as Array):
+			var c: Dictionary = col as Dictionary
+			steer += _steer_circle(pos, radius, spos + (c["off"] as Vector2), float(c["r"]), desired_dir, side_seed)
+	for crate in _crates:
+		steer += _steer_circle(
+			pos, radius, crate["pos"] as Vector2, float(crate["radius"]), desired_dir, side_seed
+		)
+	if steer.length() > 170.0:
+		return steer.normalized() * 170.0
+	return steer
 
 
 func damage_crates_in_radius(center: Vector2, radius: float, amount: float, vfx: VfxManager) -> bool:
@@ -257,6 +315,30 @@ func _find_open_position(bound_x: float, bound_y: float, min_gap: float, avoid_p
 	return Vector2.INF
 
 
+func _steer_circle(
+	pos: Vector2,
+	radius: float,
+	obs_pos: Vector2,
+	obs_radius: float,
+	desired_dir: Vector2,
+	side_seed: int
+) -> Vector2:
+	var to_obs: Vector2 = obs_pos - pos
+	var check_r: float = radius + obs_radius + 18.0
+	var dist_sq: float = to_obs.length_squared()
+	if dist_sq >= check_r * check_r or dist_sq < 0.001:
+		return Vector2.ZERO
+	var dist: float = sqrt(dist_sq)
+	var to_n: Vector2 = to_obs / dist
+	if desired_dir.dot(to_n) <= 0.12:
+		return Vector2.ZERO
+	var cross: float = desired_dir.cross(to_n)
+	var side: float = (1.0 if (side_seed & 1) == 0 else -1.0) if absf(cross) < 0.18 else -signf(cross)
+	var perp := Vector2(-to_n.y, to_n.x)
+	var weight: float = clampf(1.0 - (dist / check_r), 0.15, 1.0)
+	return perp * side * (weight * 145.0)
+
+
 func _push_out(pos: Vector2, radius: float, obs_pos: Vector2, obs_radius: float) -> Vector2:
 	var diff: Vector2 = pos - obs_pos
 	var min_dist: float = radius + obs_radius
@@ -272,20 +354,41 @@ func _draw() -> void:
 	var shadow_tex: Texture2D = SpriteCache.get_shadow_tex()
 	var led_blink: float = 0.45 + 0.45 * sin(_anim_time * 4.0)
 
-	# Draw solid biome obstacles (48x48) with directional feathered drop shadow & blinking LED
+	# Draw multi-shape solid biome obstacles with feathered drop shadow & blinking beacons
 	for solid in _solids:
 		var pos: Vector2 = solid["pos"] as Vector2
-		var r: float = float(solid["radius"])
-		if shadow_tex != null:
-			draw_texture_rect(shadow_tex, Rect2(pos + Vector2(-21.0, 9.0), Vector2(52.0, 20.0)), false, Color(1, 1, 1, 0.9))
+		var shape: String = str(solid.get("shape", "tower"))
+		if shape == "wide":
+			var is_bar: bool = int(solid.get("variant", 0)) == 0
+			if shadow_tex != null:
+				draw_texture_rect(
+					shadow_tex, Rect2(pos + Vector2(-43.0, 9.0), Vector2(88.0, 22.0)), false, Color(1, 1, 1, 0.9)
+				)
+			var wtex: Texture2D = _tex_barricade if is_bar else _tex_console_wide
+			if wtex != null:
+				draw_texture_rect(wtex, Rect2(pos - Vector2(42.0, 20.0), Vector2(84.0, 40.0)), false)
+			if is_bar:
+				var amb := Color(1.0, 0.85, 0.2, led_blink)
+				draw_rect(Rect2(pos + Vector2(-29.0, -15.0), Vector2(4.0, 4.0)), amb, true)
+				draw_rect(Rect2(pos + Vector2(25.0, -15.0), Vector2(4.0, 4.0)), amb, true)
+		elif shape == "hub":
+			if shadow_tex != null:
+				draw_texture_rect(
+					shadow_tex, Rect2(pos + Vector2(-19.0, 8.0), Vector2(40.0, 16.0)), false, Color(1, 1, 1, 0.88)
+				)
+			if _tex_hub_round != null:
+				draw_texture_rect(_tex_hub_round, Rect2(pos - Vector2(18.0, 18.0), Vector2(36.0, 36.0)), false)
+			var h_col := Color(0.28, 0.96, 1.0, led_blink)
+			draw_circle(pos + Vector2(0.0, -1.0), 3.0, h_col)
 		else:
-			draw_circle(pos + Vector2(0.0, r * 0.62), r * 0.92, Color(0.0, 0.0, 0.0, 0.36))
-		if _tex_solid != null:
-			draw_texture_rect(_tex_solid, Rect2(pos - Vector2(24.0, 26.0), Vector2(48.0, 48.0)), false)
-			var led_col := Color(_biome_led_color.r, _biome_led_color.g, _biome_led_color.b, led_blink)
-			draw_rect(Rect2(pos + Vector2(8.0, -14.0), Vector2(3.0, 3.0)), led_col, true)
-		else:
-			draw_circle(pos, r, Color("#334155"))
+			if shadow_tex != null:
+				draw_texture_rect(
+					shadow_tex, Rect2(pos + Vector2(-21.0, 9.0), Vector2(52.0, 20.0)), false, Color(1, 1, 1, 0.9)
+				)
+			if _tex_solid != null:
+				draw_texture_rect(_tex_solid, Rect2(pos - Vector2(24.0, 26.0), Vector2(48.0, 48.0)), false)
+				var led_col := Color(_biome_led_color.r, _biome_led_color.g, _biome_led_color.b, led_blink)
+				draw_rect(Rect2(pos + Vector2(8.0, -14.0), Vector2(3.0, 3.0)), led_col, true)
 
 	# Draw destructible 3-stage Data Crates with hit shake, impact squash, and mini HP bar
 	for crate in _crates:

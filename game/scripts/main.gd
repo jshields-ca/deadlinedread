@@ -10,7 +10,7 @@ enum GameState {
 	VICTORY,
 }
 
-const ARENA_HALF_SIZE: Vector2 = Vector2(960.0, 960.0)
+const ARENA_HALF_SIZE: Vector2 = Vector2(1536.0, 1536.0)
 const LANDSCAPE_BASE_SIZE: Vector2i = Vector2i(800, 450)
 const PORTRAIT_BASE_SIZE: Vector2i = Vector2i(450, 800)
 const LANDSCAPE_CAMERA_ZOOM: Vector2 = Vector2(0.84, 0.84)
@@ -115,11 +115,12 @@ func _physics_process(delta: float) -> void:
 
 	var visible_half: Vector2 = _get_visible_half_extents()
 	arena_props.step_props(delta, player.global_position, ARENA_HALF_SIZE)
-	enemy_manager.step_enemies(delta, _elapsed_seconds, player, visible_half, ARENA_HALF_SIZE, arena_props)
+	enemy_manager.step_enemies(delta, _elapsed_seconds, player, visible_half, ARENA_HALF_SIZE, arena_props, vfx_manager)
 	boss_manager.step_bosses(delta, player, enemy_manager, vfx_manager, ARENA_HALF_SIZE)
 	weapon_system.step_weapons(delta, player, enemy_manager, vfx_manager, arena_props, boss_manager)
 	xp_manager.update_orbs(delta, player.global_position, player.pickup_radius_multiplier)
 	pickup_manager.step_pickups(delta, player.global_position, ARENA_HALF_SIZE)
+	pickup_manager.step_marquees(delta, enemy_manager, boss_manager, vfx_manager)
 	lighting_layer.step_lighting(delta, player, weapon_system, pickup_manager, boss_manager, enemy_manager, arena_props)
 	lighting_layer.update_atmosphere(delta, atmosphere_rect, boss_manager.has_active_boss())
 	_update_hud()
@@ -322,11 +323,16 @@ func _update_hud() -> void:
 	level_label.text = "Lv %d | %d Cleared" % [player.level, _kills]
 	weapons_label.text = weapon_system.get_hud_summary()
 	meta_label.text = "%s | %d bugs" % [arena_grid.get_biome_name(), enemy_manager.enemies.size()]
+	var buffs: Array[String] = []
+	if player.construction_timer > 0.0:
+		buffs.append("CONSTRUCTION %.1fs" % player.construction_timer)
+	if player.green_tea_timer > 0.0:
+		buffs.append("GREEN TEA %.1fs" % player.green_tea_timer)
 	if player.espresso_timer > 0.0:
-		buff_label.visible = true
-		buff_label.text = "ESPRESSO +35%% SPD  %.1fs" % player.espresso_timer
-	else:
-		buff_label.visible = false
+		buffs.append("ESPRESSO %.1fs" % player.espresso_timer)
+	buff_label.visible = not buffs.is_empty()
+	if buff_label.visible:
+		buff_label.text = " | ".join(buffs)
 
 
 func _update_game_over_summary() -> void:
@@ -381,7 +387,7 @@ func _on_viewport_size_changed() -> void:
 func _on_enemy_killed(enemy_pos: Vector2, xp_value: float, enemy_id: String, _color: Color) -> void:
 	_kills += 1
 	xp_manager.spawn_orb(enemy_pos, xp_value)
-	if enemy_id != "scope_creep_split" and randf() < 0.025:
+	if enemy_id != "scope_creep_split" and randf() < 0.014:
 		pickup_manager.spawn_random_pickup(enemy_pos)
 	if enemy_id == "tank":
 		audio_manager.play_sfx("tank_boom")
@@ -393,7 +399,7 @@ func _on_enemy_killed(enemy_pos: Vector2, xp_value: float, enemy_id: String, _co
 func _on_crate_destroyed(pos: Vector2) -> void:
 	audio_manager.play_sfx("crate_break", randf_range(0.92, 1.08))
 	_trigger_shake(2.5)
-	if randf() < 0.72:
+	if randf() < 0.52:
 		pickup_manager.spawn_random_pickup(pos)
 	else:
 		for _i in range(3):
@@ -401,24 +407,14 @@ func _on_crate_destroyed(pos: Vector2) -> void:
 
 
 func _on_pickup_collected(pickup_type: String, pos: Vector2) -> void:
-	match pickup_type:
-		"espresso":
-			audio_manager.play_sfx("powerup_pickup")
-			player.apply_espresso_buff(18.0)
-			vfx_manager.add_callout(pos, "ESPRESSO! +18 HP +35% SPD", Color("#fbbf24"))
-		"magnet":
-			audio_manager.play_sfx("powerup_pickup", 1.15)
-			xp_manager.magnetize_all()
-			vfx_manager.add_callout(pos, "GIT PULL! MAGNETIZE XP", Color("#00e5ff"))
-		"purge":
-			audio_manager.play_sfx("purge_nuke")
-			_trigger_shake(8.5)
-			lighting_layer.trigger_screen_flash(atmosphere_rect, Color("#ffe8e8"), 0.52)
-			vfx_manager.add_tank_shockwave(player.global_position, Color("#ff3b3b"))
-			var visible_half: Vector2 = _get_visible_half_extents()
-			var purged: int = enemy_manager.damage_all_on_screen(player.global_position, visible_half, 999.0, vfx_manager)
-			boss_manager.damage_all_bosses(180.0, vfx_manager)
-			vfx_manager.add_callout(pos, "RM -RF! %d PURGED" % purged, Color("#ff4d4d"))
+	var ctx: Dictionary = {
+		"audio": audio_manager, "player": player, "vfx": vfx_manager, "xp": xp_manager,
+		"enemies": enemy_manager, "bosses": boss_manager, "lighting": lighting_layer,
+		"atmos": atmosphere_rect, "vis_half": _get_visible_half_extents(),
+	}
+	var shake: float = pickup_manager.apply_pickup(pickup_type, pos, ctx)
+	if shake > 0.0:
+		_trigger_shake(shake)
 
 
 func _on_wave_changed(wave_name: String, burst_event: String) -> void:

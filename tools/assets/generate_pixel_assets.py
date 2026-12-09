@@ -1142,6 +1142,138 @@ def build_entity_sprites(sprites_dir: pathlib.Path) -> None:
         scale=2,
     ).save(sprites_dir / "pickup_purge.png")
 
+    quick_save_grid = [
+        "............",
+        "..rrrrrrrr..",
+        ".rrssssssrr.",
+        ".rrsddddsrr.",
+        ".rrrrrrrrrr.",
+        ".rrwwwwwrrr.",
+        ".rrwrrwrrwr.",
+        ".rrwrrrrrwr.",
+        ".rrwwrrrwwr.",
+        ".rrwwwrwwwr.",
+        "..rrrrrrrr..",
+        "............",
+    ]
+    render_pixel_grid(
+        quick_save_grid,
+        {"r": _rgba("#ef4444"), "s": _rgba("#e2e8f0"), "d": _rgba("#334155"), "w": WHITE},
+        scale=2,
+    ).save(sprites_dir / "pickup_quick_save.png")
+
+    green_tea_grid = [
+        "............",
+        "....w..w....",
+        "...w..w.....",
+        "..ssssssss..",
+        ".ssggggggss.",
+        ".ssgwwwwgss.",
+        ".ssggggggssc",
+        ".ssggggggssc",
+        "..sggggggss.",
+        "...dddddd...",
+        "............",
+        "............",
+    ]
+    render_pixel_grid(
+        green_tea_grid,
+        {
+            "w": WHITE,
+            "s": _rgba("#e2e8f0"),
+            "c": _rgba("#cbd5e1"),
+            "g": _rgba("#10b981"),
+            "d": _rgba("#065f46"),
+        },
+        scale=2,
+    ).save(sprites_dir / "pickup_green_tea.png")
+
+    construction_grid = [
+        "............",
+        ".....yy.....",
+        "....yyyy....",
+        "....kkkk....",
+        "...yyyyyy...",
+        "...kkkkkk...",
+        "..yyyyyyyy..",
+        "..kkkkkkkk..",
+        ".yyyyyyyyyy.",
+        ".dddddddddd.",
+        "............",
+        "............",
+    ]
+    render_pixel_grid(
+        construction_grid,
+        {"y": _rgba("#facc15"), "k": _rgba("#18181b"), "d": _rgba("#a16207")},
+        scale=2,
+    ).save(sprites_dir / "pickup_construction.png")
+
+    marquee_grid = [
+        "............",
+        "............",
+        ".ccccccccccc",
+        ".cbbbbbbbbbc",
+        ".cbwyybyyybc",
+        ".cbbyyybyybc",
+        ".cbwyybyyybc",
+        ".cbbbbbbbbbc",
+        ".ccccccccccc",
+        "............",
+        "............",
+        "............",
+    ]
+    render_pixel_grid(
+        marquee_grid,
+        {"c": _rgba("#00e5ff"), "b": _rgba("#0f172a"), "y": _rgba("#ffe600"), "w": WHITE},
+        scale=2,
+    ).save(sprites_dir / "pickup_marquee.png")
+
+    # 8b. Multi-shape solid obstacles (wide Under Construction barricade, dual console, compact hub)
+    barricade = Image.new("RGBA", (84, 40), (0, 0, 0, 0))
+    db = ImageDraw.Draw(barricade)
+    # Dark steel sawhorse legs
+    for lx in (10, 68):
+        db.rectangle([lx, 12, lx + 6, 37], fill=_rgba("#334155"), outline=OUTLINE)
+        db.rectangle([lx - 2, 34, lx + 8, 38], fill=_rgba("#1e293b"), outline=OUTLINE)
+    # Top hazard plank (y=12..25) with yellow-black diagonal stripes cleanly clipped inside x=5..78
+    plank = Image.new("RGBA", (74, 12), _rgba("#facc15"))
+    dp_bar = ImageDraw.Draw(plank)
+    for sx in range(-12, 80, 12):
+        dp_bar.polygon([(sx, 11), (sx + 6, 11), (sx + 13, 0), (sx + 7, 0)], fill=_rgba("#111827"))
+    barricade.alpha_composite(plank, (5, 13))
+    db.rectangle([4, 12, 79, 25], outline=OUTLINE)
+    db.line([(5, 13), (78, 13)], fill=_rgba("#fef08a"))
+    # Lower cross-bar
+    db.rectangle([8, 28, 75, 33], fill=_rgba("#475569"), outline=OUTLINE)
+    # Dual amber warning beacons on top corners
+    for bx in (12, 66):
+        db.rectangle([bx, 4, bx + 6, 12], fill=_rgba("#f59e0b"), outline=OUTLINE)
+        db.rectangle([bx + 1, 5, bx + 4, 8], fill=_rgba("#fef08a"))
+    barricade.save(props_dir / "prop_barricade_construction.png")
+
+    console = Image.new("RGBA", (84, 40), (0, 0, 0, 0))
+    dc = ImageDraw.Draw(console)
+    dc.rectangle([4, 6, 79, 36], fill=_rgba("#1e293b"), outline=OUTLINE)
+    dc.rectangle([6, 8, 77, 11], fill=_rgba("#334155"))
+    # Two retro CRT monitors built into the dual server console
+    for mx in (10, 44):
+        dc.rectangle([mx, 12, mx + 28, 28], fill=_rgba("#0b1324"), outline=_rgba("#475569"))
+        dc.line([(mx + 3, 20), (mx + 9, 16), (mx + 15, 22), (mx + 22, 15), (mx + 25, 19)], fill=_rgba("#38bdf8"), width=2)
+        dc.point((mx + 24, 25), fill=_rgba("#39ff14"))
+    for vx in range(10, 74, 6):
+        dc.line([(vx, 31), (vx + 3, 31)], fill=_rgba("#0f172a"), width=2)
+    console.save(props_dir / "prop_console_wide.png")
+
+    hub = Image.new("RGBA", (36, 36), (0, 0, 0, 0))
+    dh = ImageDraw.Draw(hub)
+    dh.ellipse([3, 5, 32, 33], fill=_rgba("#1e293b"), outline=OUTLINE)
+    dh.ellipse([6, 8, 29, 29], fill=_rgba("#334155"), outline=_rgba("#475569"))
+    dh.ellipse([11, 13, 24, 24], fill=_rgba("#0f172a"), outline=_rgba("#38bdf8"))
+    dh.ellipse([15, 16, 20, 21], fill=_rgba("#48f5ff"))
+    for ax, ay in ((17, 7), (17, 29), (7, 18), (28, 18)):
+        dh.rectangle([ax, ay, ax + 1, ay + 1], fill=_rgba("#39ff14"))
+    hub.save(props_dir / "prop_hub_round.png")
+
     # 9. Projectiles, Orbs & XP Gems (16x16 crisp sprites)
     tracer_grid = [
         "........",

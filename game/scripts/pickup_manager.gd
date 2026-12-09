@@ -1,38 +1,51 @@
 class_name PickupManager
 extends Node2D
-## Manages rare arena powerups (Espresso Shot, git pull Magnet, rm -rf Purge) with bobbing neon glow.
+## Manages themed arena powerups (Quick Save, Green Tea, Espresso, Magnet, Construction, Marquee, Purge).
 
 signal pickup_collected(pickup_type: String, pos: Vector2)
 
 const PICKUP_COLLECT_RADIUS: float = 24.0
 const MAX_ACTIVE_PICKUPS: int = 6
-const PERIODIC_SPAWN_INTERVAL: float = 42.0
+const PERIODIC_SPAWN_INTERVAL: float = 58.0
 const PICKUP_LIFETIME: float = 55.0
 
 const PICKUP_COLORS: Dictionary = {
+	"quick_save": Color("#ef4444"),
+	"green_tea": Color("#10b981"),
 	"espresso": Color("#f59e0b"),
 	"magnet": Color("#00e5ff"),
+	"construction": Color("#facc15"),
+	"marquee": Color("#38bdf8"),
 	"purge": Color("#ff3b3b"),
 }
 
 const PICKUP_LABELS: Dictionary = {
+	"quick_save": "QUICK SAVE",
+	"green_tea": "GREEN TEA",
 	"espresso": "ESPRESSO",
-	"magnet": "GIT PULL",
-	"purge": "RM -RF",
+	"magnet": "DATA PULL",
+	"construction": "CONSTRUCTION",
+	"marquee": "<MARQUEE>",
+	"purge": "SYSTEM PURGE",
 }
 
 var _pickups: Array[Dictionary] = []
+var _marquees: Array[Dictionary] = []
 var _periodic_timer: float = 0.0
 var _anim_time: float = 0.0
+var _marquee_font: Font = null
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
+	if ResourceLoader.exists("res://assets/fonts/font_hud_bold.tres"):
+		_marquee_font = load("res://assets/fonts/font_hud_bold.tres") as Font
 
 
 func reset() -> void:
 	_pickups.clear()
-	_periodic_timer = 15.0
+	_marquees.clear()
+	_periodic_timer = 22.0
 	_anim_time = 0.0
 	queue_redraw()
 
@@ -51,12 +64,73 @@ func spawn_pickup(pos: Vector2, pickup_type: String) -> void:
 
 func spawn_random_pickup(pos: Vector2) -> void:
 	var roll: float = randf()
-	if roll < 0.44:
+	if roll < 0.22:
+		spawn_pickup(pos, "quick_save")
+	elif roll < 0.40:
+		spawn_pickup(pos, "green_tea")
+	elif roll < 0.58:
 		spawn_pickup(pos, "espresso")
-	elif roll < 0.80:
+	elif roll < 0.72:
 		spawn_pickup(pos, "magnet")
+	elif roll < 0.82:
+		spawn_pickup(pos, "construction")
+	elif roll < 0.92:
+		spawn_pickup(pos, "marquee")
 	else:
 		spawn_pickup(pos, "purge")
+
+
+func apply_pickup(p_type: String, pos: Vector2, ctx: Dictionary) -> float:
+	## Executes a collected pickup effect and returns recommended screen shake strength.
+	var audio: AudioManager = ctx["audio"] as AudioManager
+	var player: Player = ctx["player"] as Player
+	var vfx: VfxManager = ctx["vfx"] as VfxManager
+	var xp_mgr: XpManager = ctx["xp"] as XpManager
+	var enemy_mgr: EnemyManager = ctx["enemies"] as EnemyManager
+	var boss_mgr: BossManager = ctx["bosses"] as BossManager
+	var lighting: LightingLayer = ctx["lighting"] as LightingLayer
+	var atmos: ColorRect = ctx["atmos"] as ColorRect
+	var vis_half: Vector2 = ctx["vis_half"] as Vector2
+	var shake: float = 0.0
+
+	match p_type:
+		"quick_save":
+			audio.play_sfx("powerup_pickup", 1.08)
+			player.heal(35.0)
+			lighting.trigger_screen_flash(atmos, Color("#ef4444"), 0.22)
+			vfx.add_callout(pos, "QUICK SAVE! +35 HP", Color("#ff6b6b"))
+		"green_tea":
+			audio.play_sfx("powerup_pickup", 0.92)
+			player.apply_green_tea_buff()
+			vfx.add_callout(pos, "GREEN TEA! +5 HP/s (8s)", Color("#34d399"))
+		"espresso":
+			audio.play_sfx("powerup_pickup", 1.18)
+			player.apply_espresso_buff()
+			vfx.add_callout(pos, "ESPRESSO! +35% SPD +25% FIRE", Color("#fbbf24"))
+		"magnet":
+			audio.play_sfx("powerup_pickup", 1.15)
+			xp_mgr.magnetize_all()
+			vfx.add_callout(pos, "DATA PULL! MAGNETIZE XP", Color("#00e5ff"))
+		"construction":
+			audio.play_sfx("powerup_pickup", 0.85)
+			player.apply_construction_buff()
+			vfx.add_tank_shockwave(player.global_position, Color("#facc15"))
+			vfx.add_callout(pos, "UNDER CONSTRUCTION! SHIELD (6s)", Color("#facc15"))
+			shake = 3.5
+		"marquee":
+			audio.play_sfx("wave_alert", 1.25)
+			_spawn_marquee(player.global_position, vis_half)
+			vfx.add_callout(pos, "<MARQUEE> SWEEP!", Color("#48f5ff"))
+			shake = 4.5
+		"purge":
+			audio.play_sfx("purge_nuke")
+			shake = 8.5
+			lighting.trigger_screen_flash(atmos, Color("#ffe8e8"), 0.52)
+			vfx.add_tank_shockwave(player.global_position, Color("#ff3b3b"))
+			var purged: int = enemy_mgr.damage_all_on_screen(player.global_position, vis_half, 999.0, vfx)
+			boss_mgr.damage_all_bosses(180.0, vfx)
+			vfx.add_callout(pos, "SYSTEM PURGE! %d CLEARED" % purged, Color("#ff4d4d"))
+	return shake
 
 
 func step_pickups(delta: float, player_pos: Vector2, arena_half_size: Vector2) -> void:
@@ -65,8 +139,8 @@ func step_pickups(delta: float, player_pos: Vector2, arena_half_size: Vector2) -
 	if _periodic_timer >= PERIODIC_SPAWN_INTERVAL and _pickups.size() < MAX_ACTIVE_PICKUPS:
 		_periodic_timer = 0.0
 		var angle: float = randf() * TAU
-		var dist: float = randf_range(210.0, 380.0)
-		var margin: float = 90.0
+		var dist: float = randf_range(240.0, 440.0)
+		var margin: float = 100.0
 		var raw: Vector2 = player_pos + Vector2.from_angle(angle) * dist
 		var clamped := Vector2(
 			clampf(raw.x, -arena_half_size.x + margin, arena_half_size.x - margin),
@@ -95,13 +169,77 @@ func step_pickups(delta: float, player_pos: Vector2, arena_half_size: Vector2) -
 	queue_redraw()
 
 
+func step_marquees(
+	delta: float,
+	enemy_manager: EnemyManager,
+	boss_manager: BossManager,
+	vfx: VfxManager
+) -> void:
+	if _marquees.is_empty():
+		return
+	var i: int = _marquees.size() - 1
+	while i >= 0:
+		var mq: Dictionary = _marquees[i]
+		mq["age"] = float(mq["age"]) + delta
+		var dur: float = float(mq["duration"])
+		if float(mq["age"]) >= dur:
+			_marquees.remove_at(i)
+			i -= 1
+			continue
+		var t: float = float(mq["age"]) / dur
+		var cur_x: float = lerpf(float(mq["start_x"]), float(mq["end_x"]), t)
+		mq["cur_x"] = cur_x
+		var cy: float = float(mq["y"])
+		var half_h: float = float(mq["height"]) * 0.5
+		var half_w: float = float(mq["width"]) * 0.5
+		var hit_ids: Dictionary = mq["hit_ids"] as Dictionary
+		for enemy in enemy_manager.enemies.duplicate():
+			if not is_instance_valid(enemy):
+				continue
+			var eid: int = enemy.get_instance_id()
+			if hit_ids.has(eid):
+				continue
+			if absf(enemy.global_position.x - cur_x) <= half_w + enemy.radius:
+				if absf(enemy.global_position.y - cy) <= half_h + enemy.radius:
+					hit_ids[eid] = true
+					enemy_manager.damage_enemy(enemy, 140.0, Vector2(280.0, 0.0), vfx)
+		if boss_manager != null and not hit_ids.has(-99):
+			if boss_manager.damage_bosses_in_radius(Vector2(cur_x, cy), half_h + 24.0, 90.0, vfx):
+				hit_ids[-99] = true
+		i -= 1
+	queue_redraw()
+
+
 func get_glow_points() -> Array[Dictionary]:
 	var pts: Array[Dictionary] = []
 	for item in _pickups:
 		var p_type: String = str(item["type"])
 		var col: Color = PICKUP_COLORS.get(p_type, Color("#00e5ff")) as Color
 		pts.append({"pos": item["pos"] as Vector2, "radius": 34.0, "color": col, "alpha": 0.34})
+	for mq in _marquees:
+		pts.append({
+			"pos": Vector2(float(mq["cur_x"]), float(mq["y"])),
+			"radius": 115.0,
+			"color": Color("#48f5ff"),
+			"alpha": 0.45,
+		})
 	return pts
+
+
+func _spawn_marquee(center: Vector2, vis_half: Vector2) -> void:
+	var span: float = vis_half.x + 160.0
+	_marquees.append({
+		"y": center.y,
+		"start_x": center.x - span,
+		"end_x": center.x + span,
+		"cur_x": center.x - span,
+		"width": 230.0,
+		"height": 74.0,
+		"age": 0.0,
+		"duration": 1.05,
+		"hit_ids": {},
+	})
+	queue_redraw()
 
 
 func _draw() -> void:
@@ -138,3 +276,21 @@ func _draw() -> void:
 			draw_texture_rect(tex, Rect2(draw_pos - Vector2(12.0, 12.0), Vector2(24.0, 24.0)), false)
 		else:
 			draw_circle(draw_pos, 9.0, glow_col)
+
+	# Blazing scrolling <MARQUEE> ticker sweep banners
+	var font: Font = _marquee_font if _marquee_font != null else ThemeDB.fallback_font
+	for mq in _marquees:
+		var cx: float = float(mq["cur_x"])
+		var cy: float = float(mq["y"])
+		var w: float = float(mq["width"])
+		var h: float = float(mq["height"])
+		var rect := Rect2(cx - w * 0.5, cy - h * 0.5, w, h)
+		draw_rect(rect, Color(0.04, 0.12, 0.28, 0.82), true)
+		draw_rect(Rect2(rect.position.x, rect.position.y, w, 5.0), Color("#ffe600"), true)
+		draw_rect(Rect2(rect.position.x, rect.end.y - 5.0, w, 5.0), Color("#ffe600"), true)
+		draw_rect(rect, Color("#48f5ff"), false, 2.2)
+		var txt := ">>> SYSTEM PATCH >>>"
+		draw_string(
+			font, Vector2(rect.position.x + 18.0, cy + 5.0),
+			txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#ffe600")
+		)

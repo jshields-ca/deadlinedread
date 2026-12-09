@@ -23,7 +23,7 @@ const BIOMES: Array[Dictionary] = [
 	},
 ]
 
-@export var arena_half_size: Vector2 = Vector2(960.0, 960.0)
+@export var arena_half_size: Vector2 = Vector2(1536.0, 1536.0)
 
 var current_biome_index: int = 0
 var _tile_tex: Texture2D = null
