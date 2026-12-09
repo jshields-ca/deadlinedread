@@ -27,7 +27,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **3 New Weapons (`WeaponSystem` + `WeaponSpecials`, max active weapons increased to 5):**
   - **Git Revert (`GRV`):** Piercing returning cyan boomerang slicing through enemies both ways.
   - **Firewall Trail (`FWL`):** Drops burning neon hazard tiles along your movement path.
-  - **Garbage Collector (`GCD`):** Autonomous emerald hunter drone sweeping through bug clusters.
+  - **Garbage Collector (`GCD`):** Tethered emerald swooper drone orbiting the Web Wizard, darting out to strike nearby on-screen bugs with a brief return loop rather than chasing off-screen enemies.
 - **7 Ultimate Evolutions (`[EVO!]`):** Reaching Level 4+ on any weapon while holding its paired passive unlocks a gold `[EVO!]` transformation (*Root Cause Laser*, *CSS Grid Fortress*, *Strict Mode CI*, *Prod Hotfix Cannon*, *Force Push --hard*, *Zero-Trust Mesh*, and *Auto-Scaler Swarm*).
 - **2 Boss Encounters (`BossManager`) & Victory Flow:**
   - **5:00 Mini-Boss — *Legacy Monolith*:** Telegraphed AoE slam circles + bug summons; drops a glowing **Boss Upgrade Chest** (+35 HP & free bonus Level-Up).

@@ -67,14 +67,16 @@
     },
     "gc_drone": {
       "name": "Garbage Collector",
-      "description": "Autonomous neon hunter drone that sweeps through nearby bug clusters.",
+      "description": "Tethered neon hunter drone that swoops out to sweep nearby on-screen bugs.",
       "color": "#39ff14",
-      "base_damage": 14.0,
+      "base_damage": 10.0,
       "base_drone_count": 1,
       "max_drone_count": 3,
-      "base_speed": 235.0,
-      "base_radius": 15.0,
-      "hit_cooldown": 0.36
+      "base_speed": 185.0,
+      "base_radius": 14.0,
+      "hit_cooldown": 0.52,
+      "base_leash_radius": 175.0,
+      "return_pause": 0.42
     }
   }
 }

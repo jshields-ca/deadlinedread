@@ -151,32 +151,56 @@ func step_gc_drone(
 			"hit_cd": {},
 			"orbit_phase": ang,
 			"evolved": evolved,
+			"return_timer": 0.0,
+			"returning": false,
+			"anchor_pos": player.global_position,
 		})
 
-	var spd: float = float(cfg.get("base_speed", 235.0)) * float(st.get("speed_mult", 1.0)) * (1.3 if evolved else 1.0)
-	var rad: float = float(cfg.get("base_radius", 15.0)) * (1.35 if evolved else 1.0)
-	var dmg: float = float(cfg.get("base_damage", 14.0)) * player.global_damage_multiplier * float(st["damage_mult"])
+	var spd: float = float(cfg.get("base_speed", 185.0)) * float(st.get("speed_mult", 1.0)) * (1.2 if evolved else 1.0)
+	var rad: float = float(cfg.get("base_radius", 14.0)) * (1.25 if evolved else 1.0)
+	var dmg: float = float(cfg.get("base_damage", 10.0)) * player.global_damage_multiplier * float(st["damage_mult"])
 	if evolved:
-		dmg *= 1.6
-	var hit_interval: float = float(cfg.get("hit_cooldown", 0.36)) * (0.75 if evolved else 1.0)
+		dmg *= 1.4
+	var hit_interval: float = float(cfg.get("hit_cooldown", 0.52)) * (0.8 if evolved else 1.0)
+	var leash_r: float = float(cfg.get("base_leash_radius", 175.0)) * (1.15 if evolved else 1.0)
+	var return_pause: float = float(cfg.get("return_pause", 0.42)) * (0.67 if evolved else 1.0)
 
 	for idx in range(_drones.size()):
 		var dr: Dictionary = _drones[idx]
 		dr["evolved"] = evolved
+		dr["anchor_pos"] = player.global_position
 		var dpos: Vector2 = dr["pos"] as Vector2
 		dr["orbit_phase"] = float(dr["orbit_phase"]) + delta * 2.2
-		var desired_pos: Vector2 = find_target_pos(
-			dpos, enemy_manager, boss_manager, 320.0, arena_props, 185.0
-		)
-		if desired_pos == Vector2.INF or dpos.distance_to(player.global_position) > 360.0:
-			desired_pos = player.global_position + Vector2.from_angle(float(dr["orbit_phase"])) * 54.0
+		var orbit_pos: Vector2 = player.global_position + Vector2.from_angle(float(dr["orbit_phase"])) * 52.0
+		var ret_t: float = maxf(0.0, float(dr.get("return_timer", 0.0)) - delta)
+		dr["return_timer"] = ret_t
+		dr["returning"] = ret_t > 0.0
+
+		var desired_pos: Vector2 = orbit_pos
+		if ret_t <= 0.0:
+			var search_origin: Vector2 = (
+				player.global_position + Vector2.from_angle(float(dr["orbit_phase"])) * 34.0
+			)
+			var search_r: float = maxf(60.0, leash_r - 34.0)
+			var found_pos: Vector2 = find_target_pos(
+				search_origin, enemy_manager, boss_manager, search_r, arena_props, search_r * 0.85
+			)
+			if found_pos != Vector2.INF:
+				desired_pos = found_pos
+
+		var dist_from_player: float = dpos.distance_to(player.global_position)
+		var move_spd: float = spd * 1.45 if (dist_from_player > leash_r or ret_t > 0.0) else spd
 		var to_t: Vector2 = desired_pos - dpos
 		if to_t.length_squared() > 9.0:
-			dpos += to_t.normalized() * minf(to_t.length(), spd * delta)
+			dpos += to_t.normalized() * minf(to_t.length(), move_spd * delta)
+		var offset: Vector2 = dpos - player.global_position
+		if offset.length() > leash_r + 24.0:
+			dpos = player.global_position + offset.normalized() * (leash_r + 24.0)
 		dr["pos"] = dpos
 
 		var cds: Dictionary = dr["hit_cd"] as Dictionary
 		_tick_cd_dict(cds, delta)
+		var struck_threat: bool = false
 		var hits: Array[Enemy] = enemy_manager.get_enemies_in_radius(dpos, rad)
 		for enemy in hits:
 			var eid: int = enemy.get_instance_id()
@@ -184,11 +208,16 @@ func step_gc_drone(
 				continue
 			cds[eid] = hit_interval
 			enemy_manager.damage_enemy(enemy, dmg, Vector2.ZERO, vfx)
+			struck_threat = true
 		if boss_manager != null and not cds.has(-99):
 			if boss_manager.damage_bosses_in_radius(dpos, rad, dmg, vfx):
 				cds[-99] = hit_interval
+				struck_threat = true
+		if struck_threat and ret_t <= 0.0:
+			dr["return_timer"] = return_pause
+			dr["returning"] = true
 		if arena_props != null:
-			arena_props.damage_crates_in_radius(dpos, rad, dmg * delta * 3.0, vfx)
+			arena_props.damage_crates_in_radius(dpos, rad, dmg * delta * 2.0, vfx)
 
 
 func draw_all(canvas: CanvasItem) -> void:
@@ -260,6 +289,9 @@ func draw_all(canvas: CanvasItem) -> void:
 				Color(1.0, 1.0, 1.0, 0.72)
 			)
 		var draw_pos: Vector2 = pos + Vector2(0.0, bob_y)
+		if bool(dr.get("returning", false)):
+			var anchor: Vector2 = dr.get("anchor_pos", pos) as Vector2
+			canvas.draw_line(anchor, draw_pos, Color(0.22, 1.0, 0.35, 0.16), 1.0)
 		canvas.draw_circle(draw_pos, sz * 0.55, Color(0.22, 1.0, 0.12, 0.22))
 		if _tex_drone_sheet != null:
 			var fh: float = maxf(1.0, float(_tex_drone_sheet.get_height()))
