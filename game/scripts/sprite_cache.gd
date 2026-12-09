@@ -21,11 +21,18 @@ const PROP_PATHS: Dictionary = {
 	"circuit": "res://assets/props/prop_capacitor_circuit.png",
 	"crate": "res://assets/props/prop_crate.png",
 	"crate_sheet": "res://assets/props/prop_crate_sheet.png",
+	"barricade": "res://assets/props/prop_barricade_construction.png",
+	"console_wide": "res://assets/props/prop_console_wide.png",
+	"hub_round": "res://assets/props/prop_hub_round.png",
 }
 
 const PICKUP_PATHS: Dictionary = {
+	"quick_save": "res://assets/sprites/pickup_quick_save.png",
+	"green_tea": "res://assets/sprites/pickup_green_tea.png",
 	"espresso": "res://assets/sprites/pickup_espresso.png",
 	"magnet": "res://assets/sprites/pickup_magnet.png",
+	"construction": "res://assets/sprites/pickup_construction.png",
+	"marquee": "res://assets/sprites/pickup_marquee.png",
 	"purge": "res://assets/sprites/pickup_purge.png",
 	"chest": "res://assets/sprites/pickup_chest.png",
 }

@@ -55,7 +55,8 @@ func _apply_atmosphere(atmosphere_rect: ColorRect, has_boss: bool) -> void:
 	if atmosphere_rect == null or not (atmosphere_rect.material is ShaderMaterial):
 		return
 	var sm: ShaderMaterial = atmosphere_rect.material as ShaderMaterial
-	sm.set_shader_parameter("crt_strength", 0.055 if _crt_enabled else 0.0)
+	sm.set_shader_parameter("crt_strength", 0.16 if _crt_enabled else 0.0)
+	sm.set_shader_parameter("vignette_strength", 0.34 if _crt_enabled else 0.18)
 	sm.set_shader_parameter("flash_alpha", _flash_alpha)
 	var alert_a: float = (0.14 + 0.08 * sin(_anim_time * 4.5)) if has_boss else 0.0
 	sm.set_shader_parameter("alert_color", Color(1.0, 0.14, 0.28, alert_a))
@@ -74,10 +75,22 @@ func step_lighting(
 	_step_motes(delta, player.global_position)
 	_glows.clear()
 
-	# Wizard staff lantern bloom + Espresso Shot warm amber aura
-	var wizard_col := Color("#fbbf24") if player.espresso_timer > 0.0 else Color("#48f5ff")
-	var wizard_rad: float = 128.0 if player.espresso_timer > 0.0 else 96.0
-	var wizard_alpha: float = 0.44 if player.espresso_timer > 0.0 else 0.34
+	# Wizard staff lantern bloom + active powerup aura tint
+	var wizard_col := Color("#48f5ff")
+	var wizard_rad: float = 96.0
+	var wizard_alpha: float = 0.34
+	if player.construction_timer > 0.0:
+		wizard_col = Color("#facc15")
+		wizard_rad = 136.0
+		wizard_alpha = 0.48
+	elif player.green_tea_timer > 0.0:
+		wizard_col = Color("#34d399")
+		wizard_rad = 120.0
+		wizard_alpha = 0.42
+	elif player.espresso_timer > 0.0:
+		wizard_col = Color("#fbbf24")
+		wizard_rad = 128.0
+		wizard_alpha = 0.44
 	_glows.append({"pos": player.global_position, "radius": wizard_rad, "color": wizard_col, "alpha": wizard_alpha})
 
 	for g in weapon_system.get_glow_points():
@@ -144,10 +157,11 @@ func _draw() -> void:
 	if _tex_light == null:
 		return
 
-	# Additive neon glow blooms
+	# Additive neon glow blooms (boosted when Retro CRT Glow is ON)
+	var crt_boost: float = 1.28 if _crt_enabled else 1.0
 	for g in _glows:
 		var pos: Vector2 = g["pos"] as Vector2
 		var r: float = float(g["radius"])
 		var col: Color = g["color"] as Color
-		var tint := Color(col.r, col.g, col.b, float(g["alpha"]))
+		var tint := Color(col.r, col.g, col.b, minf(1.0, float(g["alpha"]) * crt_boost))
 		draw_texture_rect(_tex_light, Rect2(pos - Vector2(r, r), Vector2(r * 2.0, r * 2.0)), false, tint)

@@ -13,10 +13,13 @@ const INVULN_DURATION: float = 0.45
 const ANIM_FPS: float = 8.0
 const ESPRESSO_SPEED_BONUS: float = 0.35
 const ESPRESSO_DURATION: float = 6.5
+const GREEN_TEA_DURATION: float = 8.0
+const GREEN_TEA_HEAL_PER_SEC: float = 5.0
+const CONSTRUCTION_DURATION: float = 6.0
 
 @export var base_speed: float = 145.0
 @export var base_max_health: float = 100.0
-@export var arena_half_size: Vector2 = Vector2(944.0, 944.0)
+@export var arena_half_size: Vector2 = Vector2(1520.0, 1520.0)
 
 var hit_radius: float = 12.0
 var max_health: float = 100.0
@@ -36,6 +39,8 @@ var pending_level_ups: int = 0
 var facing_direction: Vector2 = Vector2.RIGHT
 var touch_input: Vector2 = Vector2.ZERO
 var espresso_timer: float = 0.0
+var green_tea_timer: float = 0.0
+var construction_timer: float = 0.0
 var owned_passives: Dictionary = {}
 var _invuln_timer: float = 0.0
 var _regen_ui_timer: float = 0.0
@@ -74,6 +79,8 @@ func reset_for_run() -> void:
 	facing_direction = Vector2.RIGHT
 	touch_input = Vector2.ZERO
 	espresso_timer = 0.0
+	green_tea_timer = 0.0
+	construction_timer = 0.0
 	owned_passives.clear()
 	_invuln_timer = 0.0
 	_is_dead = false
@@ -95,8 +102,15 @@ func _physics_process(delta: float) -> void:
 	if espresso_timer > 0.0:
 		espresso_timer = maxf(0.0, espresso_timer - delta)
 		needs_redraw = true
-	if hp_regen_per_sec > 0.0 and health < max_health:
-		health = minf(max_health, health + hp_regen_per_sec * delta)
+	if green_tea_timer > 0.0:
+		green_tea_timer = maxf(0.0, green_tea_timer - delta)
+		needs_redraw = true
+	if construction_timer > 0.0:
+		construction_timer = maxf(0.0, construction_timer - delta)
+		needs_redraw = true
+	var total_regen: float = hp_regen_per_sec + (GREEN_TEA_HEAL_PER_SEC if green_tea_timer > 0.0 else 0.0)
+	if total_regen > 0.0 and health < max_health:
+		health = minf(max_health, health + total_regen * delta)
 		_regen_ui_timer += delta
 		if _regen_ui_timer >= 0.25 or health >= max_health:
 			_regen_ui_timer = 0.0
@@ -140,7 +154,7 @@ func _physics_process(delta: float) -> void:
 
 
 func take_damage(amount: float) -> void:
-	if _is_dead or _invuln_timer > 0.0:
+	if _is_dead or _invuln_timer > 0.0 or construction_timer > 0.0:
 		return
 	_invuln_timer = INVULN_DURATION
 	var mitigated: float = maxf(1.0, amount * (1.0 - clampf(damage_reduction, 0.0, 0.55)))
@@ -173,9 +187,18 @@ func heal(amount: float) -> void:
 	queue_redraw()
 
 
-func apply_espresso_buff(heal_amount: float = 18.0) -> void:
+func apply_espresso_buff() -> void:
 	espresso_timer = ESPRESSO_DURATION
-	heal(heal_amount)
+	queue_redraw()
+
+
+func apply_green_tea_buff() -> void:
+	green_tea_timer = GREEN_TEA_DURATION
+	queue_redraw()
+
+
+func apply_construction_buff() -> void:
+	construction_timer = CONSTRUCTION_DURATION
 	queue_redraw()
 
 
@@ -248,8 +271,18 @@ func _draw() -> void:
 		draw_circle(Vector2(0.0, 14.0), 10.0 * shadow_shrink, Color(0.0, 0.0, 0.0, 0.32))
 
 	if espresso_timer > 0.0:
-		var pulse_r: float = 16.0 + sin(_anim_time * 3.0) * 2.0
+		var pulse_r: float = 18.0 + sin(_anim_time * 3.0) * 2.0
 		draw_arc(Vector2.ZERO, pulse_r, 0.0, TAU, 24, Color(1.0, 0.72, 0.12, 0.75), 2.0)
+	if green_tea_timer > 0.0:
+		var tea_r: float = 22.0 + sin(_anim_time * 2.4) * 2.0
+		draw_arc(Vector2.ZERO, tea_r, 0.0, TAU, 24, Color(0.2, 0.9, 0.58, 0.72), 2.0)
+	if construction_timer > 0.0:
+		var rot: float = _anim_time * 0.65
+		for seg in range(8):
+			var a0: float = rot + (float(seg) / 8.0) * TAU
+			var a1: float = a0 + (TAU / 8.0) * 0.85
+			var seg_col := Color("#facc15") if seg % 2 == 0 else Color("#18181b")
+			draw_arc(Vector2.ZERO, 31.0, a0, a1, 8, seg_col, 4.0)
 
 	if _sprite_sheet != null:
 		var fh: float = maxf(1.0, float(_sprite_sheet.get_height()))

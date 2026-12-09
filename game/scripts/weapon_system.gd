@@ -141,32 +141,33 @@ func step_weapons(
 	arena_props: ArenaProps = null,
 	boss_manager: BossManager = null
 ) -> void:
+	var atk_delta: float = delta * (1.25 if player.espresso_timer > 0.0 else 1.0)
 	_specials.advance_time(delta)
 	if has_weapon("homing"):
-		_step_homing(delta, player, enemy_manager, boss_manager, arena_props)
+		_step_homing(atk_delta, player, enemy_manager, boss_manager, arena_props)
 	if has_weapon("orbiting"):
-		_step_orbiting(delta, player, enemy_manager, vfx, arena_props, boss_manager)
+		_step_orbiting(atk_delta, player, enemy_manager, vfx, arena_props, boss_manager)
 	if has_weapon("pulse"):
-		_step_pulse(delta, player, enemy_manager, vfx, arena_props, boss_manager)
+		_step_pulse(atk_delta, player, enemy_manager, vfx, arena_props, boss_manager)
 	if has_weapon("codespray"):
-		_step_codespray(delta, player, enemy_manager, boss_manager, arena_props)
+		_step_codespray(atk_delta, player, enemy_manager, boss_manager, arena_props)
 	if has_weapon("git_revert"):
 		var fired: bool = _specials.step_git_revert(
-			delta, player, weapon_configs["git_revert"] as Dictionary,
+			atk_delta, player, weapon_configs["git_revert"] as Dictionary,
 			weapon_states["git_revert"] as Dictionary, enemy_manager, vfx, arena_props, boss_manager
 		)
 		if fired:
 			weapon_fired.emit("git_revert")
 	if has_weapon("firewall"):
 		var lit: bool = _specials.step_firewall(
-			delta, player, weapon_configs["firewall"] as Dictionary,
+			atk_delta, player, weapon_configs["firewall"] as Dictionary,
 			weapon_states["firewall"] as Dictionary, enemy_manager, vfx, arena_props, boss_manager
 		)
 		if lit:
 			weapon_fired.emit("firewall")
 	if has_weapon("gc_drone"):
 		_specials.step_gc_drone(
-			delta, player, weapon_configs["gc_drone"] as Dictionary,
+			atk_delta, player, weapon_configs["gc_drone"] as Dictionary,
 			weapon_states["gc_drone"] as Dictionary, enemy_manager, vfx, arena_props, boss_manager
 		)
 
