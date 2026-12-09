@@ -10,7 +10,7 @@ signal died
 
 const BASE_XP_TO_LEVEL: float = 40.0
 const INVULN_DURATION: float = 0.45
-const ANIM_FPS: float = 6.0
+const ANIM_FPS: float = 8.0
 const ESPRESSO_SPEED_BONUS: float = 0.35
 const ESPRESSO_DURATION: float = 6.5
 
@@ -38,8 +38,12 @@ var owned_passives: Dictionary = {}
 var _invuln_timer: float = 0.0
 var _is_dead: bool = false
 var _anim_time: float = 0.0
+var _walk_bob_phase: float = 0.0
+var _is_moving: bool = false
 var _facing_left: bool = false
 var _sprite_sheet: Texture2D = null
+
+@onready var wizard_light: PointLight2D = $WizardLight
 
 
 func _ready() -> void:
@@ -87,15 +91,29 @@ func _physics_process(delta: float) -> void:
 		needs_redraw = true
 
 	var input_vec: Vector2 = _read_move_input()
-	if input_vec.length_squared() > 0.001:
+	_is_moving = input_vec.length_squared() > 0.001
+	if _is_moving:
 		facing_direction = input_vec.normalized()
 		if absf(facing_direction.x) > 0.1:
 			_facing_left = facing_direction.x < 0.0
 		_anim_time += delta * ANIM_FPS
+		_walk_bob_phase += delta * 14.0
 		needs_redraw = true
 	else:
-		_anim_time += delta * 2.0
+		_anim_time += delta * 3.0
+		_walk_bob_phase = 0.0
 		needs_redraw = true
+
+	if wizard_light != null:
+		var pulse: float = 0.06 * sin(_anim_time * 1.8)
+		if espresso_timer > 0.0:
+			wizard_light.color = Color("#ffd166")
+			wizard_light.energy = 0.95 + pulse
+			wizard_light.texture_scale = 3.0
+		else:
+			wizard_light.color = Color(0.45, 0.92, 1.0, 1.0)
+			wizard_light.energy = 0.70 + pulse
+			wizard_light.texture_scale = 2.6
 
 	var buff_mult: float = (1.0 + ESPRESSO_SPEED_BONUS) if espresso_timer > 0.0 else 1.0
 	velocity = input_vec * (base_speed * speed_multiplier * buff_mult)
@@ -200,23 +218,28 @@ func _draw() -> void:
 	var flash_hit: bool = _invuln_timer > 0.0 and int(_invuln_timer * 20.0) % 2 == 0
 	var tint: Color = Color(1.0, 0.45, 0.45, 0.9) if flash_hit else Color.WHITE
 
-	# Soft dark ground shadow for crisp 3/4 depth
-	draw_circle(Vector2(0.0, 12.0), 10.0, Color(0.0, 0.0, 0.0, 0.35))
+	# Layered soft dark ground shadow for crisp HD-2D 3/4 depth
+	draw_circle(Vector2(0.0, 13.0), 11.0, Color(0.0, 0.0, 0.0, 0.22))
+	draw_circle(Vector2(0.0, 12.0), 8.0, Color(0.0, 0.0, 0.0, 0.32))
 	if espresso_timer > 0.0:
-		var pulse_r: float = 15.0 + sin(_anim_time * 3.0) * 2.0
+		var pulse_r: float = 16.0 + sin(_anim_time * 3.0) * 2.0
 		draw_arc(Vector2.ZERO, pulse_r, 0.0, TAU, 24, Color(1.0, 0.72, 0.12, 0.75), 2.0)
 
 	if _sprite_sheet != null:
-		var frame_idx: int = int(_anim_time) % 2
-		var fw: float = _sprite_sheet.get_width() * 0.5
-		var fh: float = _sprite_sheet.get_height()
-		var src := Rect2(frame_idx * fw, 0.0, fw, fh)
-		var dst := Rect2(-16.0, -16.0, 32.0, 32.0)
-		if _facing_left:
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1.0, 1.0))
+		var fh: float = maxf(1.0, float(_sprite_sheet.get_height()))
+		var frame_count: int = maxi(1, int(round(float(_sprite_sheet.get_width()) / fh)))
+		var frame_idx: int = int(_anim_time) % frame_count
+		var fw: float = float(_sprite_sheet.get_width()) / float(frame_count)
+		var src := Rect2(float(frame_idx) * fw, 0.0, fw, fh)
+		var bob_wave: float = absf(sin(_walk_bob_phase)) if _is_moving else 0.0
+		var bob_y: float = -1.6 * bob_wave
+		var stretch_x: float = 1.0 - 0.05 * bob_wave
+		var stretch_y: float = 1.0 + 0.06 * bob_wave
+		var sx: float = (-1.0 if _facing_left else 1.0) * stretch_x
+		var dst := Rect2(-16.0, -16.0 + bob_y, 32.0, 32.0)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(sx, stretch_y))
 		draw_texture_rect_region(_sprite_sheet, dst, src, tint)
-		if _facing_left:
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	else:
 		draw_rect(Rect2(-12.0, -12.0, 24.0, 24.0), Color("#00e5ff"), true)
 

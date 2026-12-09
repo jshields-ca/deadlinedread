@@ -15,6 +15,9 @@ var _dmg_font: Font = null
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
+	var mat := CanvasItemMaterial.new()
+	mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	material = mat
 	if ResourceLoader.exists("res://assets/fonts/font_hud_bold.tres"):
 		_dmg_font = load("res://assets/fonts/font_hud_bold.tres") as Font
 

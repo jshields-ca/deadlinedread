@@ -75,10 +75,18 @@ func setup(type_id: String, stats: Dictionary, spawn_pos: Vector2) -> void:
 	knockback_vel = Vector2.ZERO
 	_hit_flash_timer = 0.0
 	_anim_time = randf() * 4.0
-	_last_frame = int(_anim_time) % 2
 	_facing_left = false
 	_sprite_sheet = SpriteCache.get_enemy_sheet(type_id)
+	var fcount: int = _get_frame_count()
+	_last_frame = int(_anim_time) % fcount
 	queue_redraw()
+
+
+func _get_frame_count() -> int:
+	if _sprite_sheet == null:
+		return 1
+	var fh: float = maxf(1.0, float(_sprite_sheet.get_height()))
+	return maxi(1, int(round(float(_sprite_sheet.get_width()) / fh)))
 
 
 func step_movement(delta: float, target_pos: Vector2, separation: Vector2) -> bool:
@@ -101,7 +109,7 @@ func step_movement(delta: float, target_pos: Vector2, separation: Vector2) -> bo
 	global_position += vel * delta
 	knockback_vel = knockback_vel.move_toward(Vector2.ZERO, knockback_vel.length() * minf(1.0, KNOCKBACK_DECAY * delta))
 
-	var cur_frame: int = int(_anim_time) % 2
+	var cur_frame: int = int(_anim_time) % _get_frame_count()
 	if cur_frame != _last_frame:
 		_last_frame = cur_frame
 		queue_redraw()
@@ -166,12 +174,15 @@ func _draw() -> void:
 	draw_circle(Vector2(0.0, radius * 0.72), radius * 0.65, Color(0.0, 0.0, 0.0, 0.32))
 
 	if _sprite_sheet != null:
-		var fw: float = _sprite_sheet.get_width() * 0.5
-		var fh: float = _sprite_sheet.get_height()
-		var src := Rect2(_last_frame * fw, 0.0, fw, fh)
-		var draw_sz: float = maxf(size_px * 1.25, 22.0)
+		var fcount: int = _get_frame_count()
+		var fw: float = float(_sprite_sheet.get_width()) / float(fcount)
+		var fh: float = float(_sprite_sheet.get_height())
+		var src := Rect2(float(_last_frame) * fw, 0.0, fw, fh)
+		var pop: float = 1.12 if _hit_flash_timer > 0.0 else 1.0
+		var draw_sz: float = maxf(size_px * 1.25, 22.0) * pop
 		var half: float = draw_sz * 0.5
-		var dst := Rect2(-half, -half, draw_sz, draw_sz)
+		var bob_y: float = -0.9 * absf(sin(_anim_time * 1.5))
+		var dst := Rect2(-half, -half + bob_y, draw_sz, draw_sz)
 		var tint: Color = Color(2.4, 2.4, 2.4, 1.0) if _hit_flash_timer > 0.0 else Color.WHITE
 		if _facing_left:
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1.0, 1.0))

@@ -33,9 +33,11 @@ var _hud_bold_font: Font = null
 @onready var boss_manager: BossManager = $BossManager
 @onready var weapon_system: WeaponSystem = $WeaponSystem
 @onready var player: Player = $Player
+@onready var lighting_layer: LightingLayer = $LightingLayer
 @onready var camera: Camera2D = $Player/Camera2D
 @onready var vfx_manager: VfxManager = $VfxManager
 @onready var audio_manager: AudioManager = $AudioManager
+@onready var atmosphere_rect: ColorRect = $CanvasLayer/AtmosphereRect
 @onready var joystick: TouchJoystick = $CanvasLayer/TouchJoystick
 
 @onready var xp_bar: ProgressBar = $CanvasLayer/XpProgressBar
@@ -61,6 +63,7 @@ var _hud_bold_font: Font = null
 @onready var mute_check: CheckButton = $CanvasLayer/PauseOverlay/Center/Panel/VBox/MuteCheck
 @onready var shake_check: CheckButton = $CanvasLayer/PauseOverlay/Center/Panel/VBox/ShakeCheck
 @onready var dmg_nums_check: CheckButton = $CanvasLayer/PauseOverlay/Center/Panel/VBox/DmgNumsCheck
+@onready var crt_check: CheckButton = $CanvasLayer/PauseOverlay/Center/Panel/VBox/CrtCheck
 @onready var level_up_overlay: ColorRect = $CanvasLayer/LevelUpOverlay
 @onready var upgrade_cards_box: VBoxContainer = $CanvasLayer/LevelUpOverlay/Center/Panel/VBox/UpgradeCardsBox
 @onready var game_over_overlay: ColorRect = $CanvasLayer/GameOverOverlay
@@ -115,6 +118,8 @@ func _physics_process(delta: float) -> void:
 	weapon_system.step_weapons(delta, player, enemy_manager, vfx_manager, arena_props, boss_manager)
 	xp_manager.update_orbs(delta, player.global_position, player.pickup_radius_multiplier)
 	pickup_manager.step_pickups(delta, player.global_position, ARENA_HALF_SIZE)
+	lighting_layer.step_lighting(delta, player, weapon_system, pickup_manager, boss_manager, enemy_manager)
+	lighting_layer.update_atmosphere(delta, atmosphere_rect, boss_manager.has_active_boss())
 	_update_hud()
 
 
@@ -161,6 +166,8 @@ func _setup_title_and_audio_ui() -> void:
 	mute_check.button_pressed = audio_manager.muted
 	shake_check.button_pressed = _screen_shake_enabled
 	dmg_nums_check.button_pressed = vfx_manager.show_damage_numbers
+	crt_check.button_pressed = true
+	lighting_layer.set_crt_enabled(true, atmosphere_rect)
 
 
 func _connect_signals() -> void:
@@ -207,6 +214,7 @@ func _start_new_run() -> void:
 	_upgrade_manager.reset()
 	player.reset_for_run()
 	weapon_system.reset_for_run()
+	lighting_layer.reset(player.global_position, atmosphere_rect)
 	camera.reset_smoothing()
 	audio_manager.play_biome_music(arena_grid.get_biome_id())
 	_update_hud()
@@ -319,7 +327,7 @@ func _update_game_over_summary() -> void:
 
 
 func _update_victory_summary() -> void:
-	victory_stats.text = "Friday 5PM Prod Deploy neutralized!\n\n" + _build_run_summary_text()
+	victory_stats.text = "ILOVEYOU.VBS neutralized! The Web is saved!\n\n" + _build_run_summary_text()
 
 
 func _build_run_summary_text() -> String:
@@ -398,6 +406,7 @@ func _on_pickup_collected(pickup_type: String, pos: Vector2) -> void:
 		"purge":
 			audio_manager.play_sfx("purge_nuke")
 			_trigger_shake(8.5)
+			lighting_layer.trigger_screen_flash(atmosphere_rect, Color("#ffe8e8"), 0.52)
 			vfx_manager.add_tank_shockwave(player.global_position, Color("#ff3b3b"))
 			var visible_half: Vector2 = _get_visible_half_extents()
 			var purged: int = enemy_manager.damage_all_on_screen(player.global_position, visible_half, 999.0, vfx_manager)
@@ -424,6 +433,7 @@ func _on_boss_spawned(_boss_id: String, boss_name: String, max_hp: float) -> voi
 	boss_hp_bar.value = max_hp
 	boss_bar_margin.visible = true
 	audio_manager.play_sfx("boss_siren")
+	audio_manager.play_boss_music()
 	_trigger_shake(7.5)
 
 
@@ -436,6 +446,7 @@ func _on_boss_hp_changed(boss_name: String, hp: float, max_hp: float) -> void:
 func _on_boss_defeated(boss_id: String, boss_name: String, pos: Vector2) -> void:
 	if not boss_manager.has_active_boss():
 		boss_bar_margin.visible = false
+		audio_manager.resume_biome_music()
 	_kills += 1
 	_trigger_shake(10.0)
 	vfx_manager.add_callout(pos, "%s DEFEATED!" % boss_name, Color("#39ff14"))
@@ -513,6 +524,7 @@ func _on_player_leveled_up(_new_level: int) -> void:
 
 func _on_player_damaged(_amount: float) -> void:
 	audio_manager.play_sfx("player_hit")
+	lighting_layer.trigger_screen_flash(atmosphere_rect, Color("#ff3b3b"), 0.36)
 	_trigger_shake(7.0)
 
 
@@ -570,3 +582,7 @@ func _on_shake_check_toggled(toggled_on: bool) -> void:
 
 func _on_dmg_nums_check_toggled(toggled_on: bool) -> void:
 	vfx_manager.show_damage_numbers = toggled_on
+
+
+func _on_crt_check_toggled(toggled_on: bool) -> void:
+	lighting_layer.set_crt_enabled(toggled_on, atmosphere_rect)

@@ -8,6 +8,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### ✨ Hi-Bit Engine Lighting, Netscape Web Wizard & 90s/2000s Web-History Lore
+- **Mid-90s Netscape Web Wizard Hero (`player_sheet.png`):** Replaced the placeholder developer avatar with a native `32×32` 4-frame starry Netscape Teal wizard wielding a luminous Classic Mouse-Cursor Staff, CRT-green spectacles, and golden comet trim (`4-step hue-shifted shading`, dynamic walk squash-and-stretch).
+- **2D Engine Lighting, Glow & Atmosphere Stack (`gl_compatibility`-Safe):** Added cool `WorldTint` (`CanvasModulate`), Hero `PointLight2D` cursor-staff lantern (shifting warm gold during *Espresso Shot*), batched additive `LightingLayer` neon blooms + drifting dial-up starlight motes, unshaded crisp `VfxManager` particles/numbers, and `atmosphere.gdshader` (screen-edge vignette, boss alert pulse, impact flashes, and Pause-menu **Retro CRT Glow** toggle).
+- **1995–2000s Web-History Timeline & 4-Frame Boss Upgrades (`waves.json`, `BossManager`):** Updated the 10-minute escalation from *1995: Dial-Up Kickoff* through **Y2K Millennium Bug (`5:00`, `64×64×4`)** and **`ILOVEYOU.VBS Overlord` (`10:00`, `64×64×4`)**.
+- **Flow Music WAV Import Pipeline (`tools/audio/import_music.py`, `AudioManager`):** Added a flexible 16/24/32-bit/float WAV importer with silence trimming, equal-power seamless loop crossfading, peak normalization, optional Boss/Title track support, and `--overwrite-music` protection in `generate_audio.py`.
+
 ### 🌊 Wave Director, Arena Obstacles, Powerups & Feature Request (`REQ`)
 - **Scripted 10-Minute Wave Director (`game/data/waves.json`, `WaveDirector`):** Drives escalating waves from *Sprint Kickoff* (`0:00`) through *Friday 5PM Prod Deploy* (`10:00`) with centered HUD Wave Banners, alert SFX, and scripted burst formations (*Creep Ring*, *REQ Squad*, *Scope Encirclement*, *Overflow Rush*).
 - **Procedural Arena Obstacles & Destructible Data Crates (`ArenaProps`):** Generates sparse biome-specific solid props (*Blueprint Pillars*, *Code Server Racks*, *PCB Capacitors*) with smooth circle slide collision plus destructible *Data Crates* that shatter into powerups or XP clusters.

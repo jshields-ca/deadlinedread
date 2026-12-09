@@ -1,0 +1,9 @@
+Drop your exported Flow Music WAV files in this directory named by zone:
+- blueprint.wav
+- code.wav
+- circuit.wav
+- boss.wav (optional)
+- title.wav (optional)
+
+Then run:
+  tools\.venv\Scripts\python.exe tools\audio\import_music.py

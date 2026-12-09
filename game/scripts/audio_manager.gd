@@ -36,10 +36,27 @@ const SFX_MIN_INTERVALS: Dictionary = {
 	"shield_hit": 0.07,
 	"xp_pickup": 0.045,
 }
-const BIOME_MUSIC_FILES: Dictionary = {
-	"blueprint": "res://assets/audio/music/bgm_blueprint.wav",
-	"code": "res://assets/audio/music/bgm_code.wav",
-	"circuit": "res://assets/audio/music/bgm_circuit.wav",
+const BIOME_MUSIC_CANDIDATES: Dictionary = {
+	"blueprint": [
+		"res://assets/audio/music/bgm_blueprint.ogg",
+		"res://assets/audio/music/bgm_blueprint.wav",
+	],
+	"code": [
+		"res://assets/audio/music/bgm_code.ogg",
+		"res://assets/audio/music/bgm_code.wav",
+	],
+	"circuit": [
+		"res://assets/audio/music/bgm_circuit.ogg",
+		"res://assets/audio/music/bgm_circuit.wav",
+	],
+	"boss": [
+		"res://assets/audio/music/bgm_boss.ogg",
+		"res://assets/audio/music/bgm_boss.wav",
+	],
+	"title": [
+		"res://assets/audio/music/bgm_title.ogg",
+		"res://assets/audio/music/bgm_title.wav",
+	],
 }
 
 var sfx_volume: float = 0.8
@@ -49,6 +66,7 @@ var muted: bool = false
 var _streams: Dictionary = {}
 var _music_streams: Dictionary = {}
 var _current_biome_id: String = ""
+var _active_music_id: String = ""
 var _sfx_players: Array[AudioStreamPlayer] = []
 var _next_player_idx: int = 0
 var _last_play_times: Dictionary = {}
@@ -105,10 +123,27 @@ func play_biome_music(biome_id: String) -> void:
 	var target_id: String = biome_id if _music_streams.has(biome_id) else "code"
 	if not _music_streams.has(target_id):
 		return
-	if _current_biome_id != target_id or not _music_player.playing:
-		_current_biome_id = target_id
+	_current_biome_id = target_id
+	_play_track(target_id)
+
+
+func play_boss_music() -> void:
+	if _music_player == null:
+		return
+	if _music_streams.has("boss"):
+		_play_track("boss")
+
+
+func resume_biome_music() -> void:
+	if not _current_biome_id.is_empty():
+		play_biome_music(_current_biome_id)
+
+
+func _play_track(track_id: String) -> void:
+	if _active_music_id != track_id or not _music_player.playing:
+		_active_music_id = track_id
 		_music_player.stop()
-		_music_player.stream = _music_streams[target_id] as AudioStream
+		_music_player.stream = _music_streams[track_id] as AudioStream
 		_music_player.play()
 	_apply_volumes()
 
@@ -139,11 +174,13 @@ func _preload_streams() -> void:
 		if ResourceLoader.exists(path):
 			_streams[sfx_id] = load(path)
 
-	for biome_id in BIOME_MUSIC_FILES.keys():
-		var m_path: String = str(BIOME_MUSIC_FILES[biome_id])
-		if ResourceLoader.exists(m_path):
-			# Loop mode and sample-exact loop_end are configured natively in each .wav.import
-			_music_streams[biome_id] = load(m_path) as AudioStream
+	for track_id in BIOME_MUSIC_CANDIDATES.keys():
+		var candidates: Array = BIOME_MUSIC_CANDIDATES[track_id] as Array
+		for m_path_var in candidates:
+			var m_path: String = str(m_path_var)
+			if ResourceLoader.exists(m_path):
+				_music_streams[track_id] = load(m_path) as AudioStream
+				break
 
 
 func _setup_players() -> void:

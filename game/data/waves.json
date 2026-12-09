@@ -2,7 +2,7 @@
   "waves": [
     {
       "start_sec": 0.0,
-      "name": "WAVE 1: SPRINT KICKOFF",
+      "name": "1995: DIAL-UP KICKOFF",
       "spawn_interval": 0.95,
       "weights": {
         "standard": 0.72,
@@ -12,7 +12,7 @@
     },
     {
       "start_sec": 60.0,
-      "name": "WAVE 2: CREEP SWARM!",
+      "name": "1997: <BLINK> & POP-UP SWARM!",
       "spawn_interval": 0.78,
       "weights": {
         "standard": 0.35,
@@ -24,7 +24,7 @@
     },
     {
       "start_sec": 150.0,
-      "name": "WAVE 3: TECH DEBT SURGE",
+      "name": "1998: TABLE-LAYOUT TECH DEBT",
       "spawn_interval": 0.68,
       "weights": {
         "standard": 0.26,
@@ -38,7 +38,7 @@
     },
     {
       "start_sec": 255.0,
-      "name": "WAVE 4: PRE-DEPLOY CRUNCH",
+      "name": "1999: DEC 31 - PRE-Y2K CRUNCH",
       "spawn_interval": 0.56,
       "weights": {
         "standard": 0.22,
@@ -52,7 +52,7 @@
     },
     {
       "start_sec": 300.0,
-      "name": "5:00 — LEGACY MONOLITH APPROACHING!",
+      "name": "2000: BOSS - Y2K MILLENNIUM BUG!",
       "spawn_interval": 0.62,
       "weights": {
         "standard": 0.25,
@@ -66,7 +66,7 @@
     },
     {
       "start_sec": 420.0,
-      "name": "WAVE 5: LAUNCH EVE PANIC",
+      "name": "2001: IE6 QUIRKS & CODE RED",
       "spawn_interval": 0.46,
       "weights": {
         "standard": 0.18,
@@ -80,7 +80,7 @@
     },
     {
       "start_sec": 600.0,
-      "name": "10:00 — FRIDAY 5PM PROD DEPLOY!",
+      "name": "2000s: FINAL BOSS - ILOVEYOU.VBS!",
       "spawn_interval": 0.42,
       "weights": {
         "standard": 0.16,
