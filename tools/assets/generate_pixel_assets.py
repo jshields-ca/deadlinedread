@@ -2157,6 +2157,135 @@ def build_win98_ui_frames(ui_dir: pathlib.Path) -> None:
     make_bevel("ui_win98_sunken.png", "#0c121d", "#06090f", "#111a29", "#3c5273", "#1e2a3f")
 
 
+def build_win98_chrome_extras(ui_dir: pathlib.Path, sprites_dir: pathlib.Path) -> None:
+    """Generate authentic Midnight/Neon Win98 gradient titlebars, caption buttons, dotted focus & Wizard sidebar."""
+    ui_dir.mkdir(parents=True, exist_ok=True)
+
+    def make_grad_bar(name: str, c0_hex: str, c1_hex: str, c2_hex: str, rim_hex: str) -> None:
+        img = Image.new("RGBA", (128, 20), (0, 0, 0, 255))
+        c0, c1, c2 = _rgba(c0_hex), _rgba(c1_hex), _rgba(c2_hex)
+        rim = _rgba(rim_hex)
+        for x in range(128):
+            t = x / 127.0
+            if t < 0.55:
+                u = t / 0.55
+                col = tuple(int(c0[k] + (c1[k] - c0[k]) * u) for k in range(3)) + (255,)
+            else:
+                u = (t - 0.55) / 0.45
+                col = tuple(int(c1[k] + (c2[k] - c1[k]) * u) for k in range(3)) + (255,)
+            for y in range(19):
+                img.putpixel((x, y), col)
+            img.putpixel((x, 19), rim)
+        img.save(ui_dir / name)
+
+    make_grad_bar("ui_win98_titlebar_grad.png", "#081d58", "#0e4a80", "#00a8b5", "#48f5ff")
+    make_grad_bar("ui_win98_titlebar_bsod.png", "#5c0d1b", "#991b1b", "#0a246a", "#ff6b6b")
+    make_grad_bar("ui_win98_titlebar_ok.png", "#0a2e22", "#15803d", "#00a8b5", "#4ade80")
+
+    def make_cap_btn(name: str, kind: str) -> None:
+        img = Image.new("RGBA", (14, 14), _rgba("#223047"))
+        d = ImageDraw.Draw(img)
+        d.line([(0, 0), (13, 0)], fill=_rgba("#6b89b0"))
+        d.line([(0, 0), (0, 13)], fill=_rgba("#6b89b0"))
+        d.line([(1, 1), (12, 1)], fill=_rgba("#384d6b"))
+        d.line([(1, 1), (1, 12)], fill=_rgba("#384d6b"))
+        d.line([(1, 12), (12, 12)], fill=_rgba("#121a28"))
+        d.line([(12, 1), (12, 12)], fill=_rgba("#121a28"))
+        d.line([(0, 13), (13, 13)], fill=_rgba("#070a10"))
+        d.line([(13, 0), (13, 13)], fill=_rgba("#070a10"))
+        if kind == "min":
+            d.rectangle([4, 9, 9, 10], fill=WHITE)
+        elif kind == "max":
+            d.rectangle([3, 3, 10, 10], outline=WHITE)
+            d.line([(3, 4), (10, 4)], fill=_rgba("#48f5ff"))
+        else:
+            for k in range(6):
+                d.point((4 + k, 4 + k), fill=WHITE)
+                d.point((5 + k, 4 + k), fill=_rgba("#ff9b9b"))
+                d.point((9 - k, 4 + k), fill=WHITE)
+                d.point((8 - k, 4 + k), fill=_rgba("#ff9b9b"))
+        img.save(ui_dir / name)
+
+    make_cap_btn("ui_win98_cap_min.png", "min")
+    make_cap_btn("ui_win98_cap_max.png", "max")
+    make_cap_btn("ui_win98_cap_close.png", "close")
+
+    # Raised neon button with iconic 1px inset dotted Win95/98 focus rectangle
+    foc = Image.new("RGBA", (20, 20), _rgba("#223654"))
+    df = ImageDraw.Draw(foc)
+    df.line([(1, 1), (18, 1)], fill=_rgba("#2e6d8a"))
+    df.line([(1, 1), (1, 18)], fill=_rgba("#2e6d8a"))
+    df.line([(1, 18), (18, 18)], fill=_rgba("#0d293a"))
+    df.line([(18, 1), (18, 18)], fill=_rgba("#0d293a"))
+    df.line([(0, 0), (19, 0)], fill=_rgba("#48f5ff"))
+    df.line([(0, 0), (0, 19)], fill=_rgba("#48f5ff"))
+    df.line([(0, 19), (19, 19)], fill=_rgba("#005f6b"))
+    df.line([(19, 0), (19, 19)], fill=_rgba("#005f6b"))
+    dot_col = _rgba("#7ef7ff")
+    for x in range(3, 17, 2):
+        foc.putpixel((x, 3), dot_col)
+        foc.putpixel((x, 16), dot_col)
+    for y in range(3, 17, 2):
+        foc.putpixel((3, y), dot_col)
+        foc.putpixel((16, y), dot_col)
+    foc.save(ui_dir / "ui_win98_button_focus.png")
+
+    # Etched horizontal grooved separator
+    div = Image.new("RGBA", (16, 4), (0, 0, 0, 0))
+    dd = ImageDraw.Draw(div)
+    dd.line([(0, 1), (15, 1)], fill=_rgba("#06090f"))
+    dd.line([(0, 2), (15, 2)], fill=_rgba("#4b6587"))
+    div.save(ui_dir / "ui_win98_divider.png")
+
+    # Classic vertical Win95 "Internet Wizard" sidebar illustration (108x196)
+    sb = Image.new("RGBA", (108, 196), _rgba("#083344"))
+    ds = ImageDraw.Draw(sb)
+    for y in range(2, 194):
+        t = y / 194.0
+        r_c = int(8 + 6 * (1.0 - t))
+        g_c = int(56 + 24 * (1.0 - t))
+        b_c = int(72 + 24 * (1.0 - t))
+        ds.line([(2, y), (105, y)], fill=(r_c, g_c, b_c, 255))
+    # Starlight flecks in upper sky
+    for sx, sy, sc in (
+        (14, 14, "#ffe600"), (88, 18, "#48f5ff"), (22, 42, "#ffffff"),
+        (92, 52, "#ffe600"), (16, 86, "#48f5ff"), (94, 96, "#ffffff"),
+    ):
+        ds.rectangle([sx, sy, sx + 1, sy + 1], fill=_rgba(sc))
+    # Pixel Earth Globe in lower half (centered x=50, y=156, r=32)
+    cx, cy, radius = 50, 156, 32
+    for py in range(cy - radius, min(194, cy + radius + 1)):
+        for px in range(max(2, cx - radius), min(106, cx + radius + 1)):
+            dx, dy = px - cx, py - cy
+            if dx * dx + dy * dy <= radius * radius:
+                col = _rgba("#1e40af")
+                if dx + dy < -10:
+                    col = _rgba("#38bdf8")
+                elif dx > 8 and dy > 6:
+                    col = _rgba("#0f172a")
+                if (-18 <= dx <= 4 and -18 <= dy <= 2) or (6 <= dx <= 22 and -6 <= dy <= 14):
+                    if ((px // 3) + (py // 4)) % 3 != 0:
+                        col = _rgba("#22c55e")
+                sb.putpixel((px, py), col)
+    ds.ellipse([cx - radius, cy - radius, cx + radius, cy + radius], outline=OUTLINE)
+    # Web Wizard v2 floating proudly in upper half (76x76 nearest-neighbor)
+    wiz_sheet_path = sprites_dir / "player_sheet.png"
+    if wiz_sheet_path.exists():
+        sheet = Image.open(wiz_sheet_path).convert("RGBA")
+        frame0 = sheet.crop((0, 0, 48, 48)).resize((76, 76), Image.Resampling.NEAREST)
+        sb.alpha_composite(frame0, (18, 14))
+    # Dotted yellow/cyan data packet streams connecting Earth to Wizard
+    for idx, (px_d, py_d) in enumerate(
+        ((32, 118), (38, 108), (44, 98), (58, 116), (62, 106), (66, 96))
+    ):
+        c = _rgba("#ffe600") if idx % 2 == 0 else _rgba("#48f5ff")
+        ds.rectangle([px_d - 1, py_d - 1, px_d + 1, py_d + 1], fill=c)
+    # Crisp sunken Midnight Win98 border around sidebar
+    ds.rectangle([0, 0, 107, 195], outline=_rgba("#06090f"), width=2)
+    ds.line([(2, 193), (105, 193), (105, 2)], fill=_rgba("#48f5ff"), width=1)
+    sb.save(ui_dir / "title_sidebar_wizard.png")
+
+
 def main() -> int:
     repo_root = pathlib.Path(__file__).resolve().parent.parent.parent
     assets_root = repo_root / "game" / "assets"
@@ -2167,6 +2296,7 @@ def main() -> int:
     build_ui_icons(assets_root / "ui")
     build_title_emblem(assets_root / "ui", assets_root / "sprites")
     build_win98_ui_frames(assets_root / "ui")
+    build_win98_chrome_extras(assets_root / "ui", assets_root / "sprites")
     print(f"Generated Hi-Bit Neon Pixel Art assets under {assets_root}")
     return 0
 
