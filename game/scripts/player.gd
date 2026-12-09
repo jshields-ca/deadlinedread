@@ -25,6 +25,9 @@ var speed_multiplier: float = 1.0
 var global_damage_multiplier: float = 1.0
 var xp_gain_multiplier: float = 1.0
 var pickup_radius_multiplier: float = 1.0
+var damage_reduction: float = 0.0
+var hp_regen_per_sec: float = 0.0
+var _regen_ui_timer: float = 0.0
 
 var level: int = 1
 var xp: float = 0.0
@@ -61,6 +64,9 @@ func reset_for_run() -> void:
 	global_damage_multiplier = 1.0
 	xp_gain_multiplier = 1.0
 	pickup_radius_multiplier = 1.0
+	damage_reduction = 0.0
+	hp_regen_per_sec = 0.0
+	_regen_ui_timer = 0.0
 	level = 1
 	xp = 0.0
 	xp_to_next_level = BASE_XP_TO_LEVEL
@@ -88,6 +94,13 @@ func _physics_process(delta: float) -> void:
 		needs_redraw = true
 	if espresso_timer > 0.0:
 		espresso_timer = maxf(0.0, espresso_timer - delta)
+		needs_redraw = true
+	if hp_regen_per_sec > 0.0 and health < max_health:
+		health = minf(max_health, health + hp_regen_per_sec * delta)
+		_regen_ui_timer += delta
+		if _regen_ui_timer >= 0.25 or health >= max_health:
+			_regen_ui_timer = 0.0
+			health_changed.emit(health, max_health)
 		needs_redraw = true
 
 	var input_vec: Vector2 = _read_move_input()
@@ -130,13 +143,19 @@ func take_damage(amount: float) -> void:
 	if _is_dead or _invuln_timer > 0.0:
 		return
 	_invuln_timer = INVULN_DURATION
-	health = maxf(0.0, health - amount)
+	var mitigated: float = maxf(1.0, amount * (1.0 - clampf(damage_reduction, 0.0, 0.55)))
+	health = maxf(0.0, health - mitigated)
 	health_changed.emit(health, max_health)
-	damaged.emit(amount)
+	damaged.emit(mitigated)
 	queue_redraw()
 	if health <= 0.0:
 		_is_dead = true
 		died.emit()
+
+
+func add_armor_and_regen(reduction_delta: float, regen_delta: float) -> void:
+	damage_reduction = minf(0.55, damage_reduction + reduction_delta)
+	hp_regen_per_sec += regen_delta
 
 
 func heal_and_boost_max_health(delta_hp: float) -> void:
@@ -197,7 +216,7 @@ func gain_xp(amount: float) -> void:
 func compute_xp_for_level(target_level: int) -> float:
 	## Smooth quadratic+linear curve: fast early upgrades, steady mid/late combat flow.
 	var lv_offset: float = float(maxi(0, target_level - 1))
-	return BASE_XP_TO_LEVEL + lv_offset * 35.0 + lv_offset * lv_offset * 8.0
+	return BASE_XP_TO_LEVEL + lv_offset * 32.0 + lv_offset * lv_offset * 4.5
 
 
 func consume_pending_level_up() -> bool:

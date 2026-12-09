@@ -90,3 +90,20 @@ func get_current_wave_name() -> String:
 	if _waves.is_empty() or _current_index < 0:
 		return "WAVE 1"
 	return str(_waves[_current_index].get("name", "WAVE 1"))
+
+
+func get_scaling(elapsed_time: float) -> Dictionary:
+	var hp_m: float = 1.0
+	var dmg_m: float = 1.0
+	var xp_m: float = 1.0
+	if not _waves.is_empty() and _current_index >= 0:
+		var w: Dictionary = _waves[_current_index]
+		hp_m = float(w.get("hp_mult", 1.0))
+		dmg_m = float(w.get("dmg_mult", 1.0))
+		xp_m = float(w.get("xp_mult", 1.0))
+	if elapsed_time > 600.0:
+		var overtime_min: float = (elapsed_time - 600.0) / 60.0
+		hp_m += overtime_min * 0.65
+		dmg_m += overtime_min * 0.12
+		xp_m += overtime_min * 0.25
+	return {"hp_mult": hp_m, "dmg_mult": dmg_m, "xp_mult": xp_m}

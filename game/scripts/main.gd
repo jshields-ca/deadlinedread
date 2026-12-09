@@ -13,6 +13,8 @@ enum GameState {
 const ARENA_HALF_SIZE: Vector2 = Vector2(960.0, 960.0)
 const LANDSCAPE_BASE_SIZE: Vector2i = Vector2i(800, 450)
 const PORTRAIT_BASE_SIZE: Vector2i = Vector2i(450, 800)
+const LANDSCAPE_CAMERA_ZOOM: Vector2 = Vector2(0.84, 0.84)
+const PORTRAIT_CAMERA_ZOOM: Vector2 = Vector2(0.86, 0.86)
 const SHAKE_DECAY: float = 24.0
 
 var _state: GameState = GameState.TITLE
@@ -369,7 +371,7 @@ func _on_viewport_size_changed() -> void:
 	var target_scale_size: Vector2i = PORTRAIT_BASE_SIZE if is_portrait else LANDSCAPE_BASE_SIZE
 	if win.content_scale_size != target_scale_size:
 		win.content_scale_size = target_scale_size
-	camera.zoom = Vector2.ONE
+	camera.zoom = PORTRAIT_CAMERA_ZOOM if is_portrait else LANDSCAPE_CAMERA_ZOOM
 
 
 func _on_enemy_killed(enemy_pos: Vector2, xp_value: float, enemy_id: String, _color: Color) -> void:

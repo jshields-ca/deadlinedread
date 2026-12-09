@@ -6,6 +6,7 @@
       "description": "+20 Max Health & Heal 20",
       "category": "passive",
       "weight": 1.0,
+      "max_stacks": 8,
       "effect": { "type": "max_health", "delta": 20.0 }
     },
     {
@@ -14,6 +15,7 @@
       "description": "+10% Movement Speed",
       "category": "passive",
       "weight": 1.0,
+      "max_stacks": 5,
       "effect": { "type": "speed_mult", "factor": 1.1 }
     },
     {
@@ -22,6 +24,7 @@
       "description": "+15% Global Damage",
       "category": "passive",
       "weight": 1.0,
+      "max_stacks": 5,
       "effect": { "type": "damage_mult", "factor": 1.15 }
     },
     {
@@ -30,6 +33,7 @@
       "description": "+10% XP Gain",
       "category": "passive",
       "weight": 1.0,
+      "max_stacks": 5,
       "effect": { "type": "xp_mult", "factor": 1.1 }
     },
     {
@@ -38,7 +42,17 @@
       "description": "+20% XP Pickup Radius",
       "category": "passive",
       "weight": 1.0,
+      "max_stacks": 5,
       "effect": { "type": "pickup_mult", "factor": 1.2 }
+    },
+    {
+      "id": "armor_regen",
+      "name": "Try/Catch Armor",
+      "description": "-12% Damage Taken & +0.6 HP/s Regen",
+      "category": "passive",
+      "weight": 1.0,
+      "max_stacks": 5,
+      "effect": { "type": "armor_regen", "dmg_reduction": 0.12, "regen": 0.6 }
     },
     {
       "id": "unlock_orbiting",
@@ -97,11 +111,11 @@
     {
       "id": "homing_add_projectile",
       "name": "+1 Stack Tracer",
-      "description": "Fire an extra Stack Tracer bolt (Max 8)",
+      "description": "Fire an extra Stack Tracer bolt (Max 6)",
       "category": "weapon_upgrade",
       "weapon_id": "homing",
       "weight": 1.2,
-      "effect": { "stat": "projectile_count", "delta": 1, "max": 8 }
+      "effect": { "stat": "projectile_count", "delta": 1, "max": 6 }
     },
     {
       "id": "homing_damage_up",
@@ -110,6 +124,7 @@
       "category": "weapon_upgrade",
       "weapon_id": "homing",
       "weight": 1.0,
+      "max_stacks": 5,
       "effect": { "stat": "damage_mult", "factor": 1.15 }
     },
     {
@@ -119,16 +134,17 @@
       "category": "weapon_upgrade",
       "weapon_id": "homing",
       "weight": 1.0,
+      "max_stacks": 5,
       "effect": { "stat": "cooldown_mult", "factor": 0.9 }
     },
     {
       "id": "shield_add_orb",
       "name": "+1 Shield Orb",
-      "description": "Gain an additional Flexbox orb (Max 6)",
+      "description": "Gain an additional Flexbox orb (Max 5)",
       "category": "weapon_upgrade",
       "weapon_id": "orbiting",
       "weight": 1.2,
-      "effect": { "stat": "orb_count", "delta": 1, "max": 6 }
+      "effect": { "stat": "orb_count", "delta": 1, "max": 5 }
     },
     {
       "id": "shield_damage_up",
@@ -137,6 +153,7 @@
       "category": "weapon_upgrade",
       "weapon_id": "orbiting",
       "weight": 1.0,
+      "max_stacks": 5,
       "effect": { "stat": "damage_mult", "factor": 1.15 }
     },
     {
@@ -146,6 +163,7 @@
       "category": "weapon_upgrade",
       "weapon_id": "orbiting",
       "weight": 1.0,
+      "max_stacks": 5,
       "effect": { "stat": "orbit_speed_mult", "factor": 1.15 }
     },
     {
@@ -155,6 +173,7 @@
       "category": "weapon_upgrade",
       "weapon_id": "pulse",
       "weight": 1.0,
+      "max_stacks": 5,
       "effect": { "stat": "damage_mult", "factor": 1.15 }
     },
     {
@@ -164,6 +183,7 @@
       "category": "weapon_upgrade",
       "weapon_id": "pulse",
       "weight": 1.0,
+      "max_stacks": 5,
       "effect": { "stat": "radius_mult", "factor": 1.15 }
     },
     {
@@ -173,21 +193,22 @@
       "category": "weapon_upgrade",
       "weapon_id": "pulse",
       "weight": 1.0,
+      "max_stacks": 5,
       "effect": { "stat": "cooldown_mult", "factor": 0.9 }
     },
     {
       "id": "codespray_projectile_count",
       "name": "More Spray",
-      "description": "+2 Code Spray Pellets",
+      "description": "+2 Code Spray Pellets (Max 12)",
       "category": "weapon_upgrade",
       "weapon_id": "codespray",
       "weight": 1.1,
-      "effect": { "stat": "projectile_count", "delta": 2, "max": 24 }
+      "effect": { "stat": "projectile_count", "delta": 2, "max": 12 }
     },
     {
       "id": "codespray_double_barrel",
       "name": "Double Barrel",
-      "description": "Double Code Spray pellets (One-time)",
+      "description": "+6 Code Spray pellets & tighter spread (One-time)",
       "category": "weapon_upgrade",
       "weapon_id": "codespray",
       "weight": 0.8,
@@ -201,6 +222,7 @@
       "category": "weapon_upgrade",
       "weapon_id": "codespray",
       "weight": 1.0,
+      "max_stacks": 5,
       "effect": { "stat": "damage_mult", "factor": 1.2 }
     },
     {
@@ -228,6 +250,7 @@
       "category": "weapon_upgrade",
       "weapon_id": "git_revert",
       "weight": 1.0,
+      "max_stacks": 5,
       "effect": { "stat": "damage_mult", "factor": 1.2 }
     },
     {
@@ -237,6 +260,7 @@
       "category": "weapon_upgrade",
       "weapon_id": "git_revert",
       "weight": 1.0,
+      "max_stacks": 5,
       "effect": { "stat": "cooldown_mult", "factor": 0.88 }
     },
     {
@@ -246,6 +270,7 @@
       "category": "weapon_upgrade",
       "weapon_id": "firewall",
       "weight": 1.1,
+      "max_stacks": 5,
       "effect": { "stat": "damage_mult", "factor": 1.2 }
     },
     {
@@ -255,6 +280,7 @@
       "category": "weapon_upgrade",
       "weapon_id": "firewall",
       "weight": 1.0,
+      "max_stacks": 5,
       "effect": { "stat": "duration_mult", "factor": 1.25 }
     },
     {
@@ -264,6 +290,7 @@
       "category": "weapon_upgrade",
       "weapon_id": "firewall",
       "weight": 1.0,
+      "max_stacks": 5,
       "effect": { "stat": "radius_mult", "factor": 1.18 }
     },
     {
@@ -282,6 +309,7 @@
       "category": "weapon_upgrade",
       "weapon_id": "gc_drone",
       "weight": 1.0,
+      "max_stacks": 5,
       "effect": { "stat": "damage_mult", "factor": 1.2 }
     },
     {
@@ -291,6 +319,7 @@
       "category": "weapon_upgrade",
       "weapon_id": "gc_drone",
       "weight": 1.0,
+      "max_stacks": 5,
       "effect": { "stat": "speed_mult", "factor": 1.18 }
     },
     {
