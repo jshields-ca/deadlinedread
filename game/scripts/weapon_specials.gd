@@ -49,7 +49,9 @@ func step_git_revert(
 	st["cooldown_timer"] = float(st["cooldown_timer"]) + delta
 	var cd: float = float(cfg.get("base_cooldown", 1.45)) * float(st["cooldown_mult"]) * (0.75 if evolved else 1.0)
 	if float(st["cooldown_timer"]) >= cd:
-		var aim_pos: Vector2 = _find_target_pos(player.global_position, enemy_manager, boss_manager, 420.0)
+		var aim_pos: Vector2 = find_target_pos(
+			player.global_position, enemy_manager, boss_manager, 420.0, arena_props, 185.0
+		)
 		var base_dir: Vector2 = player.facing_direction
 		if aim_pos != Vector2.INF:
 			base_dir = (aim_pos - player.global_position).normalized()
@@ -163,7 +165,9 @@ func step_gc_drone(
 		dr["evolved"] = evolved
 		var dpos: Vector2 = dr["pos"] as Vector2
 		dr["orbit_phase"] = float(dr["orbit_phase"]) + delta * 2.2
-		var desired_pos: Vector2 = _find_target_pos(dpos, enemy_manager, boss_manager, 320.0)
+		var desired_pos: Vector2 = find_target_pos(
+			dpos, enemy_manager, boss_manager, 320.0, arena_props, 185.0
+		)
 		if desired_pos == Vector2.INF or dpos.distance_to(player.global_position) > 360.0:
 			desired_pos = player.global_position + Vector2.from_angle(float(dr["orbit_phase"])) * 54.0
 		var to_t: Vector2 = desired_pos - dpos
@@ -389,14 +393,14 @@ func _update_fire_tiles(
 		i -= 1
 
 
-func _find_target_pos(
+static func find_closest_threat(
 	origin: Vector2,
 	enemy_manager: EnemyManager,
 	boss_manager: BossManager,
 	max_range: float
 ) -> Vector2:
 	var best_pos := Vector2.INF
-	var best_sq: float = max_range * max_range
+	var best_sq: float = max_range * max_range if max_range < INF else INF
 	var closest: Enemy = enemy_manager.find_closest_enemy(origin, max_range)
 	if closest != null:
 		best_pos = closest.global_position
@@ -406,6 +410,27 @@ func _find_target_pos(
 		if bpos != Vector2.INF and origin.distance_squared_to(bpos) < best_sq:
 			best_pos = bpos
 	return best_pos
+
+
+static func find_target_pos(
+	origin: Vector2,
+	enemy_manager: EnemyManager,
+	boss_manager: BossManager,
+	max_range: float = INF,
+	arena_props: ArenaProps = null,
+	crate_range: float = 180.0
+) -> Vector2:
+	var engage_range: float = minf(max_range, 240.0)
+	var near_threat: Vector2 = find_closest_threat(origin, enemy_manager, boss_manager, engage_range)
+	if near_threat != Vector2.INF:
+		return near_threat
+	if arena_props != null:
+		var cpos: Vector2 = arena_props.find_closest_crate_pos(origin, minf(max_range, crate_range))
+		if cpos != Vector2.INF:
+			return cpos
+	if max_range > engage_range:
+		return find_closest_threat(origin, enemy_manager, boss_manager, max_range)
+	return Vector2.INF
 
 
 func _tick_cd_dict(cds: Dictionary, delta: float) -> void:
