@@ -16,6 +16,13 @@ const ESPRESSO_DURATION: float = 6.5
 const GREEN_TEA_DURATION: float = 8.0
 const GREEN_TEA_HEAL_PER_SEC: float = 5.0
 const CONSTRUCTION_DURATION: float = 6.0
+const SHEET_FRAME: int = 48
+const ANIM_ROWS: Dictionary = {
+	"idle": Vector2i(0, 6),
+	"walk": Vector2i(1, 8),
+	"cast": Vector2i(2, 4),
+	"hit": Vector2i(3, 2),
+}
 
 @export var base_speed: float = 145.0
 @export var base_max_health: float = 100.0
@@ -46,6 +53,7 @@ var _invuln_timer: float = 0.0
 var _regen_ui_timer: float = 0.0
 var _is_dead: bool = false
 var _anim_time: float = 0.0
+var _frame_clock: float = 0.0
 var _walk_bob_phase: float = 0.0
 var _is_moving: bool = false
 var _facing_left: bool = false
@@ -56,10 +64,9 @@ var _sprite_sheet: Texture2D = null
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
-	var mat := CanvasItemMaterial.new()
-	mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
-	material = mat
-	_sprite_sheet = SpriteCache.get_tex("res://assets/sprites/player_sheet.png")
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	material = SpriteCache.get_pixel_material(true, 0.75)
+	_sprite_sheet = SpriteCache.get_lit_tex("res://assets/sprites/player_sheet_v3.png")
 	reset_for_run()
 
 
@@ -88,6 +95,7 @@ func reset_for_run() -> void:
 	_invuln_timer = 0.0
 	_is_dead = false
 	_anim_time = 0.0
+	_frame_clock = 0.0
 	_facing_left = false
 	health_changed.emit(health, max_health)
 	xp_changed.emit(xp, xp_to_next_level, level)
@@ -133,6 +141,10 @@ func _physics_process(delta: float) -> void:
 		_anim_time += delta * 3.0
 		_walk_bob_phase = 0.0
 		needs_redraw = true
+
+	var hit_state: bool = _invuln_timer > INVULN_DURATION - 0.2
+	var fps: float = 12.0 if hit_state else (11.0 if _is_moving else 6.0)
+	_frame_clock += delta * fps
 
 	if wizard_light != null:
 		wizard_light.position = Vector2(-12.0 if _facing_left else 12.0, -8.0)
@@ -289,28 +301,25 @@ func _draw() -> void:
 			draw_arc(Vector2.ZERO, 31.0, a0, a1, 8, seg_col, 4.0)
 
 	if _sprite_sheet != null:
-		var fh: float = maxf(1.0, float(_sprite_sheet.get_height()))
-		var frame_count: int = maxi(1, int(round(float(_sprite_sheet.get_width()) / fh)))
-		var frame_idx: int = int(_anim_time) % frame_count
-		var fw: float = float(_sprite_sheet.get_width()) / float(frame_count)
-		var src := Rect2(float(frame_idx) * fw, 0.0, fw, fh)
-		var bob_y: float = -1.8 * bob_wave
-		var stretch_x: float = 1.0 - 0.05 * bob_wave
-		var stretch_y: float = 1.0 + 0.06 * bob_wave
-		var sx: float = (-1.0 if _facing_left else 1.0) * stretch_x
+		var state_key: String = "hit" if _invuln_timer > INVULN_DURATION - 0.2 else ("walk" if _is_moving else "idle")
+		var row_info: Vector2i = ANIM_ROWS[state_key] as Vector2i
+		var frame_idx: int = int(_frame_clock) % row_info.y
+		var fsize: float = float(SHEET_FRAME)
+		var src := Rect2(float(frame_idx) * fsize, float(row_info.x) * fsize, fsize, fsize)
+		var sx: float = -1.0 if _facing_left else 1.0
 
-		# Projected oblique cast shadow matching the animated Web Wizard v2 silhouette
+		# Projected oblique cast shadow matching the animated Web Wizard v3 silhouette
 		var cast_xform := Transform2D(Vector2(sx, 0.0), Vector2(-0.26, -0.30), Vector2(2.0, 16.0))
 		draw_set_transform_matrix(cast_xform)
 		draw_texture_rect_region(
 			_sprite_sheet,
-			Rect2(-20.0, -38.0, 40.0, 40.0),
+			Rect2(-24.0, -44.0, 48.0, 48.0),
 			src,
 			Color(0.02, 0.03, 0.08, 0.28)
 		)
 
-		var dst := Rect2(-20.0, -24.0 + bob_y, 40.0, 40.0)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2(sx, stretch_y))
+		var dst := Rect2(-24.0, -32.0, 48.0, 48.0)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(sx, 1.0))
 		draw_texture_rect_region(_sprite_sheet, dst, src, tint)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	else:

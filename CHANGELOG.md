@@ -8,6 +8,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### 🎨 Hi-Bit Art Sample (v0.5.0 preview)
+- **Art Direction v2 Vertical Slice (`pixel_sprite.gdshader`, `generate_hibit_slice.py`, `art_sample.tscn`):** Added sharp-pixel sampling with OpenGL normal-mapped dynamic sprite lighting, 6-light pooled `PointLight2D` support in `LightingLayer`, Web Wizard v3 multi-row `48×48` animation sheet (`idle`/`walk`/`cast`/`hit`), era-contrasted `?SYNTAX ERROR` (8-bit `16×16` at `2×`) & Pop-Up Ad (16-bit `24×24` at `1×`) enemies, animated `32×32` spinning *Quick Save* floppy with light pillar & drop-in bounce, the layered **GeoCities Starfield** map theme (`--biome=geocities`), and a side-by-side before/after showcase scene (`res://scenes/dev/art_sample.tscn`).
+
 ---
 
 ## [0.4.0] - 2026-12-09

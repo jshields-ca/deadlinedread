@@ -10,6 +10,7 @@ var enemy_id: String = "standard"
 var label: String = "BUG"
 var base_color: Color = Color("#ff4d4d")
 var size_px: float = 24.0
+var art_scale: float = 0.0
 var radius: float = 12.0
 var max_health: float = 20.0
 var health: float = 20.0
@@ -43,6 +44,7 @@ var _sprite_sheet: Texture2D = null
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 
 func setup(
@@ -58,6 +60,7 @@ func setup(
 	label = str(stats.get("label", "BUG"))
 	base_color = Color(str(stats.get("color", "#ff4d4d")))
 	size_px = float(stats.get("size_px", 24.0))
+	art_scale = float(stats.get("art_scale", 0.0))
 	radius = size_px * 0.5
 	max_health = float(stats.get("base_health", 20.0)) * hp_mult
 	health = max_health
@@ -83,7 +86,9 @@ func setup(
 	_hit_flash_timer = 0.0
 	_anim_time = randf() * 4.0
 	_facing_left = false
-	_sprite_sheet = SpriteCache.get_enemy_sheet(type_id)
+	var sheet_path: String = SpriteCache.get_enemy_sheet_path(type_id)
+	_sprite_sheet = SpriteCache.get_lit_tex(sheet_path)
+	material = SpriteCache.get_pixel_material(SpriteCache.has_normal(sheet_path))
 	var fcount: int = _get_frame_count()
 	_last_frame = int(_anim_time) % fcount
 	queue_redraw()
@@ -196,17 +201,26 @@ func _draw() -> void:
 		var fw: float = float(_sprite_sheet.get_width()) / float(fcount)
 		var fh: float = float(_sprite_sheet.get_height())
 		var src := Rect2(float(_last_frame) * fw, 0.0, fw, fh)
-		var pop: float = 1.14 if _hit_flash_timer > 0.0 else 1.0
-		var draw_sz: float = maxf(size_px * 1.25, 22.0) * pop
-		var half: float = draw_sz * 0.5
-		var bob_y: float = -1.2 * bob_wave
-		var lean_rot: float = sin(_anim_time * 1.4) * 0.06
-		var dst := Rect2(-half, -half + bob_y, draw_sz, draw_sz)
 		var tint: Color = Color(2.4, 2.4, 2.4, 1.0) if _hit_flash_timer > 0.0 else Color.WHITE
 		var sx: float = -1.0 if _facing_left else 1.0
-		draw_set_transform(Vector2.ZERO, lean_rot, Vector2(sx, 1.0))
-		draw_texture_rect_region(_sprite_sheet, dst, src, tint)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		if art_scale > 0.0:
+			var draw_sz: float = fh * art_scale
+			var half: float = draw_sz * 0.5
+			var bob_y: float = roundf(-1.0 * bob_wave)
+			var dst := Rect2(-half, -half + bob_y, draw_sz, draw_sz)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2(sx, 1.0))
+			draw_texture_rect_region(_sprite_sheet, dst, src, tint)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		else:
+			var pop: float = 1.14 if _hit_flash_timer > 0.0 else 1.0
+			var draw_sz: float = maxf(size_px * 1.25, 22.0) * pop
+			var half: float = draw_sz * 0.5
+			var bob_y: float = -1.2 * bob_wave
+			var lean_rot: float = sin(_anim_time * 1.4) * 0.06
+			var dst := Rect2(-half, -half + bob_y, draw_sz, draw_sz)
+			draw_set_transform(Vector2.ZERO, lean_rot, Vector2(sx, 1.0))
+			draw_texture_rect_region(_sprite_sheet, dst, src, tint)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	else:
 		var fill_col: Color = Color.WHITE if _hit_flash_timer > 0.0 else base_color
 		draw_circle(Vector2.ZERO, radius, fill_col)

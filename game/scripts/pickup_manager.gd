@@ -46,6 +46,8 @@ var _marquee_font: Font = null
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	material = SpriteCache.get_pixel_material(false)
 	if ResourceLoader.exists("res://assets/fonts/font_title.tres"):
 		_marquee_font = load("res://assets/fonts/font_title.tres") as Font
 	elif ResourceLoader.exists("res://assets/fonts/font_hud_bold.tres"):
@@ -265,9 +267,35 @@ func _draw() -> void:
 		var p_type: String = str(item["type"])
 		var phase: float = float(item["phase"])
 		var bob_y: float = sin(_anim_time * 4.5 + phase) * 3.0
-		var draw_pos: Vector2 = pos + Vector2(0.0, bob_y)
+		var drop_y: float = 0.0
+		if age < 0.35:
+			var t: float = age / 0.35
+			if t < 0.65:
+				var u: float = t / 0.65
+				drop_y = lerpf(-24.0, 0.0, u * u)
+			else:
+				var u: float = (t - 0.65) / 0.35
+				drop_y = -sin(u * PI) * 5.0
+		var draw_pos: Vector2 = pos + Vector2(0.0, bob_y + drop_y)
 		var glow_col: Color = PICKUP_COLORS.get(p_type, Color("#00e5ff")) as Color
 		var pulse_r: float = 14.0 + sin(_anim_time * 6.0 + phase) * 2.0
+
+		# Vertical gradient light pillar for instant off-center readability
+		var p_top: float = pos.y - 40.0
+		var p_bot: float = pos.y + 6.0
+		var pillar_pts := PackedVector2Array([
+			Vector2(pos.x - 5.0, p_bot),
+			Vector2(pos.x + 5.0, p_bot),
+			Vector2(pos.x + 5.0, p_top),
+			Vector2(pos.x - 5.0, p_top),
+		])
+		var pillar_cols := PackedColorArray([
+			Color(glow_col.r, glow_col.g, glow_col.b, 0.35),
+			Color(glow_col.r, glow_col.g, glow_col.b, 0.35),
+			Color(glow_col.r, glow_col.g, glow_col.b, 0.0),
+			Color(glow_col.r, glow_col.g, glow_col.b, 0.0),
+		])
+		draw_polygon(pillar_pts, pillar_cols)
 
 		if shadow_tex != null:
 			var s_scale: float = 1.0 - bob_y * 0.045
@@ -283,11 +311,17 @@ func _draw() -> void:
 		draw_circle(draw_pos, pulse_r, Color(glow_col.r, glow_col.g, glow_col.b, 0.16))
 		draw_arc(draw_pos, pulse_r, 0.0, TAU, 24, Color(glow_col.r, glow_col.g, glow_col.b, 0.65), 1.5)
 
-		var tex: Texture2D = SpriteCache.get_pickup_tex(p_type)
-		if tex != null:
-			draw_texture_rect(tex, Rect2(draw_pos - Vector2(12.0, 12.0), Vector2(24.0, 24.0)), false)
+		var sheet: Texture2D = SpriteCache.get_pickup_sheet(p_type)
+		if sheet != null:
+			var frame_idx: int = int(_anim_time * 10.0 + phase) % 8
+			var src := Rect2(float(frame_idx * 32), 0.0, 32.0, 32.0)
+			draw_texture_rect_region(sheet, Rect2(draw_pos - Vector2(16.0, 16.0), Vector2(32.0, 32.0)), src)
 		else:
-			draw_circle(draw_pos, 9.0, glow_col)
+			var tex: Texture2D = SpriteCache.get_pickup_tex(p_type)
+			if tex != null:
+				draw_texture_rect(tex, Rect2(draw_pos - Vector2(12.0, 12.0), Vector2(24.0, 24.0)), false)
+			else:
+				draw_circle(draw_pos, 9.0, glow_col)
 
 	# Blazing slower 90s scrolling <MARQUEE> + <BLINK> ticker sweep banners
 	var font: Font = _marquee_font if _marquee_font != null else ThemeDB.fallback_font

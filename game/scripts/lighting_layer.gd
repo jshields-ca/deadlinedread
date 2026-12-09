@@ -4,10 +4,13 @@ extends Node2D
 
 const MOTE_COUNT: int = 42
 const MOTE_FIELD_RADIUS: float = 540.0
+const MAX_DYNAMIC_LIGHTS: int = 6
+const DYNAMIC_LIGHT_RANGE: float = 520.0
 
 var _tex_light: Texture2D = null
 var _glows: Array[Dictionary] = []
 var _motes: Array[Dictionary] = []
+var _dyn_lights: Array[PointLight2D] = []
 var _anim_time: float = 0.0
 var _flash_alpha: float = 0.0
 var _crt_enabled: bool = true
@@ -20,6 +23,13 @@ func _ready() -> void:
 	mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
 	material = mat
 	_tex_light = SpriteCache.get_tex("res://assets/sprites/light_radial.png")
+	for _i in range(MAX_DYNAMIC_LIGHTS):
+		var pl := PointLight2D.new()
+		pl.texture = _tex_light
+		pl.height = 20.0
+		pl.enabled = false
+		add_child(pl)
+		_dyn_lights.append(pl)
 	_init_motes(Vector2.ZERO)
 
 
@@ -27,6 +37,8 @@ func reset(center: Vector2 = Vector2.ZERO, atmosphere_rect: ColorRect = null) ->
 	_glows.clear()
 	_motes.clear()
 	_flash_alpha = 0.0
+	for pl in _dyn_lights:
+		pl.enabled = false
 	_init_motes(center)
 	_apply_atmosphere(atmosphere_rect, false)
 	queue_redraw()
@@ -112,7 +124,32 @@ func step_lighting(
 				"alpha": 0.28,
 			})
 
+	_update_dynamic_lights(player.global_position)
 	queue_redraw()
+
+
+func _update_dynamic_lights(center: Vector2) -> void:
+	var max_dist_sq: float = DYNAMIC_LIGHT_RANGE * DYNAMIC_LIGHT_RANGE
+	var candidates: Array[Dictionary] = []
+	for i in range(1, _glows.size()):
+		var g: Dictionary = _glows[i]
+		var gpos: Vector2 = g["pos"] as Vector2
+		if center.distance_squared_to(gpos) <= max_dist_sq:
+			var score: float = float(g["alpha"]) * float(g["radius"])
+			candidates.append({"glow": g, "score": score})
+	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["score"]) > float(b["score"]))
+	var active_count: int = mini(_dyn_lights.size(), candidates.size())
+	for idx in range(_dyn_lights.size()):
+		var pl: PointLight2D = _dyn_lights[idx]
+		if idx < active_count:
+			var g: Dictionary = candidates[idx]["glow"] as Dictionary
+			pl.enabled = true
+			pl.global_position = g["pos"] as Vector2
+			pl.color = g["color"] as Color
+			pl.energy = clampf(float(g["alpha"]) * 1.6, 0.2, 0.9)
+			pl.texture_scale = float(g["radius"]) / 64.0
+		else:
+			pl.enabled = false
 
 
 func _init_motes(center: Vector2) -> void:

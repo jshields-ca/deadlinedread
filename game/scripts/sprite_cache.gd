@@ -3,9 +3,9 @@ extends RefCounted
 ## Static texture cache for 32x32 Neon Pixel Art sprites, biome tiles, and UI icons.
 
 const ENEMY_SHEET_PATHS: Dictionary = {
-	"standard": "res://assets/sprites/enemy_standard_sheet.png",
+	"standard": "res://assets/sprites/enemy_syntax_error_sheet.png",
 	"mutated": "res://assets/sprites/enemy_mutated_sheet.png",
-	"creep": "res://assets/sprites/enemy_creep_sheet.png",
+	"creep": "res://assets/sprites/enemy_popup_ad_sheet.png",
 	"tank": "res://assets/sprites/enemy_tank_sheet.png",
 	"scope_creep_large": "res://assets/sprites/enemy_scope_creep_large_sheet.png",
 	"scope_creep_medium": "res://assets/sprites/enemy_scope_creep_medium_sheet.png",
@@ -37,6 +37,12 @@ const PICKUP_PATHS: Dictionary = {
 	"chest": "res://assets/sprites/pickup_chest.png",
 }
 
+const PICKUP_SHEET_PATHS: Dictionary = {
+	"quick_save": "res://assets/sprites/pickup_quick_save_sheet.png",
+}
+
+const PIXEL_SHADER_PATH: String = "res://assets/shaders/pixel_sprite.gdshader"
+
 const UPGRADE_ICON_PATHS: Dictionary = {
 	"homing": "res://assets/ui/icon_homing.png",
 	"orbiting": "res://assets/ui/icon_orbiting.png",
@@ -55,6 +61,9 @@ const UPGRADE_ICON_PATHS: Dictionary = {
 }
 
 static var _textures: Dictionary = {}
+static var _lit_textures: Dictionary = {}
+static var _pixel_materials: Dictionary = {}
+static var _pixel_shader: Shader = null
 
 
 static func get_tex(path: String) -> Texture2D:
@@ -67,9 +76,51 @@ static func get_tex(path: String) -> Texture2D:
 	return tex
 
 
+static func has_normal(path: String) -> bool:
+	if path.is_empty():
+		return false
+	return ResourceLoader.exists(path.replace(".png", "_n.png"))
+
+
+static func get_lit_tex(path: String) -> Texture2D:
+	if _lit_textures.has(path):
+		return _lit_textures[path] as Texture2D
+	var diffuse: Texture2D = get_tex(path)
+	if diffuse == null:
+		return null
+	var n_path: String = path.replace(".png", "_n.png")
+	if ResourceLoader.exists(n_path):
+		var normal_tex: Texture2D = get_tex(n_path)
+		if normal_tex != null:
+			var ct := CanvasTexture.new()
+			ct.diffuse_texture = diffuse
+			ct.normal_texture = normal_tex
+			_lit_textures[path] = ct
+			return ct
+	_lit_textures[path] = diffuse
+	return diffuse
+
+
+static func get_pixel_material(use_normal: bool, gain: float = 1.0) -> ShaderMaterial:
+	var key: String = "%s_%.2f" % [str(use_normal), gain]
+	if _pixel_materials.has(key):
+		return _pixel_materials[key] as ShaderMaterial
+	if _pixel_shader == null and ResourceLoader.exists(PIXEL_SHADER_PATH):
+		_pixel_shader = load(PIXEL_SHADER_PATH) as Shader
+	var sm := ShaderMaterial.new()
+	sm.shader = _pixel_shader
+	sm.set_shader_parameter("use_normal_map", use_normal)
+	sm.set_shader_parameter("light_gain", gain)
+	_pixel_materials[key] = sm
+	return sm
+
+
+static func get_enemy_sheet_path(enemy_id: String) -> String:
+	return str(ENEMY_SHEET_PATHS.get(enemy_id, ENEMY_SHEET_PATHS["standard"]))
+
+
 static func get_enemy_sheet(enemy_id: String) -> Texture2D:
-	var path: String = str(ENEMY_SHEET_PATHS.get(enemy_id, ENEMY_SHEET_PATHS["standard"]))
-	return get_tex(path)
+	return get_lit_tex(get_enemy_sheet_path(enemy_id))
 
 
 static func get_upgrade_icon(upgrade: Dictionary) -> Texture2D:
@@ -93,6 +144,12 @@ static func get_pickup_tex(pickup_id: String) -> Texture2D:
 	if not PICKUP_PATHS.has(pickup_id):
 		return null
 	return get_tex(str(PICKUP_PATHS[pickup_id]))
+
+
+static func get_pickup_sheet(pickup_id: String) -> Texture2D:
+	if not PICKUP_SHEET_PATHS.has(pickup_id):
+		return null
+	return get_tex(str(PICKUP_SHEET_PATHS[pickup_id]))
 
 
 static func get_shadow_tex() -> Texture2D:
