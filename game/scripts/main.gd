@@ -170,6 +170,8 @@ func _setup_title_and_audio_ui() -> void:
 	dmg_nums_check.button_pressed = vfx_manager.show_damage_numbers
 	crt_check.button_pressed = true
 	lighting_layer.set_crt_enabled(true, atmosphere_rect)
+	var title_font: Font = load("res://assets/fonts/font_title.tres") as Font
+	RetroUiTheme.apply_to_scene(self, title_font, _hud_bold_font)
 
 
 func _connect_signals() -> void:
@@ -272,6 +274,7 @@ func _populate_upgrade_cards() -> void:
 		elif cat == "weapon_upgrade":
 			badge = "[UPG]"
 		var btn := Button.new()
+		RetroUiTheme.style_upgrade_button(btn, cat == "weapon_evolution")
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		btn.custom_minimum_size = Vector2(310.0, 52.0)
 		btn.add_theme_font_size_override("font_size", 12)

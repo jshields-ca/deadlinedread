@@ -66,31 +66,35 @@ def render_pixel_grid(
 def build_entity_sprites(sprites_dir: pathlib.Path) -> None:
     sprites_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1. Player: Mid-90s Netscape Web Wizard (Native 32x32 x 4 frames, Hi-Bit 4-step shading)
+    # 1. Player: Mid-90s Web Wizard v2 ("3 AM Merlin" in starry cobalt-teal robe, sandals & Cursor Staff)
+    # Native 48x48 x 4 horizontal strip with 4-step shading + 1px dark outline
     wiz_pal = {
-        "n": _rgba("#005f6b"),   # Hat shadow (Netscape deep teal)
-        "t": _rgba("#00a8b5"),   # Hat midtone (Netscape Navigator teal)
-        "c": _rgba("#48f5ff"),   # Hat specular rim cyan
-        "b": _rgba("#101d30"),   # Robe shadow (midnight navy)
-        "r": _rgba("#1d3557"),   # Robe midtone
-        "l": _rgba("#335c8d"),   # Robe highlight
-        "g": _rgba("#fbbf24"),   # Comet gold trim / hatband
-        "y": _rgba("#ffe600"),   # Star sparkle gold
-        "e": _rgba("#39ff14"),   # CRT-green glowing spectacles
-        "f": _rgba("#f1c27d"),   # Face warm tone
-        "q": _rgba("#e2e8f0"),   # Silver wizard beard
-        "s": _rgba("#94a3b8"),   # Beard shadow
-        "u": _rgba("#78350f"),   # Cursor staff shaft
+        "n": _rgba("#0c3b5e"),   # Hat/robe shadow navy-teal
+        "t": _rgba("#1b6ca8"),   # Hat/robe cobalt midtone
+        "h": _rgba("#00a8b5"),   # Netscape teal highlight
+        "c": _rgba("#48f5ff"),   # Arcane cyan specular rim
+        "b": _rgba("#102542"),   # Cloak deep fold
+        "r": _rgba("#1b4370"),   # Robe primary slate-blue
+        "l": _rgba("#2e6eb5"),   # Robe lit fold
+        "i": _rgba("#4338ca"),   # Indigo cuff / center seam trim
+        "g": _rgba("#fbbf24"),   # Gold crescent moon / trim
+        "y": _rgba("#ffe600"),   # Twinkling yellow star
+        "f": _rgba("#f1c27d"),   # Warm skin tone
+        "p": _rgba("#d49b57"),   # Nose / tired eye shadow
+        "q": _rgba("#e2e8f0"),   # Silver-white beard midtone
+        "s": _rgba("#94a3b8"),   # Beard cool shadow
+        "u": _rgba("#78350f"),   # Staff wood / sandals
+        "d": _rgba("#a16207"),   # Sandal strap / staff wrap
         "a": _rgba("#00e5ff"),   # Arcane cursor halo
-        "w": WHITE,              # Pure white mouse cursor tip / starlight
+        "k": OUTLINE,            # Pupils & crisp detail lines
+        "w": WHITE,              # Specular whites / eyes / cursor arrow
     }
 
     def make_wizard_frame(frame_idx: int) -> Image.Image:
-        # 32x32 native pixel canvas
-        grid = [["."] * 32 for _ in range(32)]
+        grid = [["."] * 48 for _ in range(48)]
 
         def plot(x: int, y: int, ch: str) -> None:
-            if 0 <= x < 32 and 0 <= y < 32:
+            if 0 <= x < 48 and 0 <= y < 48:
                 grid[y][x] = ch
 
         def hline(x0: int, x1: int, y: int, ch: str) -> None:
@@ -98,118 +102,152 @@ def build_entity_sprites(sprites_dir: pathlib.Path) -> None:
                 plot(x, y, ch)
 
         hat_bob = 1 if frame_idx in (1, 3) else 0
-        # Curving pointed Netscape wizard hat
-        hline(18, 20, 2 + hat_bob, "c")
-        hline(15, 20, 3 + hat_bob, "t")
-        plot(20, 3 + hat_bob, "n")
-        hline(13, 18, 4 + hat_bob, "t")
-        plot(13, 4 + hat_bob, "c")
-        plot(18, 4 + hat_bob, "n")
-        hline(11, 17, 5 + hat_bob, "t")
-        plot(11, 5 + hat_bob, "c")
-        plot(16, 5 + hat_bob, "n")
-        plot(17, 5 + hat_bob, "n")
-        hline(10, 17, 6 + hat_bob, "t")
-        plot(10, 6 + hat_bob, "c")
-        hline(16, 17, 6 + hat_bob, "n")
-        hline(9, 18, 7 + hat_bob, "t")
-        plot(9, 7 + hat_bob, "c")
-        hline(16, 18, 7 + hat_bob, "n")
-        hline(9, 19, 8 + hat_bob, "t")
-        plot(9, 8 + hat_bob, "c")
-        hline(17, 19, 8 + hat_bob, "n")
-        # Comet gold band + starry specks
-        hline(9, 19, 9 + hat_bob, "g")
-        plot(12, 9 + hat_bob, "y")
-        plot(16, 9 + hat_bob, "y")
-        if frame_idx in (0, 2):
-            plot(14, 5 + hat_bob, "w")
-            plot(12, 7 + hat_bob, "y")
-        else:
-            plot(15, 4 + hat_bob, "y")
-            plot(13, 7 + hat_bob, "w")
+        # Crooked pointed starry hat (y=2..14)
+        hat_rows = [
+            (24, 27, 2), (22, 27, 3), (20, 26, 4), (18, 25, 5),
+            (17, 25, 6), (16, 25, 7), (15, 26, 8), (15, 26, 9),
+            (14, 27, 10), (14, 27, 11), (13, 28, 12), (13, 28, 13),
+        ]
+        for x0, x1, yy in hat_rows:
+            ry = yy + hat_bob
+            hline(x0, x1, ry, "t")
+            hline(x0, x0 + 1, ry, "h")
+            plot(x0, ry, "c")
+            hline(x1 - 1, x1, ry, "n")
+        # Hat stars & crescent moon
+        plot(21, 5 + hat_bob, "w" if frame_idx % 2 == 0 else "y")
+        plot(18, 8 + hat_bob, "y")
+        plot(23, 8 + hat_bob, "g")
+        plot(23, 9 + hat_bob, "g")
+        plot(16, 11 + hat_bob, "w")
+        plot(20, 12 + hat_bob, "y")
+        # Hatband & wide brim (y=14..16)
+        hline(13, 28, 14 + hat_bob, "g")
+        plot(17, 14 + hat_bob, "y")
+        plot(24, 14 + hat_bob, "y")
+        hline(9, 32, 15 + hat_bob, "h")
+        hline(9, 14, 15 + hat_bob, "c")
+        hline(28, 32, 15 + hat_bob, "n")
+        hline(10, 31, 16 + hat_bob, "n")
 
-        # Wide Netscape wizard brim
-        hline(6, 22, 10 + hat_bob, "t")
-        hline(6, 10, 10 + hat_bob, "c")
-        hline(19, 22, 10 + hat_bob, "n")
-        hline(7, 21, 11 + hat_bob, "n")
+        # Expressive "3 AM Merlin" face (y=17..22)
+        face_y = 17 + hat_bob
+        hline(15, 26, face_y, "p")
+        for ry in range(face_y + 1, face_y + 5):
+            hline(15, 26, ry, "f")
+        # Big round eyes (left x=16..18, right x=22..24) + heavy tired brow
+        hline(16, 18, face_y, "q")
+        hline(22, 24, face_y, "q")
+        for ey in (face_y + 1, face_y + 2):
+            hline(16, 18, ey, "w")
+            hline(22, 24, ey, "w")
+        plot(17, face_y + 2, "k")
+        plot(23, face_y + 2, "k")
+        # Prominent Merlin nose
+        plot(20, face_y + 2, "p")
+        plot(20, face_y + 3, "p")
+        plot(21, face_y + 3, "f")
 
-        # Face + Glowing CRT green spectacles + silver beard
-        hline(10, 18, 12 + hat_bob, "f")
-        hline(11, 12, 12 + hat_bob, "e")
-        hline(15, 16, 12 + hat_bob, "e")
-        hline(10, 18, 13 + hat_bob, "f")
-        plot(12, 13 + hat_bob, "e")
-        plot(15, 13 + hat_bob, "e")
-        hline(10, 18, 14 + hat_bob, "q")
-        hline(11, 17, 15 + hat_bob, "q")
-        plot(11, 15 + hat_bob, "s")
-        plot(17, 15 + hat_bob, "s")
-        hline(12, 16, 16 + hat_bob, "q")
-        plot(14, 17 + hat_bob, "s")
-
-        # Flowing midnight-navy wizard cloak + gold trim + arms
-        body_y = 14 + (1 if frame_idx == 2 else 0)
-        for row_off, w_half in enumerate((6, 7, 7, 8, 8, 9, 9, 10, 10)):
-            yy = body_y + row_off
-            if yy > 27:
+        # Flowing Starry & Crescent-Moon Cobalt Robe (y=22..41)
+        body_y = 22 + (1 if frame_idx == 2 else 0)
+        cloak_widths = [
+            6, 7, 8, 8, 9, 9, 10, 10, 10, 11,
+            11, 11, 12, 12, 12, 12, 13, 13, 13,
+        ]
+        for off, wh in enumerate(cloak_widths):
+            yy = body_y + off
+            if yy > 40:
                 break
-            x0 = 14 - w_half
-            x1 = 14 + w_half
+            x0 = 20 - wh
+            x1 = 20 + wh
             hline(x0, x1, yy, "r")
             hline(x0, x0 + 2, yy, "l")
             hline(x1 - 2, x1, yy, "b")
-        # Gold robe collar & center runes
-        hline(11, 17, body_y, "g")
-        for ry in range(body_y + 3, body_y + 8):
-            plot(14, ry, "g" if ry % 2 == 0 else "a")
-        # Cloak bottom hem & step wave
-        hem_y = body_y + 9
-        hline(5, 23, hem_y, "g")
-        if frame_idx in (0, 2):
-            hline(6, 22, hem_y + 1, "b")
-        else:
-            hline(5, 13, hem_y + 1, "b")
-            hline(15, 23, hem_y + 1, "b")
+            # Sleeve cuffs glow indigo
+            if 5 <= off <= 8:
+                hline(x0, x0 + 2, yy, "i")
+                hline(x1 - 2, x1, yy, "i")
+        # Vertical robe center seam + gold hem
+        for sy in range(body_y + 4, 40):
+            plot(20, sy, "i")
+        hline(7, 33, 40, "g")
+        hline(8, 32, 41, "b")
 
-        # Animated boots peeking below hem
-        boot_y = hem_y + 2
-        if frame_idx == 0:
-            hline(9, 12, boot_y, "b")
-            hline(16, 19, boot_y, "b")
-        elif frame_idx == 1:
-            hline(7, 11, boot_y, "b")
-            hline(17, 20, boot_y - 1, "b")
-        elif frame_idx == 2:
-            hline(10, 13, boot_y, "b")
-            hline(15, 18, boot_y, "b")
-        else:
-            hline(8, 11, boot_y - 1, "b")
-            hline(17, 21, boot_y, "b")
-
-        # Classic Mouse-Cursor Arcane Staff held on right
-        sx = 25
-        staff_shift = 1 if frame_idx in (1, 2) else 0
-        for sy in range(11 + staff_shift, 27 + staff_shift):
-            plot(sx, sy, "u")
-        plot(sx - 1, 17 + staff_shift, "g")
-        plot(sx, 17 + staff_shift, "g")
-        # Pixel mouse cursor head (tilted arrow) + arcane glow halo
-        cy = 6 + staff_shift
-        for halo_dy, halo_dx in ((-1, 0), (0, -1), (0, 1), (1, 2), (2, 2), (3, -1), (4, 2)):
-            plot(sx + halo_dx, cy + halo_dy, "a")
-        arrow_pts = [
-            (0, 0),
-            (0, 1), (1, 1),
-            (0, 2), (1, 2), (2, 2),
-            (0, 3), (1, 3), (2, 3), (3, 3),
-            (0, 4), (1, 4), (2, 4),
-            (0, 5), (2, 5),
-            (2, 6),
+        # Scattered stars & moons on robe skirt and sleeves
+        robe_stars = [
+            (11, 29, "y"), (29, 28, "y"), (13, 33, "g"), (26, 33, "y"),
+            (10, 36, "y"), (15, 37, "g"), (24, 36, "w"), (29, 37, "y"),
+            (12, 39, "w"), (27, 39, "g"),
         ]
-        for ax, ay in arrow_pts:
-            plot(sx + ax, cy + ay, "w")
+        for sx_pt, sy_pt, sch in robe_stars:
+            plot(sx_pt, sy_pt + (1 if frame_idx == 2 else 0), sch)
+        # Tiny crescent moons on skirt
+        for mx, my in ((16, 33), (25, 34)):
+            my2 = my + (1 if frame_idx == 2 else 0)
+            plot(mx, my2, "g")
+            plot(mx, my2 + 1, "g")
+            plot(mx + 1, my2 + 1, "g")
+
+        # Sweeping thick white mustache & flowing silver beard (drawn over upper robe)
+        my_base = face_y + 4
+        bsway = -1 if frame_idx == 1 else (1 if frame_idx == 3 else 0)
+        hline(12, 19, my_base, "w")
+        hline(21, 28, my_base, "w")
+        hline(11, 18, my_base + 1, "q")
+        hline(22, 29, my_base + 1, "q")
+        beard_spans = [
+            (15, 25), (16, 24), (16, 24), (17, 24),
+            (17, 23), (18, 23), (18, 22), (19, 22), (19, 21),
+        ]
+        for boff, (bx0, bx1) in enumerate(beard_spans):
+            by = my_base + 2 + boff
+            dx = bsway if boff >= 4 else 0
+            hline(bx0 + dx, bx1 + dx, by, "w" if boff < 4 else "q")
+            plot(bx1 + dx, by, "s")
+        # Beard tip curl
+        plot(21 + bsway, my_base + 11, "s")
+
+        # Sandals peeking below robe hem (y=42..44)
+        l_off = -1 if frame_idx == 1 else (0 if frame_idx in (0, 2) else 1)
+        r_off = 1 if frame_idx == 3 else (0 if frame_idx in (0, 2) else -1)
+        hline(13, 17, 42 + (1 if l_off > 0 else 0), "f")
+        hline(12, 18, 43 + (1 if l_off > 0 else 0), "u")
+        plot(15, 42 + (1 if l_off > 0 else 0), "d")
+        hline(23, 27, 42 + (1 if r_off > 0 else 0), "f")
+        hline(22, 28, 43 + (1 if r_off > 0 else 0), "u")
+        plot(25, 42 + (1 if r_off > 0 else 0), "d")
+
+        # Classic Mouse-Cursor Staff on right (x=37..44)
+        sx = 37
+        staff_shift = 1 if frame_idx in (1, 2) else 0
+        for sy in range(16 + staff_shift, 42 + staff_shift):
+            plot(sx, sy, "u")
+            if sy % 6 == 0:
+                plot(sx, sy, "d")
+        hline(sx - 1, sx + 1, 24 + staff_shift, "g")
+        # Pixel Mouse-Cursor Arrow Head with cyan glow halo
+        cy = 6 + staff_shift
+        for hdx, hdy in ((-1, 1), (-1, 5), (0, -1), (2, 1), (4, 4), (6, 7), (3, 10)):
+            plot(sx + hdx, cy + hdy, "a")
+        cursor_rows = [
+            "w.",
+            "ww.",
+            "www.",
+            "wwww.",
+            "wwwww.",
+            "wwwwww.",
+            "wwwwwww.",
+            "wwwww.",
+            "ww.ww.",
+            "w...ww.",
+            "....ww.",
+        ]
+        for ay, crow in enumerate(cursor_rows):
+            for ax, ch in enumerate(crow):
+                if ch == "w":
+                    plot(sx + ax - 1, cy + ay, "w")
+                    if ax == 0 or ay == 0:
+                        plot(sx + ax - 2, cy + ay, "a")
 
         rows = ["".join(row) for row in grid]
         return render_pixel_grid(rows, wiz_pal, scale=1, auto_outline=True)
@@ -1580,93 +1618,107 @@ def build_biome_tilesets(tiles_dir: pathlib.Path) -> None:
 
 
 def build_ui_icons(ui_dir: pathlib.Path) -> None:
-    """Create crisp 32x32 weapon and passive upgrade icons for Level-Up cards."""
+    """Create crisp 32x32 90s OS & arcane pixel icons for Level-Up cards."""
     ui_dir.mkdir(parents=True, exist_ok=True)
 
     icons: dict[str, tuple[list[str], dict[str, tuple[int, int, int, int]]]] = {
         "icon_homing.png": (
             [
                 "................",
-                "......yyyy......",
-                "....yy....yy....",
-                "...y...yy...y...",
-                "..y....yy....y..",
-                "..y...ywwy...y..",
-                ".y..yywwwwyy..y.",
-                ".yyyywwwwwwyyyy.",
-                ".y..yywwwwyy..y.",
-                "..y...ywwy...y..",
-                "..y....yy....y..",
-                "...y...yy...y...",
-                "....yy....yy....",
-                "......yyyy......",
+                "..ww......yy....",
+                "..www....y..y...",
+                "..wwww........y.",
+                "..wwwww.........",
+                "..wwwwww...yy...",
+                "..wwwwwww.yccy..",
+                "..wwwww...yccy..",
+                "..ww.ww....yy...",
+                "..w...ww........",
+                "......ww..y..y..",
+                "...........yy...",
+                ".yy.............",
+                "..y.............",
                 "................",
                 "................",
             ],
-            {"y": _rgba("#ffe600"), "w": WHITE},
+            {"y": _rgba("#ffe600"), "c": _rgba("#48f5ff"), "w": WHITE},
         ),
         "icon_orbiting.png": (
             [
                 "................",
-                ".....cccccc.....",
-                "...cc......cc...",
-                "..c...cccc...c..",
-                ".c...cwwwwc...c.",
-                ".c..cwccccwc..c.",
-                ".c..cwccccwc..c.",
-                ".c...cwwwwc...c.",
-                ".c....cccc....c.",
-                "..c..........c..",
-                "...cc..cc..cc...",
-                ".....cwwwwc.....",
-                "......cccc......",
+                ".....bbbbbb.....",
+                "...bbggbbggbb...",
+                "..bggbbbbbbggb..",
+                ".bgbbccccccbbgb.",
+                ".bbbcggccggcbbb.",
+                ".bbbcggggggcbbb.",
+                ".bbbccccccccbbb.",
+                ".bgbbcggggcbbgb.",
+                "..bggbbbbbbggb..",
+                "...bbggbbggbb...",
+                ".....yyyyyy.....",
+                "...yy......yy...",
                 "................",
                 "................",
                 "................",
             ],
-            {"c": _rgba("#7fd8ff"), "w": WHITE},
+            {"b": _rgba("#1e40af"), "c": _rgba("#48f5ff"), "g": _rgba("#39ff14"), "y": _rgba("#ffe600")},
         ),
         "icon_pulse.png": (
             [
                 "................",
-                "....mmmmmmmm....",
-                "..mm........mm..",
-                ".m...mmmmmm...m.",
-                ".m..m......m..m.",
-                "m..m..mwwm..m..m",
-                "m..m.mwwwwm.m..m",
-                "m..m.mwwwwm.m..m",
-                "m..m..mwwm..m..m",
-                ".m..m......m..m.",
-                ".m...mmmmmm...m.",
-                "..mm........mm..",
-                "....mmmmmmmm....",
+                "..ssssssssssss..",
+                ".sbbbbbbbbbbbbs.",
+                ".sbddddddddddbs.",
+                ".sbdmmmmmmmmbds.",
+                ".sbdmwwmmwwmbds.",
+                ".sbdmmmmmmmmbds.",
+                ".sbddddddddddbs.",
+                ".sbbbbbbbbbbbbs.",
+                "..ssssssssssss..",
+                ".....ssssss.....",
+                "...ddssssssdd...",
+                "..dddddddddddd..",
                 "................",
                 "................",
                 "................",
             ],
-            {"m": _rgba("#ff33cc"), "w": WHITE},
+            {
+                "s": _rgba("#94a3b8"),
+                "d": _rgba("#1e293b"),
+                "b": _rgba("#475569"),
+                "m": _rgba("#ff33cc"),
+                "w": WHITE,
+            },
         ),
         "icon_codespray.png": (
             [
                 "................",
-                "...........bb...",
-                ".........bbwwb..",
-                ".......bb..bb...",
-                ".....bb.........",
-                "...bb......bb...",
-                ".bbwwbbbbbbwwb..",
-                ".bwwwwbbbbbwwb..",
-                ".bbwwbbbbbbwwb..",
-                "...bb......bb...",
-                ".....bb.........",
-                ".......bb..bb...",
-                ".........bbwwb..",
-                "...........bb...",
+                "........cc...cc.",
+                "......ccwwb.bww.",
+                "....cc..........",
+                "..ssssssssssss..",
+                ".sbbbbbbbbbbbbs.",
+                ".sbggyyrrbbbbbs.",
+                "..ssssssssssss..",
+                "....cc..........",
+                "......ccwwb.bww.",
+                "........cc...cc.",
+                "................",
+                "................",
+                "................",
                 "................",
                 "................",
             ],
-            {"b": _rgba("#00bfff"), "w": WHITE},
+            {
+                "s": _rgba("#64748b"),
+                "b": _rgba("#1e293b"),
+                "c": _rgba("#00bfff"),
+                "g": _rgba("#39ff14"),
+                "y": _rgba("#ffe600"),
+                "r": _rgba("#ff4d4d"),
+                "w": WHITE,
+            },
         ),
         "icon_hp.png": (
             [
@@ -1734,23 +1786,23 @@ def build_ui_icons(ui_dir: pathlib.Path) -> None:
         "icon_xp.png": (
             [
                 "................",
+                "..gggggggggggg..",
+                "...sswwwwwwss...",
+                "....swttttws....",
+                ".....swttws.....",
+                "......swws......",
                 ".......tt.......",
-                "......twwt......",
-                ".....twwwwt.....",
-                "....twwtttt.....",
-                "...twwtttttt....",
-                "..twwtttttttt...",
-                "..ttttttttttt...",
-                "...ttttttttt....",
-                "....ttttttt.....",
-                ".....ttttt......",
-                "......ttt.......",
-                ".......t........",
+                "......swws......",
+                ".....swttws.....",
+                "....swttttws....",
+                "...sswwwwwwss...",
+                "..gggggggggggg..",
+                "................",
                 "................",
                 "................",
                 "................",
             ],
-            {"t": _rgba("#76c7c0"), "w": WHITE},
+            {"g": _rgba("#fbbf24"), "s": _rgba("#94a3b8"), "t": _rgba("#48f5ff"), "w": WHITE},
         ),
         "icon_pickup.png": (
             [
@@ -1776,65 +1828,93 @@ def build_ui_icons(ui_dir: pathlib.Path) -> None:
         "icon_git_revert.png": (
             [
                 "................",
-                "......cccccc....",
-                "....ccwwwwwwcc..",
-                "...cwwccccccwwc.",
-                "..cwwc......cwc.",
-                "..cwc...........",
-                ".cwwwc..........",
-                "cwwwwwc.........",
-                "..cwc...........",
-                "..cwwc......cwc.",
-                "...cwwccccccwwc.",
-                "....ccwwwwwwcc..",
-                "......cccccc....",
+                "..ccccccccccc...",
+                ".ccsssssssssscc.",
+                ".ccswwwwwwwwscc.",
+                ".ccswwddddwwscc.",
+                ".ccsssssssssscc.",
+                ".cccccccccccccc.",
+                ".ccwwwwwwwwwwcc.",
+                ".ccwyywwwwwwcc.",
+                ".ccyyywwwwwwcc.",
+                ".ccwyywwwwwwcc.",
+                ".ccwwwwwwwwwwcc.",
+                "..cccccccccccc..",
                 "................",
                 "................",
                 "................",
             ],
-            {"c": _rgba("#00f5d4"), "w": WHITE},
+            {"c": _rgba("#00b4d8"), "s": _rgba("#cbd5e1"), "d": _rgba("#334155"), "y": _rgba("#ffe600"), "w": WHITE},
         ),
         "icon_firewall.png": (
             [
                 "................",
-                ".......yy.......",
-                "......ywwy......",
-                ".....oywwyo.....",
+                "......yyyy......",
+                ".....ywwwwy.....",
                 "....ooyyyyoo....",
-                "...rrooyyoorr...",
-                "..rrrooyyoorrr..",
-                "..rrooywwyoorr..",
-                "..rrooyyyyoorr..",
-                "..rrrooooooorr..",
-                "...rrrrrrrrrr...",
-                "....rrrrrrrr....",
-                ".....dddddd.....",
+                "....rrrooorr....",
+                "..rrrrdrrrrdrr..",
+                "..dddddgdddddd..",
+                "..rrrrgwggrrrr..",
+                "..gggggwgwgggg..",
+                "..dddddgdddddd..",
+                "..rrrrrrrrrrrr..",
+                "..dddddrrddddd..",
+                "................",
                 "................",
                 "................",
                 "................",
             ],
-            {"w": WHITE, "y": _rgba("#ffe600"), "o": _rgba("#ff7a00"), "r": _rgba("#ff2e2e"), "d": _rgba("#7f1d1d")},
+            {
+                "w": WHITE,
+                "y": _rgba("#ffe600"),
+                "o": _rgba("#ff7a00"),
+                "r": _rgba("#dc2626"),
+                "d": _rgba("#450a0a"),
+                "g": _rgba("#fbbf24"),
+            },
         ),
         "icon_gc_drone.png": (
             [
                 "................",
-                "................",
-                "...gg......gg...",
-                "....gg.cc.gg....",
-                "...ggccccccgg...",
-                "..ggccwwwwccgg..",
-                "..ggcwggggwcgg..",
-                "..ggcwggggwcgg..",
-                "..ggccwwwwccgg..",
-                "...ggccccccgg...",
-                "....gg.dd.gg....",
-                "...gg......gg...",
+                ".....gggggg.....",
+                "..gggggggggggg..",
+                "...dddddddddd...",
+                "...ddggggggdd...",
+                "...dgwggggwgd...",
+                "...dggwggwggd...",
+                "...dgwggggwgd...",
+                "...ddggggggdd...",
+                "...ddccccccdd...",
+                "....dddddddd....",
+                ".....dddddd.....",
                 "................",
                 "................",
                 "................",
                 "................",
             ],
             {"g": _rgba("#39ff14"), "c": _rgba("#00e5ff"), "w": WHITE, "d": _rgba("#166534")},
+        ),
+        "icon_armor.png": (
+            [
+                "................",
+                "....bbbbbbbb....",
+                "..bbccccccccbb..",
+                "..bcbbbbbbbbcb..",
+                "..bcbbggggbbcb..",
+                "..bcbbgwwgbbcb..",
+                "..bcccggggcccb..",
+                "..bcccggggcccb..",
+                "...bcbbddbbcb...",
+                "...bbccccccbb...",
+                "....bbbbbbbb....",
+                ".....bbbbbb.....",
+                "......bbbb......",
+                "................",
+                "................",
+                "................",
+            ],
+            {"b": _rgba("#1e40af"), "c": _rgba("#48f5ff"), "g": _rgba("#fbbf24"), "d": _rgba("#92400e"), "w": WHITE},
         ),
         "icon_evolution.png": (
             [
@@ -1864,6 +1944,87 @@ def build_ui_icons(ui_dir: pathlib.Path) -> None:
         render_pixel_grid(clean_grid, pal, scale=2).save(ui_dir / filename)
 
 
+def build_title_emblem(ui_dir: pathlib.Path, sprites_dir: pathlib.Path) -> None:
+    """Create retro 96x96 Win95 Internet Wizard emblem combining Wizard bust + pixel Earth + packets."""
+    ui_dir.mkdir(parents=True, exist_ok=True)
+    emblem = Image.new("RGBA", (96, 96), _rgba("#09323d"))
+    draw = ImageDraw.Draw(emblem)
+
+    # Subtle sunken Win98 bezel frame + gradient teal sidebar tone
+    for y in range(2, 94):
+        shade = 0 if y < 48 else 6
+        draw.line([(2, y), (93, y)], fill=(11 + shade, 66 - shade // 2, 78, 255))
+    draw.rectangle([0, 0, 95, 95], outline=_rgba("#06090f"), width=2)
+    draw.line([(2, 93), (93, 93), (93, 2)], fill=_rgba("#48f5ff"), width=1)
+
+    # Pixel Earth Globe at bottom-left
+    cx, cy, radius = 31, 69, 21
+    for py in range(cy - radius, cy + radius + 1):
+        for px in range(cx - radius, cx + radius + 1):
+            dx, dy = px - cx, py - cy
+            d2 = dx * dx + dy * dy
+            if d2 <= radius * radius:
+                col = _rgba("#1e40af")
+                if dx + dy < -6:
+                    col = _rgba("#38bdf8")
+                elif dx > 4 and dy > 4:
+                    col = _rgba("#0f172a")
+                # Simple pixel continents
+                if (-10 <= dx <= 3 and -12 <= dy <= 0) or (4 <= dx <= 14 and -4 <= dy <= 9):
+                    if ((px // 2) + (py // 3)) % 3 != 0:
+                        col = _rgba("#22c55e")
+                emblem.putpixel((px, py), col)
+    draw.ellipse([cx - radius, cy - radius, cx + radius, cy + radius], outline=OUTLINE)
+
+    # Paste first frame of Web Wizard v2 at top-right (52x52 area)
+    wiz_sheet_path = sprites_dir / "player_sheet.png"
+    if wiz_sheet_path.exists():
+        sheet = Image.open(wiz_sheet_path).convert("RGBA")
+        frame0 = sheet.crop((0, 0, 48, 48)).resize((56, 56), Image.Resampling.NEAREST)
+        emblem.alpha_composite(frame0, (37, 5))
+
+    # Dotted glowing neon packet link between Earth & Wizard cursor staff
+    dots = [(32, 42), (37, 37), (43, 32), (24, 43), (26, 37), (29, 31)]
+    for idx, (dx_p, dy_p) in enumerate(dots):
+        c = _rgba("#ffe600") if idx % 2 == 0 else _rgba("#48f5ff")
+        draw.rectangle([dx_p - 1, dy_p - 1, dx_p + 1, dy_p + 1], fill=c)
+
+    emblem.save(ui_dir / "title_emblem.png")
+
+
+def build_win98_ui_frames(ui_dir: pathlib.Path) -> None:
+    """Create crisp 16x16 Midnight/Neon Win98 9-slice bezel frames."""
+    ui_dir.mkdir(parents=True, exist_ok=True)
+
+    def make_bevel(
+        name: str,
+        fill_hex: str,
+        tl1: str,
+        tl2: str,
+        br1: str,
+        br2: str,
+    ) -> None:
+        img = Image.new("RGBA", (16, 16), _rgba(fill_hex))
+        d = ImageDraw.Draw(img)
+        # Inner bevel (1px inset)
+        d.line([(1, 1), (14, 1)], fill=_rgba(tl2))
+        d.line([(1, 1), (1, 14)], fill=_rgba(tl2))
+        d.line([(1, 14), (14, 14)], fill=_rgba(br2))
+        d.line([(14, 1), (14, 14)], fill=_rgba(br2))
+        # Outer bevel (0px border)
+        d.line([(0, 0), (15, 0)], fill=_rgba(tl1))
+        d.line([(0, 0), (0, 15)], fill=_rgba(tl1))
+        d.line([(0, 15), (15, 15)], fill=_rgba(br1))
+        d.line([(15, 0), (15, 15)], fill=_rgba(br1))
+        img.save(ui_dir / name)
+
+    make_bevel("ui_win98_window.png", "#141b29", "#506b8f", "#2a3a52", "#070a10", "#0d1320")
+    make_bevel("ui_win98_button.png", "#1e2a3f", "#5b78a0", "#2f415e", "#080c14", "#121a28")
+    make_bevel("ui_win98_button_hover.png", "#223654", "#48f5ff", "#2e6d8a", "#005f6b", "#0d293a")
+    make_bevel("ui_win98_button_pressed.png", "#101724", "#070a10", "#111926", "#48f5ff", "#1c4a61")
+    make_bevel("ui_win98_sunken.png", "#0c121d", "#06090f", "#111a29", "#3c5273", "#1e2a3f")
+
+
 def main() -> int:
     repo_root = pathlib.Path(__file__).resolve().parent.parent.parent
     assets_root = repo_root / "game" / "assets"
@@ -1872,6 +2033,8 @@ def main() -> int:
     build_shadow_ellipse(assets_root / "sprites")
     build_biome_tilesets(assets_root / "tilesets")
     build_ui_icons(assets_root / "ui")
+    build_title_emblem(assets_root / "ui", assets_root / "sprites")
+    build_win98_ui_frames(assets_root / "ui")
     print(f"Generated Hi-Bit Neon Pixel Art assets under {assets_root}")
     return 0
 

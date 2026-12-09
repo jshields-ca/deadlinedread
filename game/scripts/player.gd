@@ -241,11 +241,11 @@ func _draw() -> void:
 	var shadow_shrink: float = 1.0 - 0.14 * bob_wave
 	var shadow_tex: Texture2D = SpriteCache.get_shadow_tex()
 	if shadow_tex != null:
-		var sw: float = 26.0 * shadow_shrink
-		var sh: float = 11.0 * shadow_shrink
-		draw_texture_rect(shadow_tex, Rect2(-sw * 0.5 + 1.5, 13.0 - sh * 0.5, sw, sh), false, Color(1, 1, 1, 0.85))
+		var sw: float = 32.0 * shadow_shrink
+		var sh: float = 13.0 * shadow_shrink
+		draw_texture_rect(shadow_tex, Rect2(-sw * 0.5 + 1.5, 15.0 - sh * 0.5, sw, sh), false, Color(1, 1, 1, 0.85))
 	else:
-		draw_circle(Vector2(0.0, 12.0), 9.0 * shadow_shrink, Color(0.0, 0.0, 0.0, 0.32))
+		draw_circle(Vector2(0.0, 14.0), 10.0 * shadow_shrink, Color(0.0, 0.0, 0.0, 0.32))
 
 	if espresso_timer > 0.0:
 		var pulse_r: float = 16.0 + sin(_anim_time * 3.0) * 2.0
@@ -262,17 +262,17 @@ func _draw() -> void:
 		var stretch_y: float = 1.0 + 0.06 * bob_wave
 		var sx: float = (-1.0 if _facing_left else 1.0) * stretch_x
 
-		# Projected oblique cast shadow matching the animated Wizard silhouette
-		var cast_xform := Transform2D(Vector2(sx, 0.0), Vector2(-0.26, -0.30), Vector2(2.0, 14.0))
+		# Projected oblique cast shadow matching the animated Web Wizard v2 silhouette
+		var cast_xform := Transform2D(Vector2(sx, 0.0), Vector2(-0.26, -0.30), Vector2(2.0, 16.0))
 		draw_set_transform_matrix(cast_xform)
 		draw_texture_rect_region(
 			_sprite_sheet,
-			Rect2(-16.0, -30.0, 32.0, 32.0),
+			Rect2(-20.0, -38.0, 40.0, 40.0),
 			src,
 			Color(0.02, 0.03, 0.08, 0.28)
 		)
 
-		var dst := Rect2(-16.0, -16.0 + bob_y, 32.0, 32.0)
+		var dst := Rect2(-20.0, -24.0 + bob_y, 40.0, 40.0)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(sx, stretch_y))
 		draw_texture_rect_region(_sprite_sheet, dst, src, tint)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -282,7 +282,7 @@ func _draw() -> void:
 	# Overhead health bar
 	var bar_width: float = 28.0
 	var bar_height: float = 4.0
-	var bar_pos := Vector2(-bar_width * 0.5, -22.0)
+	var bar_pos := Vector2(-bar_width * 0.5, -28.0)
 	draw_rect(Rect2(bar_pos, Vector2(bar_width, bar_height)), Color("#181c20"), true)
 	var ratio: float = clampf(health / maxf(1.0, max_health), 0.0, 1.0)
 	var fill_color: Color = Color("#39ff14") if ratio > 0.5 else (Color("#ffd700") if ratio > 0.2 else Color("#ff4d4d"))
