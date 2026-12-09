@@ -4,7 +4,7 @@ extends Node2D
 
 const KNOCKBACK_DECAY: float = 9.0
 const HIT_FLASH_DURATION: float = 0.09
-const ANIM_FPS: float = 5.0
+const ANIM_FPS: float = 7.5
 
 var enemy_id: String = "standard"
 var label: String = "BUG"
@@ -112,9 +112,7 @@ func step_movement(delta: float, target_pos: Vector2, separation: Vector2) -> bo
 	var cur_frame: int = int(_anim_time) % _get_frame_count()
 	if cur_frame != _last_frame:
 		_last_frame = cur_frame
-		queue_redraw()
-	elif aura_radius > 0.0:
-		queue_redraw()
+	queue_redraw()
 
 	if _hit_flash_timer > 0.0:
 		_hit_flash_timer = maxf(0.0, _hit_flash_timer - delta)
@@ -170,25 +168,38 @@ func _draw() -> void:
 	elif speed_boost_mult > 1.01:
 		draw_arc(Vector2.ZERO, radius + 3.0, 0.0, TAU, 16, Color(1.0, 0.78, 0.15, 0.65), 1.5)
 
-	# Subtle ground shadow
-	draw_circle(Vector2(0.0, radius * 0.72), radius * 0.65, Color(0.0, 0.0, 0.0, 0.32))
+	# Soft feathered elliptical ground shadow synced to locomotion bob
+	var bob_wave: float = absf(sin(_anim_time * 1.4))
+	var shadow_scale: float = 1.0 - 0.12 * bob_wave
+	var shadow_tex: Texture2D = SpriteCache.get_shadow_tex()
+	if shadow_tex != null:
+		var sw: float = maxf(size_px * 1.12, 18.0) * shadow_scale
+		var sh: float = sw * 0.44
+		draw_texture_rect(
+			shadow_tex,
+			Rect2(-sw * 0.5 + 1.5, radius * 0.65 - sh * 0.5, sw, sh),
+			false,
+			Color(1.0, 1.0, 1.0, 0.78)
+		)
+	else:
+		draw_circle(Vector2(0.0, radius * 0.72), radius * 0.65, Color(0.0, 0.0, 0.0, 0.32))
 
 	if _sprite_sheet != null:
 		var fcount: int = _get_frame_count()
 		var fw: float = float(_sprite_sheet.get_width()) / float(fcount)
 		var fh: float = float(_sprite_sheet.get_height())
 		var src := Rect2(float(_last_frame) * fw, 0.0, fw, fh)
-		var pop: float = 1.12 if _hit_flash_timer > 0.0 else 1.0
+		var pop: float = 1.14 if _hit_flash_timer > 0.0 else 1.0
 		var draw_sz: float = maxf(size_px * 1.25, 22.0) * pop
 		var half: float = draw_sz * 0.5
-		var bob_y: float = -0.9 * absf(sin(_anim_time * 1.5))
+		var bob_y: float = -1.2 * bob_wave
+		var lean_rot: float = sin(_anim_time * 1.4) * 0.06
 		var dst := Rect2(-half, -half + bob_y, draw_sz, draw_sz)
 		var tint: Color = Color(2.4, 2.4, 2.4, 1.0) if _hit_flash_timer > 0.0 else Color.WHITE
-		if _facing_left:
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2(-1.0, 1.0))
+		var sx: float = -1.0 if _facing_left else 1.0
+		draw_set_transform(Vector2.ZERO, lean_rot, Vector2(sx, 1.0))
 		draw_texture_rect_region(_sprite_sheet, dst, src, tint)
-		if _facing_left:
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	else:
 		var fill_col: Color = Color.WHITE if _hit_flash_timer > 0.0 else base_color
 		draw_circle(Vector2.ZERO, radius, fill_col)

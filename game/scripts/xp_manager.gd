@@ -12,10 +12,14 @@ const MAX_ORBS: int = 400
 var _orbs: Array[Dictionary] = []
 var _tex_small: Texture2D = null
 var _tex_large: Texture2D = null
+var _anim_time: float = 0.0
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
+	var mat := CanvasItemMaterial.new()
+	mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	material = mat
 	_tex_small = SpriteCache.get_tex("res://assets/sprites/xp_gem_small.png")
 	_tex_large = SpriteCache.get_tex("res://assets/sprites/xp_gem_large.png")
 
@@ -35,6 +39,7 @@ func spawn_orb(pos: Vector2, xp_value: float) -> void:
 
 
 func update_orbs(delta: float, player_pos: Vector2, pickup_radius_mult: float) -> void:
+	_anim_time += delta
 	if _orbs.is_empty():
 		return
 
@@ -86,15 +91,29 @@ func get_orb_count() -> int:
 
 
 func _draw() -> void:
+	var shadow_tex: Texture2D = SpriteCache.get_shadow_tex()
 	for orb in _orbs:
 		var pos: Vector2 = orb["pos"] as Vector2
 		var val: float = float(orb["value"])
 		var is_large: bool = val >= 15.0
+		var phase: float = (pos.x + pos.y) * 0.05
+		var bob_y: float = sin(_anim_time * 4.5 + phase) * 1.4
+		if shadow_tex != null:
+			var sw: float = 12.0 if is_large else 9.0
+			draw_texture_rect(
+				shadow_tex,
+				Rect2(pos + Vector2(-sw * 0.5, 4.0), Vector2(sw, sw * 0.45)),
+				false,
+				Color(1.0, 1.0, 1.0, 0.65)
+			)
 		var tex: Texture2D = _tex_large if is_large else _tex_small
+		var draw_pos: Vector2 = pos + Vector2(0.0, bob_y)
 		if tex != null:
 			var sz: float = 14.0 if is_large else 11.0
-			draw_texture_rect(tex, Rect2(pos - Vector2(sz, sz) * 0.5, Vector2(sz, sz)), false)
+			draw_texture_rect(tex, Rect2(draw_pos - Vector2(sz, sz) * 0.5, Vector2(sz, sz)), false)
+			if is_large and sin(_anim_time * 6.0 + phase) > 0.72:
+				draw_rect(Rect2(draw_pos + Vector2(-3.0, -4.0), Vector2(2.0, 2.0)), Color.WHITE, true)
 		else:
 			var r: float = 5.0 if is_large else 3.5
 			var col: Color = Color("#39ff14") if is_large else Color("#76c7c0")
-			draw_circle(pos, r, col)
+			draw_circle(draw_pos, r, col)

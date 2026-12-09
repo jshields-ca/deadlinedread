@@ -67,7 +67,8 @@ func step_lighting(
 	weapon_system: WeaponSystem,
 	pickup_manager: PickupManager,
 	boss_manager: BossManager,
-	enemy_manager: EnemyManager
+	enemy_manager: EnemyManager,
+	arena_props: ArenaProps = null
 ) -> void:
 	_anim_time += delta
 	_step_motes(delta, player.global_position)
@@ -75,8 +76,9 @@ func step_lighting(
 
 	# Wizard staff lantern bloom + Espresso Shot warm amber aura
 	var wizard_col := Color("#fbbf24") if player.espresso_timer > 0.0 else Color("#48f5ff")
-	var wizard_rad: float = 112.0 if player.espresso_timer > 0.0 else 86.0
-	_glows.append({"pos": player.global_position, "radius": wizard_rad, "color": wizard_col, "alpha": 0.24})
+	var wizard_rad: float = 128.0 if player.espresso_timer > 0.0 else 96.0
+	var wizard_alpha: float = 0.44 if player.espresso_timer > 0.0 else 0.34
+	_glows.append({"pos": player.global_position, "radius": wizard_rad, "color": wizard_col, "alpha": wizard_alpha})
 
 	for g in weapon_system.get_glow_points():
 		_glows.append(g)
@@ -84,6 +86,9 @@ func step_lighting(
 		_glows.append(g)
 	for g in boss_manager.get_glow_points():
 		_glows.append(g)
+	if arena_props != null:
+		for g in arena_props.get_glow_points():
+			_glows.append(g)
 
 	for enemy in enemy_manager.enemies:
 		if is_instance_valid(enemy) and enemy.aura_radius > 0.0:

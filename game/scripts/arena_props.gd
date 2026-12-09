@@ -21,6 +21,8 @@ var _crates: Array[Dictionary] = []
 var _tex_solid: Texture2D = null
 var _tex_crate: Texture2D = null
 var _crate_respawn_timer: float = 0.0
+var _anim_time: float = 0.0
+var _biome_led_color: Color = Color("#38bdf8")
 
 
 func _ready() -> void:
@@ -34,6 +36,10 @@ func generate_for_biome(biome_id: String, arena_half_size: Vector2) -> void:
 	_solids.clear()
 	_crates.clear()
 	_crate_respawn_timer = 0.0
+	_anim_time = 0.0
+	_biome_led_color = Color("#38bdf8") if biome_id == "blueprint" else (
+		Color("#39ff14") if biome_id == "code" else Color("#00e5ff")
+	)
 
 	var bound_x: float = maxf(180.0, arena_half_size.x - ARENA_EDGE_MARGIN)
 	var bound_y: float = maxf(180.0, arena_half_size.y - ARENA_EDGE_MARGIN)
@@ -57,6 +63,7 @@ func clear_all() -> void:
 
 
 func step_props(delta: float, player_pos: Vector2, arena_half_size: Vector2) -> void:
+	_anim_time += delta
 	var dirty: bool = false
 	for crate in _crates:
 		var flash: float = float(crate["flash"])
@@ -73,8 +80,21 @@ func step_props(delta: float, player_pos: Vector2, arena_half_size: Vector2) -> 
 			if _spawn_crate(bound_x, bound_y, player_pos):
 				dirty = true
 
-	if dirty:
+	if dirty or not _solids.is_empty():
 		queue_redraw()
+
+
+func get_glow_points() -> Array[Dictionary]:
+	var pts: Array[Dictionary] = []
+	var pulse: float = 0.16 + 0.08 * sin(_anim_time * 3.2)
+	for solid in _solids:
+		pts.append({
+			"pos": solid["pos"] as Vector2,
+			"radius": 44.0,
+			"color": _biome_led_color,
+			"alpha": pulse,
+		})
+	return pts
 
 
 func resolve_circle_collision(pos: Vector2, radius: float) -> Vector2:
@@ -165,22 +185,33 @@ func _push_out(pos: Vector2, radius: float, obs_pos: Vector2, obs_radius: float)
 
 
 func _draw() -> void:
-	# Draw solid biome obstacles (48x48) with subtle contact shadow
+	var shadow_tex: Texture2D = SpriteCache.get_shadow_tex()
+	var led_blink: float = 0.45 + 0.45 * sin(_anim_time * 4.0)
+
+	# Draw solid biome obstacles (48x48) with directional feathered drop shadow & blinking LED
 	for solid in _solids:
 		var pos: Vector2 = solid["pos"] as Vector2
 		var r: float = float(solid["radius"])
-		draw_circle(pos + Vector2(0.0, r * 0.62), r * 0.92, Color(0.0, 0.0, 0.0, 0.36))
+		if shadow_tex != null:
+			draw_texture_rect(shadow_tex, Rect2(pos + Vector2(-21.0, 9.0), Vector2(52.0, 20.0)), false, Color(1, 1, 1, 0.9))
+		else:
+			draw_circle(pos + Vector2(0.0, r * 0.62), r * 0.92, Color(0.0, 0.0, 0.0, 0.36))
 		if _tex_solid != null:
 			draw_texture_rect(_tex_solid, Rect2(pos - Vector2(24.0, 26.0), Vector2(48.0, 48.0)), false)
+			var led_col := Color(_biome_led_color.r, _biome_led_color.g, _biome_led_color.b, led_blink)
+			draw_rect(Rect2(pos + Vector2(8.0, -14.0), Vector2(3.0, 3.0)), led_col, true)
 		else:
 			draw_circle(pos, r, Color("#334155"))
 
-	# Draw destructible Data Crates (32x32) with hit flash and mini HP bar
+	# Draw destructible Data Crates (32x32) with soft shadow, hit flash and mini HP bar
 	for crate in _crates:
 		var pos: Vector2 = crate["pos"] as Vector2
 		var r: float = float(crate["radius"])
 		var flash: float = float(crate["flash"])
-		draw_circle(pos + Vector2(0.0, r * 0.65), r * 0.82, Color(0.0, 0.0, 0.0, 0.34))
+		if shadow_tex != null:
+			draw_texture_rect(shadow_tex, Rect2(pos + Vector2(-14.0, 7.0), Vector2(34.0, 13.0)), false, Color(1, 1, 1, 0.85))
+		else:
+			draw_circle(pos + Vector2(0.0, r * 0.65), r * 0.82, Color(0.0, 0.0, 0.0, 0.34))
 		var tint: Color = Color(2.3, 2.3, 2.3, 1.0) if flash > 0.0 else Color.WHITE
 		if _tex_crate != null:
 			draw_texture_rect(_tex_crate, Rect2(pos - Vector2(16.0, 16.0), Vector2(32.0, 32.0)), false, tint)

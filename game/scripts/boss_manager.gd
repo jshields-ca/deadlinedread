@@ -335,11 +335,21 @@ func _draw() -> void:
 		draw_arc(pos, rad, 0.0, TAU, 32, Color(col.r, col.g, col.b, 0.9), 2.5)
 
 	# Boss Upgrade Chests
+	var shadow_tex: Texture2D = SpriteCache.get_shadow_tex()
 	for chest in _chests:
 		var cpos: Vector2 = chest["pos"] as Vector2
 		var bob: float = sin(_anim_time * 4.0 + float(chest["phase"])) * 3.0
 		var draw_p: Vector2 = cpos + Vector2(0.0, bob)
-		draw_circle(cpos + Vector2(0.0, 11.0), 11.0, Color(0.0, 0.0, 0.0, 0.35))
+		if shadow_tex != null:
+			var s_scale: float = 1.0 - bob * 0.04
+			draw_texture_rect(
+				shadow_tex,
+				Rect2(cpos + Vector2(-15.0 * s_scale, 7.0), Vector2(30.0 * s_scale, 11.0 * s_scale)),
+				false,
+				Color(1.0, 1.0, 1.0, 0.85)
+			)
+		else:
+			draw_circle(cpos + Vector2(0.0, 11.0), 11.0, Color(0.0, 0.0, 0.0, 0.35))
 		draw_circle(draw_p, 19.0, Color(1.0, 0.82, 0.15, 0.2))
 		draw_arc(draw_p, 19.0, 0.0, TAU, 24, Color(1.0, 0.85, 0.2, 0.85), 2.0)
 		if _tex_chest != null:
@@ -352,7 +362,15 @@ func _draw() -> void:
 		var pos: Vector2 = b["pos"] as Vector2
 		var rad: float = float(b["radius"])
 		var phase2: bool = float(b["hp"]) <= float(b["max_hp"]) * 0.5
-		draw_circle(pos + Vector2(0.0, rad * 0.85), rad * 0.95, Color(0.0, 0.0, 0.0, 0.42))
+		if shadow_tex != null:
+			draw_texture_rect(
+				shadow_tex,
+				Rect2(pos + Vector2(-36.0, 19.0), Vector2(76.0, 26.0)),
+				false,
+				Color(1.0, 1.0, 1.0, 0.9)
+			)
+		else:
+			draw_circle(pos + Vector2(0.0, rad * 0.85), rad * 0.95, Color(0.0, 0.0, 0.0, 0.42))
 		if phase2:
 			draw_arc(pos, rad + 8.0, 0.0, TAU, 28, Color(1.0, 0.15, 0.45, 0.65), 2.5)
 		var sheet: Texture2D = _tex_monolith if str(b["id"]) == "legacy_monolith" else _tex_prod_deploy
@@ -365,8 +383,20 @@ func _draw() -> void:
 			var src := Rect2(float(frame_idx) * fw, 0.0, fw, fh)
 			var pop: float = 1.08 if float(b["flash"]) > 0.0 else 1.0
 			var bob: float = sin(_anim_time * 5.0) * 1.8
-			var dst := Rect2(-36.0 * pop, -36.0 * pop + bob, 72.0 * pop, 72.0 * pop)
 			var sx: float = -1.0 if bool(b["facing_left"]) else 1.0
+			var cast_xform := Transform2D(
+				Vector2(sx, 0.0),
+				Vector2(-0.22, -0.26),
+				pos + Vector2(4.0, 29.0)
+			)
+			draw_set_transform_matrix(cast_xform)
+			draw_texture_rect_region(
+				sheet,
+				Rect2(-36.0, -64.0, 72.0, 72.0),
+				src,
+				Color(0.02, 0.02, 0.06, 0.30)
+			)
+			var dst := Rect2(-36.0 * pop, -36.0 * pop + bob, 72.0 * pop, 72.0 * pop)
 			draw_set_transform(pos, 0.0, Vector2(sx, 1.0))
 			draw_texture_rect_region(sheet, dst, src, tint)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
