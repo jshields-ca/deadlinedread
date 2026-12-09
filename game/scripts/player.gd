@@ -56,6 +56,9 @@ var _sprite_sheet: Texture2D = null
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
+	var mat := CanvasItemMaterial.new()
+	mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	material = mat
 	_sprite_sheet = SpriteCache.get_tex("res://assets/sprites/player_sheet.png")
 	reset_for_run()
 
@@ -132,14 +135,15 @@ func _physics_process(delta: float) -> void:
 		needs_redraw = true
 
 	if wizard_light != null:
+		wizard_light.position = Vector2(-12.0 if _facing_left else 12.0, -8.0)
 		var pulse: float = 0.08 * sin(_anim_time * 1.8)
 		if espresso_timer > 0.0:
 			wizard_light.color = Color("#ffd166")
-			wizard_light.energy = 1.22 + pulse
+			wizard_light.energy = 0.78 + pulse
 			wizard_light.texture_scale = 3.5
 		else:
 			wizard_light.color = Color(0.45, 0.92, 1.0, 1.0)
-			wizard_light.energy = 0.95 + pulse
+			wizard_light.energy = 0.58 + pulse
 			wizard_light.texture_scale = 3.0
 
 	var buff_mult: float = (1.0 + ESPRESSO_SPEED_BONUS) if espresso_timer > 0.0 else 1.0

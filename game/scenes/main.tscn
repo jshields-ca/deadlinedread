@@ -61,6 +61,9 @@ color = Color(0.76, 0.81, 0.92, 1)
 [node name="ArenaGrid" type="Node2D" parent="."]
 script = ExtResource("2_arena")
 
+[node name="LightingLayer" type="Node2D" parent="."]
+script = ExtResource("16_lighting")
+
 [node name="ArenaProps" type="Node2D" parent="."]
 script = ExtResource("13_props")
 
@@ -80,9 +83,6 @@ script = ExtResource("15_bosses")
 script = ExtResource("5_weapons")
 
 [node name="Player" parent="." instance=ExtResource("6_player")]
-
-[node name="LightingLayer" type="Node2D" parent="."]
-script = ExtResource("16_lighting")
 
 [node name="VfxManager" type="Node2D" parent="."]
 script = ExtResource("7_vfx")
