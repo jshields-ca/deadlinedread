@@ -53,8 +53,8 @@ void fragment() {
 			texture(screen_texture, clamp(s + vec2(step_px.x, -step_px.y), vec2(0.001), vec2(0.999))).rgb +
 			texture(screen_texture, clamp(s + vec2(-step_px.x, -step_px.y), vec2(0.001), vec2(0.999))).rgb
 		) * 0.25;
-		vec3 glow = max(blur - vec3(0.28), vec3(0.0));
-		col += glow * 0.42;
+		vec3 glow = max(blur - vec3(0.52), vec3(0.0));
+		col += glow * 0.28;
 
 		// Curved horizontal CRT scanlines following warped suv.y
 		float scan = 0.5 + 0.5 * sin(suv.y * 270.0 * 3.14159265);

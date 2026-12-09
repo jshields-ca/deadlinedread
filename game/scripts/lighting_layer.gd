@@ -78,19 +78,19 @@ func step_lighting(
 	# Wizard staff lantern bloom + active powerup aura tint
 	var wizard_col := Color("#48f5ff")
 	var wizard_rad: float = 96.0
-	var wizard_alpha: float = 0.34
+	var wizard_alpha: float = 0.16
 	if player.construction_timer > 0.0:
 		wizard_col = Color("#facc15")
 		wizard_rad = 136.0
-		wizard_alpha = 0.48
+		wizard_alpha = 0.28
 	elif player.green_tea_timer > 0.0:
 		wizard_col = Color("#34d399")
 		wizard_rad = 120.0
-		wizard_alpha = 0.42
+		wizard_alpha = 0.24
 	elif player.espresso_timer > 0.0:
 		wizard_col = Color("#fbbf24")
 		wizard_rad = 128.0
-		wizard_alpha = 0.44
+		wizard_alpha = 0.24
 	_glows.append({"pos": player.global_position, "radius": wizard_rad, "color": wizard_col, "alpha": wizard_alpha})
 
 	for g in weapon_system.get_glow_points():
