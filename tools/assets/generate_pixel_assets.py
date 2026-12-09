@@ -961,29 +961,88 @@ def build_entity_sprites(sprites_dir: pathlib.Path) -> None:
         scale=3,
     ).save(props_dir / "prop_capacitor_circuit.png")
 
-    crate_grid = [
-        "................",
-        "..yyyyyyyyyyyy..",
-        ".yddddddddddddy.",
-        ".ydyyddddddyydy.",
-        ".yddyyddddyyddy.",
-        ".ydddyyccyydddy.",
-        ".yddddyccyddddy.",
-        ".yddddyccyddddy.",
-        ".ydddyyccyydddy.",
-        ".yddyyddddyyddy.",
-        ".ydyyddddddyydy.",
-        ".yddddddddddddy.",
-        "..yyyyyyyyyyyy..",
-        "................",
-        "................",
-        "................",
-    ]
-    render_pixel_grid(
-        crate_grid,
-        {"y": _rgba("#f59e0b"), "d": _rgba("#45270b"), "c": _rgba("#00e5ff")},
-        scale=2,
-    ).save(props_dir / "prop_crate.png")
+    crate_pal = {
+        "g": _rgba("#fde047"),   # Specular gold lid highlight
+        "y": _rgba("#f59e0b"),   # Lit amber hull
+        "b": _rgba("#b45309"),   # Midtone bronze
+        "d": _rgba("#78350f"),   # Deep shadow slat
+        "s": _rgba("#475569"),   # Steel corner bracket / rivet
+        "l": _rgba("#94a3b8"),   # Rivet specular
+        "c": _rgba("#00e5ff"),   # Cyan energy lock / fissure
+        "k": _rgba("#0b0e14"),   # Fracture crack dark
+        "w": WHITE,
+    }
+
+    def make_crate_frame(stage: int) -> Image.Image:
+        grid = [["."] * 32 for _ in range(32)]
+
+        def plot(x: int, y: int, ch: str) -> None:
+            if 0 <= x < 32 and 0 <= y < 32:
+                grid[y][x] = ch
+
+        def rect(x0: int, y0: int, x1: int, y1: int, ch: str) -> None:
+            for yy in range(y0, y1 + 1):
+                for xx in range(x0, x1 + 1):
+                    plot(xx, yy, ch)
+
+        # 3/4 Top Lid (y=4..10)
+        rect(5, 4, 26, 10, "y")
+        rect(5, 4, 26, 5, "g")
+        rect(5, 4, 6, 10, "g")
+        rect(7, 6, 24, 9, "b")
+        rect(8, 7, 23, 8, "y")
+        # Front Face (y=11..27)
+        rect(5, 11, 26, 27, "b")
+        rect(5, 11, 26, 11, "g")  # lid lip highlight
+        rect(7, 13, 24, 25, "d")
+        # Diagonal & vertical crate slats on front panel
+        for sx in (10, 15, 16, 21):
+            rect(sx, 13, sx, 25, "b")
+        rect(6, 13, 25, 14, "y")
+        rect(6, 25, 25, 26, "d")
+
+        # Steel armored corner brackets & rivets
+        for bx0, by0 in ((5, 4), (24, 4), (5, 11), (24, 11), (5, 25), (24, 25)):
+            rect(bx0, by0, bx0 + 2, by0 + 2, "s")
+            plot(bx0 + 1, by0 + 1, "l")
+
+        # Glowing cyan core lock (x=13..18, y=16..22)
+        rect(12, 15, 19, 23, "s")
+        rect(13, 16, 18, 22, "c")
+        rect(14, 17, 17, 21, "w" if stage == 2 else "c")
+        plot(15, 18, "w")
+        plot(16, 18, "w")
+
+        if stage >= 1:
+            # Cracked stage: diagonal dark fractures + leaking cyan energy + chipped top-right
+            for step, (cx, cy) in enumerate(((19, 8), (20, 9), (21, 10), (22, 12), (21, 13), (20, 14), (19, 15))):
+                plot(cx, cy, "c" if step % 2 == 0 else "k")
+            for cx, cy in ((8, 22), (9, 21), (10, 20), (11, 19), (12, 19)):
+                plot(cx, cy, "k")
+                plot(cx, cy + 1, "c")
+            # Chip top-right corner
+            plot(26, 4, ".")
+            plot(26, 5, ".")
+
+        if stage >= 2:
+            # Critical stage: wide glowing cyan/gold fissures bursting across lid & slats
+            for fx, fy in ((8, 5), (9, 6), (10, 7), (11, 8), (12, 9), (13, 10), (14, 11), (14, 12)):
+                plot(fx, fy, "c")
+                plot(fx + 1, fy, "g")
+            for fx, fy in ((19, 19), (20, 20), (21, 21), (22, 22), (23, 23), (24, 24)):
+                plot(fx, fy, "w" if fx % 2 == 0 else "c")
+                plot(fx, fy - 1, "k")
+            # Additional side notch splintering
+            plot(5, 17, ".")
+            plot(26, 19, ".")
+            rect(14, 10, 17, 11, "w")
+
+        rows = ["".join(r) for r in grid]
+        return render_pixel_grid(rows, crate_pal, scale=1, auto_outline=True)
+
+    crate_frames = [make_crate_frame(s) for s in range(3)]
+    crate_frames[0].save(props_dir / "prop_crate.png")
+    pack_horizontal_strip(crate_frames).save(props_dir / "prop_crate_sheet.png")
 
     espresso_grid = [
         "............",

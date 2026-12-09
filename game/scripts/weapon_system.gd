@@ -133,13 +133,13 @@ func step_weapons(
 ) -> void:
 	_specials.advance_time(delta)
 	if has_weapon("homing"):
-		_step_homing(delta, player, enemy_manager, boss_manager)
+		_step_homing(delta, player, enemy_manager, boss_manager, arena_props)
 	if has_weapon("orbiting"):
 		_step_orbiting(delta, player, enemy_manager, vfx, arena_props, boss_manager)
 	if has_weapon("pulse"):
 		_step_pulse(delta, player, enemy_manager, vfx, arena_props, boss_manager)
 	if has_weapon("codespray"):
-		_step_codespray(delta, player, enemy_manager, boss_manager)
+		_step_codespray(delta, player, enemy_manager, boss_manager, arena_props)
 	if has_weapon("git_revert"):
 		var fired: bool = _specials.step_git_revert(
 			delta, player, weapon_configs["git_revert"] as Dictionary,
@@ -199,30 +199,12 @@ func _build_initial_state(weapon_id: String, cfg: Dictionary) -> Dictionary:
 	return base
 
 
-func _find_target_pos(
-	origin: Vector2,
-	enemy_manager: EnemyManager,
-	boss_manager: BossManager,
-	max_range: float = INF
-) -> Vector2:
-	var best_pos := Vector2.INF
-	var best_sq: float = max_range * max_range if max_range < INF else INF
-	var closest: Enemy = enemy_manager.find_closest_enemy(origin, max_range)
-	if closest != null:
-		best_pos = closest.global_position
-		best_sq = origin.distance_squared_to(best_pos)
-	if boss_manager != null:
-		var bpos: Vector2 = boss_manager.find_closest_boss_pos(origin, max_range)
-		if bpos != Vector2.INF and origin.distance_squared_to(bpos) < best_sq:
-			best_pos = bpos
-	return best_pos
-
-
 func _step_homing(
 	delta: float,
 	player: Player,
 	enemy_manager: EnemyManager,
-	boss_manager: BossManager
+	boss_manager: BossManager,
+	arena_props: ArenaProps = null
 ) -> void:
 	var cfg: Dictionary = weapon_configs["homing"] as Dictionary
 	var st: Dictionary = weapon_states["homing"] as Dictionary
@@ -232,7 +214,9 @@ func _step_homing(
 	if float(st["cooldown_timer"]) < cd:
 		return
 
-	var target_pos: Vector2 = _find_target_pos(player.global_position, enemy_manager, boss_manager)
+	var target_pos: Vector2 = WeaponSpecials.find_target_pos(
+		player.global_position, enemy_manager, boss_manager, INF, arena_props
+	)
 	if target_pos == Vector2.INF:
 		return
 
@@ -388,7 +372,8 @@ func _step_codespray(
 	delta: float,
 	player: Player,
 	enemy_manager: EnemyManager,
-	boss_manager: BossManager
+	boss_manager: BossManager,
+	arena_props: ArenaProps = null
 ) -> void:
 	var cfg: Dictionary = weapon_configs["codespray"] as Dictionary
 	var st: Dictionary = weapon_states["codespray"] as Dictionary
@@ -399,7 +384,9 @@ func _step_codespray(
 		return
 
 	var max_range: float = float(st["range"]) * (1.28 if evolved else 1.0)
-	var closest_pos: Vector2 = _find_target_pos(player.global_position, enemy_manager, boss_manager, max_range)
+	var closest_pos: Vector2 = WeaponSpecials.find_target_pos(
+		player.global_position, enemy_manager, boss_manager, max_range, arena_props, max_range
+	)
 	if closest_pos == Vector2.INF:
 		return
 
@@ -453,7 +440,9 @@ func _step_projectiles(
 		var spd: float = float(p["speed"])
 
 		if bool(p["homing"]):
-			var target_pos: Vector2 = _find_target_pos(pos, enemy_manager, boss_manager)
+			var target_pos: Vector2 = WeaponSpecials.find_target_pos(
+				pos, enemy_manager, boss_manager, INF, arena_props
+			)
 			if target_pos != Vector2.INF:
 				var desired: float = (target_pos - pos).angle()
 				var current: float = vel.angle()

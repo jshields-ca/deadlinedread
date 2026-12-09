@@ -20,6 +20,7 @@ const PROP_PATHS: Dictionary = {
 	"code": "res://assets/props/prop_rack_code.png",
 	"circuit": "res://assets/props/prop_capacitor_circuit.png",
 	"crate": "res://assets/props/prop_crate.png",
+	"crate_sheet": "res://assets/props/prop_crate_sheet.png",
 }
 
 const PICKUP_PATHS: Dictionary = {

@@ -19,7 +19,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### 🌊 Wave Director, Arena Obstacles, Powerups & Feature Request (`REQ`)
 - **Scripted 10-Minute Wave Director (`game/data/waves.json`, `WaveDirector`):** Drives escalating waves from *Sprint Kickoff* (`0:00`) through *Friday 5PM Prod Deploy* (`10:00`) with centered HUD Wave Banners, alert SFX, and scripted burst formations (*Creep Ring*, *REQ Squad*, *Scope Encirclement*, *Overflow Rush*).
-- **Procedural Arena Obstacles & Destructible Data Crates (`ArenaProps`):** Generates sparse biome-specific solid props (*Blueprint Pillars*, *Code Server Racks*, *PCB Capacitors*) with smooth circle slide collision plus destructible *Data Crates* that shatter into powerups or XP clusters.
+- **Procedural Arena Obstacles & Destructible Data Crates (`ArenaProps`, `prop_crate_sheet.png`):** Generates sparse biome-specific solid props (*Blueprint Pillars*, *Code Server Racks*, *PCB Capacitors*) with smooth circle slide collision plus native `32×32` 3-stage cracked *Data Crates* featuring hit shake/squash, enemy-first weapon fallback targeting when no bugs are nearby, bouncing debris shards on shatter, and pulsing loot glow.
 - **Random Arena Powerups (`PickupManager`):** Added bobbing neon *Espresso Shot* (+18 HP & +35% speed for 6.5s), *`git pull` Magnet* (vacuums all arena XP gems), and *`rm -rf` Purge* (screen-wide shockwave clearing visible bugs).
 - **New Enemy — Feature Request (`REQ`):** High-priority neon magenta/gold drone that projects a pulsing speed aura (`+38%` movement speed) onto nearby bugs.
 
