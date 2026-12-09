@@ -229,7 +229,7 @@ func _enter_state(next_state: GameState) -> void:
 	game_over_overlay.visible = (next_state == GameState.GAME_OVER)
 	victory_overlay.visible = (next_state == GameState.VICTORY)
 	get_tree().paused = (next_state != GameState.PLAYING)
-	audio_manager.set_music_ducked(next_state != GameState.PLAYING)
+	audio_manager.set_music_ducked(next_state != GameState.PLAYING and next_state != GameState.TITLE)
 
 	if next_state != GameState.PLAYING:
 		joystick.reset()
@@ -237,6 +237,7 @@ func _enter_state(next_state: GameState) -> void:
 
 	match next_state:
 		GameState.TITLE:
+			audio_manager.play_title_music()
 			start_button.grab_focus()
 		GameState.PAUSED:
 			resume_button.grab_focus()
@@ -427,13 +428,13 @@ func _on_wave_changed(wave_name: String, burst_event: String) -> void:
 		audio_manager.play_sfx("wave_alert")
 
 
-func _on_boss_spawned(_boss_id: String, boss_name: String, max_hp: float) -> void:
+func _on_boss_spawned(boss_id: String, boss_name: String, max_hp: float) -> void:
 	boss_name_label.text = boss_name
 	boss_hp_bar.max_value = maxf(1.0, max_hp)
 	boss_hp_bar.value = max_hp
 	boss_bar_margin.visible = true
 	audio_manager.play_sfx("boss_siren")
-	audio_manager.play_boss_music()
+	audio_manager.play_boss_music(boss_id)
 	_trigger_shake(7.5)
 
 

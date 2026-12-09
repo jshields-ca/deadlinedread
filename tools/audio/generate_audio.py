@@ -359,7 +359,7 @@ def _synth_zone_track(
 def generate_music_tracks(music_dir: pathlib.Path, overwrite: bool = False) -> None:
     """Generate 3 fallback seamless 16-bar per-biome soundtracks without overwriting custom tracks."""
     bp_path = music_dir / "bgm_blueprint.wav"
-    if overwrite or not bp_path.exists():
+    if overwrite or (not bp_path.exists() and not bp_path.with_suffix(".ogg").exists()):
         # 1. Blueprint Biome — 122 BPM D-minor Architectural Arp-Electro
         _synth_zone_track(
             bp_path,
@@ -381,7 +381,7 @@ def generate_music_tracks(music_dir: pathlib.Path, overwrite: bool = False) -> N
         )
 
     code_path = music_dir / "bgm_code.wav"
-    if overwrite or not code_path.exists():
+    if overwrite or (not code_path.exists() and not code_path.with_suffix(".ogg").exists()):
         # 2. Code Matrix Biome — 128 BPM A-minor Dark Cyber-Chiptune
         _synth_zone_track(
             code_path,
@@ -403,7 +403,7 @@ def generate_music_tracks(music_dir: pathlib.Path, overwrite: bool = False) -> N
         )
 
     circuit_path = music_dir / "bgm_circuit.wav"
-    if overwrite or not circuit_path.exists():
+    if overwrite or (not circuit_path.exists() and not circuit_path.with_suffix(".ogg").exists()):
         # 3. PCB Circuit Biome — 132 BPM E-minor Industrial Acid-Synth
         _synth_zone_track(
             circuit_path,

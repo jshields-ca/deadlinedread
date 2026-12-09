@@ -3,12 +3,13 @@
 
 Supports 16-bit PCM, 24-bit PCM, 32-bit PCM, and 32-bit IEEE Float WAV files.
 Trims leading/trailing silence, applies equal-power loop crossfading, normalizes to
--1.5 dBFS, and writes bgm_<zone>.ogg (if ffmpeg is installed) or seamless 16-bit WAV
-with Godot native loop .wav.import metadata.
+-1.5 dBFS, and writes compact seamless bgm_<zone>.ogg loops via soundfile/ffmpeg
+(or 16-bit WAV + Godot native loop metadata as fallback).
 
 Usage:
   python tools/audio/import_music.py
   python tools/audio/import_music.py --input path/to/track.wav --zone blueprint
+  python tools/audio/import_music.py --fix-imports
 """
 
 from __future__ import annotations
@@ -23,7 +24,12 @@ import wave
 
 import numpy as np
 
-SUPPORTED_ZONES = ("blueprint", "code", "circuit", "boss", "title")
+try:
+    import soundfile as sf
+except ImportError:  # Optional fallback if soundfile is not installed
+    sf = None
+
+SUPPORTED_ZONES = ("blueprint", "code", "circuit", "boss_1", "boss_2", "boss", "title")
 TARGET_SR = 44100
 
 
@@ -84,7 +90,7 @@ def read_wav_flexible(path: pathlib.Path) -> tuple[np.ndarray, int]:
 
 
 def resample_audio(audio: np.ndarray, src_sr: int, dst_sr: int) -> np.ndarray:
-    """Linear-interpolated high-quality resample along time axis."""
+    """Linear-interpolated resample along time axis."""
     if src_sr == dst_sr or audio.shape[0] < 2:
         return audio
     n_src = audio.shape[0]
@@ -145,72 +151,156 @@ def write_wav_16bit(path: pathlib.Path, audio: np.ndarray, sample_rate: int) -> 
 
 def write_wav_import(wav_path: pathlib.Path, zone: str) -> None:
     import_path = pathlib.Path(str(wav_path) + ".import")
-    content = (
-        "[remap]\n\n"
-        'importer="wav"\n'
-        'type="AudioStreamWAV"\n\n'
-        "[deps]\n\n"
-        f'source_file="res://assets/audio/music/bgm_{zone}.wav"\n\n'
-        "[params]\n\n"
-        "force/8_bit=false\n"
-        "force/mono=false\n"
-        "force/max_rate=false\n"
-        "force/max_rate_hz=44100\n"
-        "edit/trim=false\n"
-        "edit/normalize=false\n"
-        "edit/loop_mode=1\n"
-        "edit/loop_begin=0\n"
-        "edit/loop_end=-1\n"
-        "compress/mode=0\n"
-    )
+    overrides = {
+        "edit/loop_mode=": "edit/loop_mode=1",
+        "edit/loop_begin=": "edit/loop_begin=0",
+        "edit/loop_end=": "edit/loop_end=-1",
+        "compress/mode=": "compress/mode=0",
+    }
     if import_path.exists():
-        lines = import_path.read_text(encoding="utf-8").splitlines()
-        out_lines: list[str] = []
-        overrides = {
-            "edit/loop_mode=": "edit/loop_mode=1",
-            "edit/loop_begin=": "edit/loop_begin=0",
-            "edit/loop_end=": "edit/loop_end=-1",
-            "compress/mode=": "compress/mode=0",
-        }
-        for line in lines:
-            replaced = False
-            for prefix, val in overrides.items():
-                if line.startswith(prefix):
-                    out_lines.append(val)
-                    replaced = True
-                    break
-            if not replaced:
-                out_lines.append(line)
-        import_path.write_text("\n".join(out_lines) + "\n", encoding="utf-8")
+        _patch_import_lines(import_path, overrides)
     else:
+        content = (
+            "[remap]\n\n"
+            'importer="wav"\n'
+            'type="AudioStreamWAV"\n\n'
+            "[deps]\n\n"
+            f'source_file="res://assets/audio/music/bgm_{zone}.wav"\n\n'
+            "[params]\n\n"
+            "force/8_bit=false\n"
+            "force/mono=false\n"
+            "force/max_rate=false\n"
+            "force/max_rate_hz=44100\n"
+            "edit/trim=false\n"
+            "edit/normalize=false\n"
+            "edit/loop_mode=1\n"
+            "edit/loop_begin=0\n"
+            "edit/loop_end=-1\n"
+            "compress/mode=0\n"
+        )
         import_path.write_text(content, encoding="utf-8")
+
+
+def write_ogg_import(ogg_path: pathlib.Path, zone: str) -> None:
+    import_path = pathlib.Path(str(ogg_path) + ".import")
+    overrides = {
+        "loop=": "loop=true",
+        "loop_offset=": "loop_offset=0",
+    }
+    if import_path.exists():
+        _patch_import_lines(import_path, overrides)
+    else:
+        content = (
+            "[remap]\n\n"
+            'importer="oggvorbisstr"\n'
+            'type="AudioStreamOggVorbis"\n\n'
+            "[deps]\n\n"
+            f'source_file="res://assets/audio/music/bgm_{zone}.ogg"\n\n'
+            "[params]\n\n"
+            "loop=true\n"
+            "loop_offset=0\n"
+            "bpm=0\n"
+            "beat_count=0\n"
+            "bar_beats=4\n"
+        )
+        import_path.write_text(content, encoding="utf-8")
+
+
+def _patch_import_lines(import_path: pathlib.Path, overrides: dict[str, str]) -> None:
+    lines = import_path.read_text(encoding="utf-8").splitlines()
+    out_lines: list[str] = []
+    seen: set[str] = set()
+    for line in lines:
+        replaced = False
+        for prefix, val in overrides.items():
+            if line.startswith(prefix):
+                out_lines.append(val)
+                seen.add(prefix)
+                replaced = True
+                break
+        if not replaced:
+            out_lines.append(line)
+    for prefix, val in overrides.items():
+        if prefix not in seen:
+            out_lines.append(val)
+    import_path.write_text("\n".join(out_lines) + "\n", encoding="utf-8")
 
 
 def infer_zone(filename: str) -> str | None:
     lower = filename.lower()
-    for zone in SUPPORTED_ZONES:
-        if zone in lower:
-            return zone
+    if "title" in lower:
+        return "title"
+    if "cyber-wizard" in lower or "cyber_wizard" in lower or "blueprint" in lower:
+        return "blueprint"
+    if "code" in lower:
+        return "code"
+    if "circuit" in lower or "pcb" in lower:
+        return "circuit"
+    if "boss" in lower:
+        if "1" in lower:
+            return "boss_1"
+        if "2" in lower:
+            return "boss_2"
+        return "boss"
     return None
 
 
 def import_track(src: pathlib.Path, music_dir: pathlib.Path, zone: str, crossfade: float, fmt: str) -> None:
     audio, sr = read_wav_flexible(src)
     looped = process_loop(audio, sr, crossfade_sec=crossfade)
+    music_dir.mkdir(parents=True, exist_ok=True)
+    duration_sec = looped.shape[0] / float(TARGET_SR)
+
+    can_sf_ogg = sf is not None and sf.check_format("OGG", "VORBIS")
+    ffmpeg = shutil.which("ffmpeg")
+    if fmt in ("auto", "ogg") and (can_sf_ogg or ffmpeg):
+        ogg_out = music_dir / f"bgm_{zone}.ogg"
+        if can_sf_ogg:
+            with sf.SoundFile(
+                str(ogg_out),
+                mode="w",
+                samplerate=TARGET_SR,
+                channels=looped.shape[1],
+                format="OGG",
+                subtype="VORBIS",
+            ) as ogg_file:
+                for start in range(0, looped.shape[0], 65536):
+                    ogg_file.write(looped[start : start + 65536])
+        else:
+            tmp_wav = music_dir / f".tmp_bgm_{zone}.wav"
+            write_wav_16bit(tmp_wav, looped, TARGET_SR)
+            subprocess.run(
+                [ffmpeg, "-y", "-i", str(tmp_wav), "-c:a", "libvorbis", "-q:a", "6", str(ogg_out)],
+                check=True,
+            )
+            tmp_wav.unlink(missing_ok=True)
+        write_ogg_import(ogg_out, zone)
+        mb = ogg_out.stat().st_size / (1024.0 * 1024.0)
+        print(f"Imported [{zone}] -> {ogg_out.name} ({duration_sec:.1f}s, {mb:.2f} MB seamless OGG)")
+        return
+
+    if fmt == "ogg":
+        raise RuntimeError("OGG requested but neither soundfile (OGG/VORBIS) nor ffmpeg is available.")
+
     wav_out = music_dir / f"bgm_{zone}.wav"
     write_wav_16bit(wav_out, looped, TARGET_SR)
+    write_wav_import(wav_out, zone)
+    mb = wav_out.stat().st_size / (1024.0 * 1024.0)
+    print(f"Imported [{zone}] -> {wav_out.name} ({duration_sec:.1f}s, {mb:.2f} MB seamless WAV)")
 
-    ffmpeg = shutil.which("ffmpeg")
-    if fmt in ("auto", "ogg") and ffmpeg:
-        ogg_out = music_dir / f"bgm_{zone}.ogg"
-        subprocess.run(
-            [ffmpeg, "-y", "-i", str(wav_out), "-c:a", "libvorbis", "-q:a", "6", str(ogg_out)],
-            check=True,
-        )
-        print(f"Imported [{zone}] -> {ogg_out} ({looped.shape[0] / TARGET_SR:.1f}s seamless OGG)")
-    else:
-        write_wav_import(wav_out, zone)
-        print(f"Imported [{zone}] -> {wav_out} ({looped.shape[0] / TARGET_SR:.1f}s seamless WAV)")
+
+def fix_existing_imports(music_dir: pathlib.Path) -> int:
+    fixed = 0
+    for ogg_file in sorted(music_dir.glob("bgm_*.ogg")):
+        zone = ogg_file.stem.removeprefix("bgm_")
+        write_ogg_import(ogg_file, zone)
+        fixed += 1
+    for wav_file in sorted(music_dir.glob("bgm_*.wav")):
+        zone = wav_file.stem.removeprefix("bgm_")
+        write_wav_import(wav_file, zone)
+        fixed += 1
+    print(f"Verified seamless loop params across {fixed} music import file(s).")
+    return 0
 
 
 def main() -> int:
@@ -218,12 +308,16 @@ def main() -> int:
     parser.add_argument("--input", type=pathlib.Path, help="Single input WAV file to import")
     parser.add_argument("--zone", choices=SUPPORTED_ZONES, help="Target game zone for --input")
     parser.add_argument("--crossfade", type=float, default=1.2, help="Loop crossfade duration in seconds")
-    parser.add_argument("--format", choices=("auto", "wav", "ogg"), default="wav", help="Output format")
+    parser.add_argument("--format", choices=("auto", "wav", "ogg"), default="auto", help="Output format")
+    parser.add_argument("--fix-imports", action="store_true", help="Ensure all bgm_*.ogg/.wav .import files loop")
     args = parser.parse_args()
 
     repo_root = pathlib.Path(__file__).resolve().parent.parent.parent
     raw_dir = repo_root / "tools" / "audio" / "raw_music"
     music_dir = repo_root / "game" / "assets" / "audio" / "music"
+
+    if args.fix_imports:
+        return fix_existing_imports(music_dir)
 
     if args.input:
         zone = args.zone or infer_zone(args.input.stem)
@@ -235,14 +329,14 @@ def main() -> int:
 
     wavs = sorted(raw_dir.glob("*.wav"))
     if not wavs:
-        print(f"No raw WAV files found in {raw_dir}. Drop Flow Music exports named blueprint/code/circuit/boss.wav")
+        print(f"No raw WAV files found in {raw_dir}.")
         return 0
 
     imported = 0
     for wav_file in wavs:
         zone = infer_zone(wav_file.stem)
         if not zone:
-            print(f"Skipping {wav_file.name}: filename must contain one of {', '.join(SUPPORTED_ZONES)}")
+            print(f"Skipping {wav_file.name}: could not infer zone")
             continue
         import_track(wav_file, music_dir, zone, args.crossfade, args.format)
         imported += 1

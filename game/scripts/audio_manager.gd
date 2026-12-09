@@ -49,6 +49,14 @@ const BIOME_MUSIC_CANDIDATES: Dictionary = {
 		"res://assets/audio/music/bgm_circuit.ogg",
 		"res://assets/audio/music/bgm_circuit.wav",
 	],
+	"boss_1": [
+		"res://assets/audio/music/bgm_boss_1.ogg",
+		"res://assets/audio/music/bgm_boss_1.wav",
+	],
+	"boss_2": [
+		"res://assets/audio/music/bgm_boss_2.ogg",
+		"res://assets/audio/music/bgm_boss_2.wav",
+	],
 	"boss": [
 		"res://assets/audio/music/bgm_boss.ogg",
 		"res://assets/audio/music/bgm_boss.wav",
@@ -127,11 +135,24 @@ func play_biome_music(biome_id: String) -> void:
 	_play_track(target_id)
 
 
-func play_boss_music() -> void:
+func play_title_music() -> void:
 	if _music_player == null:
 		return
-	if _music_streams.has("boss"):
+	if _music_streams.has("title"):
+		_play_track("title")
+
+
+func play_boss_music(boss_id: String = "") -> void:
+	if _music_player == null:
+		return
+	if boss_id == "legacy_monolith" and _music_streams.has("boss_1"):
+		_play_track("boss_1")
+	elif boss_id == "prod_deploy" and _music_streams.has("boss_2"):
+		_play_track("boss_2")
+	elif _music_streams.has("boss"):
 		_play_track("boss")
+	elif _music_streams.has("boss_1"):
+		_play_track("boss_1")
 
 
 func resume_biome_music() -> void:
