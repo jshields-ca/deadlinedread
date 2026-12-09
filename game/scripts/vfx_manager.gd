@@ -94,6 +94,24 @@ func add_tank_shockwave(pos: Vector2, color: Color) -> void:
 	queue_redraw()
 
 
+func add_evolution_burst(pos: Vector2) -> void:
+	_spawn_burst(pos, Color("#ffe600"), 22, Vector2(110.0, 260.0), Vector2(3.5, 6.5), Vector2(0.45, 0.80))
+	_spawn_burst(pos, Color("#48f5ff"), 14, Vector2(90.0, 220.0), Vector2(3.0, 5.5), Vector2(0.40, 0.72))
+	_spawn_burst(pos, Color.WHITE, 10, Vector2(70.0, 170.0), Vector2(3.0, 5.0), Vector2(0.30, 0.55))
+	_shockwaves.append({"pos": pos, "color": Color("#ffe600"), "max_radius": 215.0, "duration": 0.62, "age": 0.0})
+	_shockwaves.append({"pos": pos, "color": Color("#48f5ff"), "max_radius": 152.0, "duration": 0.48, "age": 0.0})
+	_shockwaves.append({"pos": pos, "color": Color.WHITE, "max_radius": 96.0, "duration": 0.34, "age": 0.0})
+	queue_redraw()
+
+
+func add_evo_impact(pos: Vector2, color: Color) -> void:
+	_spawn_burst(pos, Color.WHITE, 3, Vector2(75.0, 155.0), Vector2(2.5, 4.0), Vector2(0.14, 0.24))
+	_spawn_burst(pos, color, 2, Vector2(75.0, 145.0), Vector2(2.5, 4.2), Vector2(0.14, 0.24))
+	if _shockwaves.size() < 40:
+		_shockwaves.append({"pos": pos, "color": color, "max_radius": 26.0, "duration": 0.16, "age": 0.0})
+	queue_redraw()
+
+
 func add_damage_number(pos: Vector2, amount: float, color: Color = Color.WHITE) -> void:
 	if not show_damage_numbers:
 		return

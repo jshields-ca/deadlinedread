@@ -60,10 +60,10 @@ func step_git_revert(
 		var count: int = int(st.get("boomerang_count", 1)) + (1 if evolved else 0)
 		var dmg: float = float(cfg.get("base_damage", 18.0)) * player.global_damage_multiplier * float(st["damage_mult"])
 		if evolved:
-			dmg *= 1.65
+			dmg *= 1.85
 		var spd: float = float(cfg.get("base_speed", 330.0)) * (1.15 if evolved else 1.0)
 		var out_time: float = float(cfg.get("base_out_time", 0.55)) * (1.15 if evolved else 1.0)
-		var rad: float = 16.0 if evolved else 11.0
+		var rad: float = 22.0 if evolved else 11.0
 		for i in range(count):
 			var spread: float = (float(i) - float(count - 1) * 0.5) * 0.34
 			var dir: Vector2 = base_dir.rotated(spread)
@@ -78,6 +78,7 @@ func step_git_revert(
 				"returning": false,
 				"spin": 0.0,
 				"evolved": evolved,
+				"trail": [player.global_position],
 				"hit_cd": {},
 			})
 
@@ -113,7 +114,7 @@ func step_firewall(
 		var dur: float = float(cfg.get("base_duration", 3.4)) * dur_scale
 		var dmg: float = float(cfg.get("base_damage", 11.0)) * player.global_damage_multiplier * float(st["damage_mult"])
 		if evolved:
-			dmg *= 1.65
+			dmg *= 1.85
 		_fire_tiles.append({
 			"pos": player.global_position,
 			"radius": rad,
@@ -146,21 +147,23 @@ func step_gc_drone(
 	var target_count: int = int(st.get("drone_count", 1)) + (1 if evolved else 0)
 	while _drones.size() < target_count:
 		var ang: float = (float(_drones.size()) / float(maxi(1, target_count))) * TAU
+		var spawn_p: Vector2 = player.global_position + Vector2.from_angle(ang) * 44.0
 		_drones.append({
-			"pos": player.global_position + Vector2.from_angle(ang) * 44.0,
+			"pos": spawn_p,
 			"hit_cd": {},
 			"orbit_phase": ang,
 			"evolved": evolved,
 			"return_timer": 0.0,
 			"returning": false,
 			"anchor_pos": player.global_position,
+			"trail": [spawn_p],
 		})
 
 	var spd: float = float(cfg.get("base_speed", 185.0)) * float(st.get("speed_mult", 1.0)) * (1.2 if evolved else 1.0)
 	var rad: float = float(cfg.get("base_radius", 14.0)) * (1.25 if evolved else 1.0)
 	var dmg: float = float(cfg.get("base_damage", 10.0)) * player.global_damage_multiplier * float(st["damage_mult"])
 	if evolved:
-		dmg *= 1.4
+		dmg *= 1.65
 	var hit_interval: float = float(cfg.get("hit_cooldown", 0.52)) * (0.8 if evolved else 1.0)
 	var leash_r: float = float(cfg.get("base_leash_radius", 175.0)) * (1.15 if evolved else 1.0)
 	var return_pause: float = float(cfg.get("return_pause", 0.42)) * (0.67 if evolved else 1.0)
@@ -197,6 +200,10 @@ func step_gc_drone(
 		if offset.length() > leash_r + 24.0:
 			dpos = player.global_position + offset.normalized() * (leash_r + 24.0)
 		dr["pos"] = dpos
+		if evolved:
+			if not dr.has("trail"):
+				dr["trail"] = []
+			WeaponVfx.push_trail(dr["trail"] as Array, dpos, 6)
 
 		var cds: Dictionary = dr["hit_cd"] as Dictionary
 		_tick_cd_dict(cds, delta)
@@ -216,6 +223,8 @@ func step_gc_drone(
 		if struck_threat and ret_t <= 0.0:
 			dr["return_timer"] = return_pause
 			dr["returning"] = true
+		if struck_threat and evolved and vfx != null:
+			vfx.add_evo_impact(dpos, Color("#39ff14"))
 		if arena_props != null:
 			arena_props.damage_crates_in_radius(dpos, rad, dmg * delta * 2.0, vfx)
 
@@ -223,7 +232,8 @@ func step_gc_drone(
 func draw_all(canvas: CanvasItem) -> void:
 	var shadow_tex: Texture2D = SpriteCache.get_shadow_tex()
 
-	# Firewall animated flames, glowing ember bed & plasma base ring
+	# Firewall animated flames, Zero-Trust Mesh laser links & plasma base rings
+	WeaponVfx.draw_firewall_mesh(canvas, _fire_tiles, _anim_time)
 	for tile in _fire_tiles:
 		var pos: Vector2 = tile["pos"] as Vector2
 		var rad: float = float(tile["radius"])
@@ -256,29 +266,36 @@ func draw_all(canvas: CanvasItem) -> void:
 			canvas.draw_texture_rect_region(_tex_firewall_sheet, Rect2(-sz * 0.5, -sz * 0.55, sz, sz), src, tint)
 			canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-	# Git Revert spinning boomerangs with arcane spin halo
+	# Git Revert spinning boomerangs / Force Push --hard solar saw-discs
 	for b in _boomerangs:
 		var pos: Vector2 = b["pos"] as Vector2
 		var evolved: bool = bool(b["evolved"])
-		var sz: float = 28.0 if evolved else 20.0
+		if evolved:
+			if shadow_tex != null:
+				canvas.draw_texture_rect(
+					shadow_tex, Rect2(pos + Vector2(-13.0, 12.0), Vector2(26.0, 10.0)), false, Color(1, 1, 1, 0.7)
+				)
+			WeaponVfx.draw_evolved_boomerang(canvas, b, _tex_boomerang)
+			continue
+		var sz: float = 20.0
 		var spin: float = float(b["spin"])
-		var arc_col := Color("#ffe600") if evolved else Color("#00f5d4")
+		var arc_col := Color("#00f5d4")
 		if shadow_tex != null:
-			canvas.draw_texture_rect(shadow_tex, Rect2(pos + Vector2(-9.0, 9.0), Vector2(18.0, 7.0)), false, Color(1, 1, 1, 0.6))
+			canvas.draw_texture_rect(
+				shadow_tex, Rect2(pos + Vector2(-9.0, 9.0), Vector2(18.0, 7.0)), false, Color(1, 1, 1, 0.6)
+			)
 		canvas.draw_arc(pos, sz * 0.55, spin, spin + PI * 1.15, 12, Color(arc_col.r, arc_col.g, arc_col.b, 0.75), 2.0)
-		var tint: Color = Color("#ffe600") if evolved else Color.WHITE
 		if _tex_boomerang != null:
 			canvas.draw_set_transform(pos, spin, Vector2.ONE)
-			canvas.draw_texture_rect(_tex_boomerang, Rect2(-sz * 0.5, -sz * 0.5, sz, sz), false, tint)
+			canvas.draw_texture_rect(_tex_boomerang, Rect2(-sz * 0.5, -sz * 0.5, sz, sz), false, Color.WHITE)
 			canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		else:
 			canvas.draw_circle(pos, float(b["radius"]), Color("#00f5d4"))
 
-	# Garbage Collector animated hunter drones
+	# Garbage Collector animated hunter drones / Auto-Scaler Swarm interceptors
 	for dr in _drones:
 		var pos: Vector2 = dr["pos"] as Vector2
 		var evolved: bool = bool(dr["evolved"])
-		var sz: float = 28.0 if evolved else 22.0
 		var phase: float = float(dr["orbit_phase"])
 		var bob_y: float = sin(_anim_time * 6.0 + phase) * 2.5
 		if shadow_tex != null:
@@ -289,6 +306,10 @@ func draw_all(canvas: CanvasItem) -> void:
 				Color(1.0, 1.0, 1.0, 0.72)
 			)
 		var draw_pos: Vector2 = pos + Vector2(0.0, bob_y)
+		if evolved:
+			WeaponVfx.draw_evolved_drone(canvas, dr, draw_pos, _tex_drone_sheet, _anim_time)
+			continue
+		var sz: float = 22.0
 		if bool(dr.get("returning", false)):
 			var anchor: Vector2 = dr.get("anchor_pos", pos) as Vector2
 			canvas.draw_line(anchor, draw_pos, Color(0.22, 1.0, 0.35, 0.16), 1.0)
@@ -299,12 +320,11 @@ func draw_all(canvas: CanvasItem) -> void:
 			var fw: float = float(_tex_drone_sheet.get_width()) / float(fcount)
 			var fidx: int = int(_anim_time * 8.0) % fcount
 			var src := Rect2(float(fidx) * fw, 0.0, fw, fh)
-			var tint: Color = Color(0.75, 1.0, 0.95, 1.0) if evolved else Color.WHITE
 			canvas.draw_texture_rect_region(
 				_tex_drone_sheet,
 				Rect2(draw_pos - Vector2(sz, sz) * 0.5, Vector2(sz, sz)),
 				src,
-				tint
+				Color.WHITE
 			)
 		else:
 			canvas.draw_circle(draw_pos, 10.0, Color("#39ff14"))
@@ -333,10 +353,22 @@ func append_glow_points(out: Array[Dictionary]) -> void:
 			"alpha": (0.52 + 0.14 * flicker) * life_ratio,
 		})
 	for b in _boomerangs:
-		var col := Color("#ffe600") if bool(b["evolved"]) else Color("#00f5d4")
-		out.append({"pos": b["pos"] as Vector2, "radius": 34.0, "color": col, "alpha": 0.45})
+		var evo_b: bool = bool(b["evolved"])
+		var col := Color("#ffe600") if evo_b else Color("#00f5d4")
+		out.append({
+			"pos": b["pos"] as Vector2,
+			"radius": 60.0 if evo_b else 34.0,
+			"color": col,
+			"alpha": 0.68 if evo_b else 0.45,
+		})
 	for dr in _drones:
-		out.append({"pos": dr["pos"] as Vector2, "radius": 36.0, "color": Color("#39ff14"), "alpha": 0.4})
+		var evo_d: bool = bool(dr["evolved"])
+		out.append({
+			"pos": dr["pos"] as Vector2,
+			"radius": 56.0 if evo_d else 36.0,
+			"color": Color("#39ff14"),
+			"alpha": 0.65 if evo_d else 0.4,
+		})
 
 
 func _update_boomerangs(
@@ -350,8 +382,9 @@ func _update_boomerangs(
 	var i: int = _boomerangs.size() - 1
 	while i >= 0:
 		var b: Dictionary = _boomerangs[i]
+		var evo_b: bool = bool(b["evolved"])
 		b["age"] = float(b["age"]) + delta
-		b["spin"] = float(b["spin"]) + delta * 15.0
+		b["spin"] = float(b["spin"]) + delta * (21.0 if evo_b else 15.0)
 		var pos: Vector2 = b["pos"] as Vector2
 		var spd: float = float(b["speed"])
 		if not bool(b["returning"]):
@@ -367,6 +400,12 @@ func _update_boomerangs(
 				continue
 			pos += to_p.normalized() * (spd * 1.25) * delta
 		b["pos"] = pos
+		if evo_b:
+			if not b.has("trail"):
+				b["trail"] = []
+			WeaponVfx.push_trail(b["trail"] as Array, pos, 6)
+			if vfx != null and randf() < 0.45:
+				vfx.add_ember_spark(pos, Color("#ffe600"))
 
 		var rad: float = float(b["radius"])
 		var dmg: float = float(b["damage"])
@@ -377,11 +416,15 @@ func _update_boomerangs(
 			if hit_map.has(eid):
 				continue
 			hit_map[eid] = true
-			var kb: Vector2 = (b["dir"] as Vector2) * 85.0
+			var kb: Vector2 = (b["dir"] as Vector2) * (120.0 if evo_b else 85.0)
 			enemy_manager.damage_enemy(enemy, dmg, kb, vfx)
+			if evo_b and vfx != null:
+				vfx.add_evo_impact(pos, Color("#ffe600"))
 		if boss_manager != null and not hit_map.has(-99):
 			if boss_manager.damage_bosses_in_radius(pos, rad, dmg, vfx):
 				hit_map[-99] = true
+				if evo_b and vfx != null:
+					vfx.add_evo_impact(pos, Color("#ffe600"))
 		if arena_props != null:
 			arena_props.damage_crates_in_radius(pos, rad, dmg * delta * 5.0, vfx)
 		i -= 1
