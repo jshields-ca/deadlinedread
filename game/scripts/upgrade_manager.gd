@@ -71,32 +71,26 @@ func _is_eligible(upg: Dictionary, weapon_system: WeaponSystem, player: Player) 
 		return false
 
 	var category: String = str(upg.get("category", ""))
+	var w_id: String = str(upg.get("weapon_id", ""))
 	if category == "weapon_unlock":
-		var w_id: String = str(upg.get("weapon_id", ""))
 		return weapon_system.can_unlock_more() and not weapon_system.has_weapon(w_id)
 
 	if category == "weapon_upgrade":
-		var w_id: String = str(upg.get("weapon_id", ""))
 		if not weapon_system.has_weapon(w_id):
 			return false
 		var st: Dictionary = weapon_system.get_state(w_id)
 		var eff: Dictionary = upg.get("effect", {}) as Dictionary
 		var stat_name: String = str(eff.get("stat", ""))
-		if eff.has("max") and float(st.get(stat_name, 0.0)) >= float(eff["max"]):
-			return false
+		return not eff.has("max") or float(st.get(stat_name, 0.0)) < float(eff["max"])
 
 	if category == "weapon_evolution":
-		var w_id: String = str(upg.get("weapon_id", ""))
 		if not weapon_system.has_weapon(w_id) or weapon_system.is_evolved(w_id):
 			return false
 		var st: Dictionary = weapon_system.get_state(w_id)
 		var req_lv: int = int(upg.get("required_level", 4))
-		if int(st.get("level", 1)) < req_lv:
-			return false
 		var req_passive: String = str(upg.get("required_passive", ""))
-		if not req_passive.is_empty():
-			if player == null or not player.has_passive(req_passive):
-				return false
+		var has_pass: bool = req_passive.is_empty() or (player != null and player.has_passive(req_passive))
+		return int(st.get("level", 1)) >= req_lv and has_pass
 
 	return true
 

@@ -27,7 +27,6 @@ var xp_gain_multiplier: float = 1.0
 var pickup_radius_multiplier: float = 1.0
 var damage_reduction: float = 0.0
 var hp_regen_per_sec: float = 0.0
-var _regen_ui_timer: float = 0.0
 
 var level: int = 1
 var xp: float = 0.0
@@ -39,6 +38,7 @@ var touch_input: Vector2 = Vector2.ZERO
 var espresso_timer: float = 0.0
 var owned_passives: Dictionary = {}
 var _invuln_timer: float = 0.0
+var _regen_ui_timer: float = 0.0
 var _is_dead: bool = false
 var _anim_time: float = 0.0
 var _walk_bob_phase: float = 0.0
