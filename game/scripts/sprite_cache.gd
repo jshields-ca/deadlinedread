@@ -84,3 +84,7 @@ static func get_pickup_tex(pickup_id: String) -> Texture2D:
 	if not PICKUP_PATHS.has(pickup_id):
 		return null
 	return get_tex(str(PICKUP_PATHS[pickup_id]))
+
+
+static func get_shadow_tex() -> Texture2D:
+	return get_tex("res://assets/sprites/shadow_ellipse.png")

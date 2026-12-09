@@ -6,15 +6,24 @@ var _boomerangs: Array[Dictionary] = []
 var _fire_tiles: Array[Dictionary] = []
 var _drones: Array[Dictionary] = []
 var _last_fire_pos: Vector2 = Vector2.INF
+var _anim_time: float = 0.0
 var _tex_boomerang: Texture2D = null
-var _tex_firewall: Texture2D = null
-var _tex_drone: Texture2D = null
+var _tex_firewall_sheet: Texture2D = null
+var _tex_drone_sheet: Texture2D = null
 
 
 func load_textures() -> void:
 	_tex_boomerang = SpriteCache.get_tex("res://assets/sprites/proj_git_revert.png")
-	_tex_firewall = SpriteCache.get_tex("res://assets/sprites/fx_firewall_tile.png")
-	_tex_drone = SpriteCache.get_tex("res://assets/sprites/drone_gc.png")
+	_tex_firewall_sheet = SpriteCache.get_tex("res://assets/sprites/fx_firewall_sheet.png")
+	if _tex_firewall_sheet == null:
+		_tex_firewall_sheet = SpriteCache.get_tex("res://assets/sprites/fx_firewall_tile.png")
+	_tex_drone_sheet = SpriteCache.get_tex("res://assets/sprites/drone_gc_sheet.png")
+	if _tex_drone_sheet == null:
+		_tex_drone_sheet = SpriteCache.get_tex("res://assets/sprites/drone_gc.png")
+
+
+func advance_time(delta: float) -> void:
+	_anim_time += delta
 
 
 func reset() -> void:
@@ -22,6 +31,7 @@ func reset() -> void:
 	_fire_tiles.clear()
 	_drones.clear()
 	_last_fire_pos = Vector2.INF
+	_anim_time = 0.0
 
 
 func step_git_revert(
@@ -111,6 +121,9 @@ func step_firewall(
 			"tick_timer": 0.0,
 			"tick_interval": float(cfg.get("tick_interval", 0.38)) * (0.78 if evolved else 1.0),
 			"evolved": evolved,
+			"phase": randf() * TAU,
+			"flip_x": randf() < 0.5,
+			"ember_timer": randf_range(0.0, 0.25),
 		})
 
 	_update_fire_tiles(delta, enemy_manager, vfx, arena_props, boss_manager)
@@ -175,61 +188,119 @@ func step_gc_drone(
 
 
 func draw_all(canvas: CanvasItem) -> void:
-	# Firewall burning hazard tiles
+	var shadow_tex: Texture2D = SpriteCache.get_shadow_tex()
+
+	# Firewall animated flames, glowing ember bed & plasma base ring
 	for tile in _fire_tiles:
 		var pos: Vector2 = tile["pos"] as Vector2
 		var rad: float = float(tile["radius"])
-		var life_ratio: float = 1.0 - clampf(float(tile["age"]) / maxf(0.1, float(tile["lifetime"])), 0.0, 1.0)
+		var age: float = float(tile["age"])
+		var life_ratio: float = 1.0 - clampf(age / maxf(0.1, float(tile["lifetime"])), 0.0, 1.0)
+		var spawn_pop: float = clampf(age / 0.14, 0.25, 1.0)
+		var phase: float = float(tile.get("phase", 0.0))
+		var flicker: float = 0.88 + 0.12 * sin(_anim_time * 16.0 + phase)
 		var evolved: bool = bool(tile["evolved"])
-		var fill_c: Color = Color(1.0, 0.15, 0.45, 0.24 * life_ratio) if evolved else Color(1.0, 0.45, 0.0, 0.22 * life_ratio)
-		canvas.draw_circle(pos, rad, fill_c)
-		if _tex_firewall != null:
-			var sz: float = rad * 1.5
-			var tint := Color(1.0, 0.65, 0.9, 0.85 * life_ratio) if evolved else Color(1.0, 1.0, 1.0, 0.85 * life_ratio)
-			canvas.draw_texture_rect(_tex_firewall, Rect2(pos - Vector2(sz, sz) * 0.5, Vector2(sz, sz)), false, tint)
+		var base_col := Color(1.0, 0.18, 0.52) if evolved else Color(1.0, 0.42, 0.04)
+		var fade: float = life_ratio * flicker * spawn_pop
 
-	# Git Revert spinning boomerangs
+		# Glowing ember ground pool + outer scorching ring
+		canvas.draw_circle(pos, rad * 0.96, Color(base_col.r, base_col.g, base_col.b, 0.26 * fade))
+		canvas.draw_arc(pos, rad * 0.92, 0.0, TAU, 20, Color(1.0, 0.88, 0.28, 0.52 * fade), 1.6)
+		if evolved:
+			canvas.draw_arc(pos, rad * 1.08, 0.0, TAU, 22, Color(1.0, 0.22, 0.58, 0.6 * fade), 1.8)
+
+		if _tex_firewall_sheet != null:
+			var fh: float = maxf(1.0, float(_tex_firewall_sheet.get_height()))
+			var fcount: int = maxi(1, int(round(float(_tex_firewall_sheet.get_width()) / fh)))
+			var fw: float = float(_tex_firewall_sheet.get_width()) / float(fcount)
+			var fidx: int = int(floor((_anim_time * 10.0) + phase * 2.0)) % fcount
+			var src := Rect2(float(fidx) * fw, 0.0, fw, fh)
+			var sz: float = rad * 1.65 * spawn_pop * (0.78 + 0.22 * life_ratio)
+			var stretch_y: float = 1.0 + 0.10 * sin(_anim_time * 18.0 + phase)
+			var sx: float = -1.0 if bool(tile.get("flip_x", false)) else 1.0
+			var tint := Color(1.25, 0.72, 1.15, 0.95 * fade) if evolved else Color(1.2, 1.08, 0.95, 0.95 * fade)
+			canvas.draw_set_transform(pos + Vector2(0.0, -3.0 * spawn_pop), 0.0, Vector2(sx, stretch_y))
+			canvas.draw_texture_rect_region(_tex_firewall_sheet, Rect2(-sz * 0.5, -sz * 0.55, sz, sz), src, tint)
+			canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+	# Git Revert spinning boomerangs with arcane spin halo
 	for b in _boomerangs:
 		var pos: Vector2 = b["pos"] as Vector2
 		var evolved: bool = bool(b["evolved"])
 		var sz: float = 28.0 if evolved else 20.0
+		var spin: float = float(b["spin"])
+		var arc_col := Color("#ffe600") if evolved else Color("#00f5d4")
+		if shadow_tex != null:
+			canvas.draw_texture_rect(shadow_tex, Rect2(pos + Vector2(-9.0, 9.0), Vector2(18.0, 7.0)), false, Color(1, 1, 1, 0.6))
+		canvas.draw_arc(pos, sz * 0.55, spin, spin + PI * 1.15, 12, Color(arc_col.r, arc_col.g, arc_col.b, 0.75), 2.0)
 		var tint: Color = Color("#ffe600") if evolved else Color.WHITE
 		if _tex_boomerang != null:
-			canvas.draw_set_transform(pos, float(b["spin"]), Vector2.ONE)
+			canvas.draw_set_transform(pos, spin, Vector2.ONE)
 			canvas.draw_texture_rect(_tex_boomerang, Rect2(-sz * 0.5, -sz * 0.5, sz, sz), false, tint)
 			canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		else:
 			canvas.draw_circle(pos, float(b["radius"]), Color("#00f5d4"))
 
-	# Garbage Collector autonomous hunter drones
+	# Garbage Collector animated hunter drones
 	for dr in _drones:
 		var pos: Vector2 = dr["pos"] as Vector2
 		var evolved: bool = bool(dr["evolved"])
 		var sz: float = 28.0 if evolved else 22.0
-		canvas.draw_circle(pos, sz * 0.52, Color(0.22, 1.0, 0.12, 0.18))
-		if _tex_drone != null:
+		var phase: float = float(dr["orbit_phase"])
+		var bob_y: float = sin(_anim_time * 6.0 + phase) * 2.5
+		if shadow_tex != null:
+			canvas.draw_texture_rect(
+				shadow_tex,
+				Rect2(pos + Vector2(-11.0, 10.0), Vector2(22.0, 9.0)),
+				false,
+				Color(1.0, 1.0, 1.0, 0.72)
+			)
+		var draw_pos: Vector2 = pos + Vector2(0.0, bob_y)
+		canvas.draw_circle(draw_pos, sz * 0.55, Color(0.22, 1.0, 0.12, 0.22))
+		if _tex_drone_sheet != null:
+			var fh: float = maxf(1.0, float(_tex_drone_sheet.get_height()))
+			var fcount: int = maxi(1, int(round(float(_tex_drone_sheet.get_width()) / fh)))
+			var fw: float = float(_tex_drone_sheet.get_width()) / float(fcount)
+			var fidx: int = int(_anim_time * 8.0) % fcount
+			var src := Rect2(float(fidx) * fw, 0.0, fw, fh)
 			var tint: Color = Color(0.75, 1.0, 0.95, 1.0) if evolved else Color.WHITE
-			canvas.draw_texture_rect(_tex_drone, Rect2(pos - Vector2(sz, sz) * 0.5, Vector2(sz, sz)), false, tint)
+			canvas.draw_texture_rect_region(
+				_tex_drone_sheet,
+				Rect2(draw_pos - Vector2(sz, sz) * 0.5, Vector2(sz, sz)),
+				src,
+				tint
+			)
 		else:
-			canvas.draw_circle(pos, 10.0, Color("#39ff14"))
+			canvas.draw_circle(draw_pos, 10.0, Color("#39ff14"))
 
 
 func append_glow_points(out: Array[Dictionary]) -> void:
 	for tile in _fire_tiles:
 		var life_ratio: float = 1.0 - clampf(float(tile["age"]) / maxf(0.1, float(tile["lifetime"])), 0.0, 1.0)
 		var evolved: bool = bool(tile["evolved"])
-		var col := Color("#ff2e97") if evolved else Color("#ff7a00")
+		var flicker: float = 0.5 + 0.5 * sin(_anim_time * 15.0 + float(tile.get("phase", 0.0)))
+		var outer_col := Color("#ff2e97") if evolved else Color("#ff6b00")
+		var core_col := Color("#ffd6f5") if evolved else Color("#ffe600")
+		var rad: float = float(tile["radius"])
+		var tpos: Vector2 = tile["pos"] as Vector2
+		# Flickering double-layer firelight illuminating floor tiles
 		out.append({
-			"pos": tile["pos"] as Vector2,
-			"radius": float(tile["radius"]) * 1.9,
-			"color": col,
-			"alpha": 0.28 * life_ratio,
+			"pos": tpos,
+			"radius": rad * 2.55,
+			"color": outer_col,
+			"alpha": (0.34 + 0.11 * flicker) * life_ratio,
+		})
+		out.append({
+			"pos": tpos,
+			"radius": rad * 1.15,
+			"color": core_col,
+			"alpha": (0.52 + 0.14 * flicker) * life_ratio,
 		})
 	for b in _boomerangs:
 		var col := Color("#ffe600") if bool(b["evolved"]) else Color("#00f5d4")
-		out.append({"pos": b["pos"] as Vector2, "radius": 30.0, "color": col, "alpha": 0.36})
+		out.append({"pos": b["pos"] as Vector2, "radius": 34.0, "color": col, "alpha": 0.45})
 	for dr in _drones:
-		out.append({"pos": dr["pos"] as Vector2, "radius": 32.0, "color": Color("#39ff14"), "alpha": 0.32})
+		out.append({"pos": dr["pos"] as Vector2, "radius": 36.0, "color": Color("#39ff14"), "alpha": 0.4})
 
 
 func _update_boomerangs(
@@ -295,6 +366,13 @@ func _update_fire_tiles(
 			_fire_tiles.remove_at(i)
 			i -= 1
 			continue
+		tile["ember_timer"] = float(tile.get("ember_timer", 0.0)) + delta
+		if vfx != null and float(tile["ember_timer"]) >= 0.26:
+			tile["ember_timer"] = 0.0
+			var ember_col := Color("#ff7aa2") if bool(tile["evolved"]) else (
+				Color("#ffe600") if randf() < 0.5 else Color("#ff6b00")
+			)
+			vfx.add_ember_spark(tile["pos"] as Vector2, ember_col)
 		tile["tick_timer"] = float(tile["tick_timer"]) + delta
 		if float(tile["tick_timer"]) >= float(tile["tick_interval"]):
 			tile["tick_timer"] = 0.0

@@ -118,7 +118,7 @@ func _physics_process(delta: float) -> void:
 	weapon_system.step_weapons(delta, player, enemy_manager, vfx_manager, arena_props, boss_manager)
 	xp_manager.update_orbs(delta, player.global_position, player.pickup_radius_multiplier)
 	pickup_manager.step_pickups(delta, player.global_position, ARENA_HALF_SIZE)
-	lighting_layer.step_lighting(delta, player, weapon_system, pickup_manager, boss_manager, enemy_manager)
+	lighting_layer.step_lighting(delta, player, weapon_system, pickup_manager, boss_manager, enemy_manager, arena_props)
 	lighting_layer.update_atmosphere(delta, atmosphere_rect, boss_manager.has_active_boss())
 	_update_hud()
 

@@ -63,6 +63,20 @@ func add_hit_sparks(pos: Vector2, color: Color) -> void:
 	_spawn_burst(pos, color, 4, Vector2(45.0, 95.0), Vector2(2.0, 3.0), Vector2(0.14, 0.22))
 
 
+func add_ember_spark(pos: Vector2, color: Color) -> void:
+	if _particles.size() >= MAX_PARTICLES:
+		_particles.remove_at(0)
+	_particles.append({
+		"pos": pos + Vector2(randf_range(-9.0, 9.0), randf_range(-5.0, 5.0)),
+		"vel": Vector2(randf_range(-16.0, 16.0), randf_range(-42.0, -22.0)),
+		"color": color,
+		"size": randf_range(2.0, 3.4),
+		"lifetime": randf_range(0.32, 0.56),
+		"age": 0.0,
+	})
+	queue_redraw()
+
+
 func add_death_burst(pos: Vector2, color: Color) -> void:
 	_spawn_burst(pos, color, 9, Vector2(65.0, 145.0), Vector2(2.5, 4.5), Vector2(0.22, 0.38))
 

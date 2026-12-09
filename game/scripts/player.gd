@@ -105,15 +105,15 @@ func _physics_process(delta: float) -> void:
 		needs_redraw = true
 
 	if wizard_light != null:
-		var pulse: float = 0.06 * sin(_anim_time * 1.8)
+		var pulse: float = 0.08 * sin(_anim_time * 1.8)
 		if espresso_timer > 0.0:
 			wizard_light.color = Color("#ffd166")
-			wizard_light.energy = 0.95 + pulse
-			wizard_light.texture_scale = 3.0
+			wizard_light.energy = 1.22 + pulse
+			wizard_light.texture_scale = 3.5
 		else:
 			wizard_light.color = Color(0.45, 0.92, 1.0, 1.0)
-			wizard_light.energy = 0.70 + pulse
-			wizard_light.texture_scale = 2.6
+			wizard_light.energy = 0.95 + pulse
+			wizard_light.texture_scale = 3.0
 
 	var buff_mult: float = (1.0 + ESPRESSO_SPEED_BONUS) if espresso_timer > 0.0 else 1.0
 	velocity = input_vec * (base_speed * speed_multiplier * buff_mult)
@@ -218,9 +218,16 @@ func _draw() -> void:
 	var flash_hit: bool = _invuln_timer > 0.0 and int(_invuln_timer * 20.0) % 2 == 0
 	var tint: Color = Color(1.0, 0.45, 0.45, 0.9) if flash_hit else Color.WHITE
 
-	# Layered soft dark ground shadow for crisp HD-2D 3/4 depth
-	draw_circle(Vector2(0.0, 13.0), 11.0, Color(0.0, 0.0, 0.0, 0.22))
-	draw_circle(Vector2(0.0, 12.0), 8.0, Color(0.0, 0.0, 0.0, 0.32))
+	var bob_wave: float = absf(sin(_walk_bob_phase)) if _is_moving else 0.0
+	var shadow_shrink: float = 1.0 - 0.14 * bob_wave
+	var shadow_tex: Texture2D = SpriteCache.get_shadow_tex()
+	if shadow_tex != null:
+		var sw: float = 26.0 * shadow_shrink
+		var sh: float = 11.0 * shadow_shrink
+		draw_texture_rect(shadow_tex, Rect2(-sw * 0.5 + 1.5, 13.0 - sh * 0.5, sw, sh), false, Color(1, 1, 1, 0.85))
+	else:
+		draw_circle(Vector2(0.0, 12.0), 9.0 * shadow_shrink, Color(0.0, 0.0, 0.0, 0.32))
+
 	if espresso_timer > 0.0:
 		var pulse_r: float = 16.0 + sin(_anim_time * 3.0) * 2.0
 		draw_arc(Vector2.ZERO, pulse_r, 0.0, TAU, 24, Color(1.0, 0.72, 0.12, 0.75), 2.0)
@@ -231,11 +238,21 @@ func _draw() -> void:
 		var frame_idx: int = int(_anim_time) % frame_count
 		var fw: float = float(_sprite_sheet.get_width()) / float(frame_count)
 		var src := Rect2(float(frame_idx) * fw, 0.0, fw, fh)
-		var bob_wave: float = absf(sin(_walk_bob_phase)) if _is_moving else 0.0
-		var bob_y: float = -1.6 * bob_wave
+		var bob_y: float = -1.8 * bob_wave
 		var stretch_x: float = 1.0 - 0.05 * bob_wave
 		var stretch_y: float = 1.0 + 0.06 * bob_wave
 		var sx: float = (-1.0 if _facing_left else 1.0) * stretch_x
+
+		# Projected oblique cast shadow matching the animated Wizard silhouette
+		var cast_xform := Transform2D(Vector2(sx, 0.0), Vector2(-0.26, -0.30), Vector2(2.0, 14.0))
+		draw_set_transform_matrix(cast_xform)
+		draw_texture_rect_region(
+			_sprite_sheet,
+			Rect2(-16.0, -30.0, 32.0, 32.0),
+			src,
+			Color(0.02, 0.03, 0.08, 0.28)
+		)
+
 		var dst := Rect2(-16.0, -16.0 + bob_y, 32.0, 32.0)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(sx, stretch_y))
 		draw_texture_rect_region(_sprite_sheet, dst, src, tint)

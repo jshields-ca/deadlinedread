@@ -105,6 +105,7 @@ func get_glow_points() -> Array[Dictionary]:
 
 
 func _draw() -> void:
+	var shadow_tex: Texture2D = SpriteCache.get_shadow_tex()
 	for item in _pickups:
 		var age: float = float(item["age"])
 		if age > PICKUP_LIFETIME - 6.0 and int(age * 10.0) % 2 == 0:
@@ -118,7 +119,17 @@ func _draw() -> void:
 		var glow_col: Color = PICKUP_COLORS.get(p_type, Color("#00e5ff")) as Color
 		var pulse_r: float = 14.0 + sin(_anim_time * 6.0 + phase) * 2.0
 
-		draw_circle(pos + Vector2(0.0, 9.0), 8.5, Color(0.0, 0.0, 0.0, 0.32))
+		if shadow_tex != null:
+			var s_scale: float = 1.0 - bob_y * 0.045
+			var sw: float = 24.0 * s_scale
+			draw_texture_rect(
+				shadow_tex,
+				Rect2(pos + Vector2(-sw * 0.5, 8.0), Vector2(sw, sw * 0.42)),
+				false,
+				Color(1.0, 1.0, 1.0, 0.85)
+			)
+		else:
+			draw_circle(pos + Vector2(0.0, 9.0), 8.5, Color(0.0, 0.0, 0.0, 0.32))
 		draw_circle(draw_pos, pulse_r, Color(glow_col.r, glow_col.g, glow_col.b, 0.16))
 		draw_arc(draw_pos, pulse_r, 0.0, TAU, 24, Color(glow_col.r, glow_col.g, glow_col.b, 0.65), 1.5)
 

@@ -33,6 +33,9 @@ var _tex_flexbox_orb: Texture2D = null
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
+	var mat := CanvasItemMaterial.new()
+	mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	material = mat
 	_tex_tracer = SpriteCache.get_tex("res://assets/sprites/proj_tracer.png")
 	_tex_codespray = SpriteCache.get_tex("res://assets/sprites/proj_codespray.png")
 	_tex_flexbox_orb = SpriteCache.get_tex("res://assets/sprites/orb_flexbox.png")
@@ -128,6 +131,7 @@ func step_weapons(
 	arena_props: ArenaProps = null,
 	boss_manager: BossManager = null
 ) -> void:
+	_specials.advance_time(delta)
 	if has_weapon("homing"):
 		_step_homing(delta, player, enemy_manager, boss_manager)
 	if has_weapon("orbiting"):
@@ -522,21 +526,30 @@ func _draw() -> void:
 		if _pulse_evolved_visual:
 			draw_arc(_pulse_origin, _pulse_visual_radius * 0.72, 0.0, TAU, 32, Color(1.0, 0.9, 0.25, 0.75), 2.0)
 
-	# CSS Flexbox Shield orbs
+	# CSS Flexbox Shield orbs + glowing orbit tether
 	if not _orbit_positions.is_empty():
 		var orb_cfg: Dictionary = weapon_configs.get("orbiting", {}) as Dictionary
 		var o_col := Color(str(orb_cfg.get("color", "#7fd8ff")))
+		if _orbit_positions.size() >= 2:
+			for idx in range(_orbit_positions.size()):
+				var next_idx: int = (idx + 1) % _orbit_positions.size()
+				if _orbit_positions[idx].distance_squared_to(_orbit_positions[next_idx]) < 26000.0:
+					draw_line(_orbit_positions[idx], _orbit_positions[next_idx], Color(o_col.r, o_col.g, o_col.b, 0.22), 1.5)
 		for orb_pos in _orbit_positions:
 			if _tex_flexbox_orb != null:
 				draw_texture_rect(_tex_flexbox_orb, Rect2(orb_pos - Vector2(9.0, 9.0), Vector2(18.0, 18.0)), false)
 			else:
 				draw_circle(orb_pos, SHIELD_ORB_RADIUS, o_col)
 
-	# Stack Tracer bolts & Code Spray pellets
+	# Stack Tracer bolts & Code Spray pellets + neon velocity streaks
 	for p in _projectiles:
 		var pos: Vector2 = p["pos"] as Vector2
 		var vel: Vector2 = p["vel"] as Vector2
 		var is_homing: bool = bool(p["homing"])
+		var streak_col: Color = p["color"] as Color
+		var back_dir: Vector2 = -vel.normalized() if vel.length_squared() > 1.0 else Vector2.LEFT
+		var streak_len: float = 16.0 if is_homing else 10.0
+		draw_line(pos, pos + back_dir * streak_len, Color(streak_col.r, streak_col.g, streak_col.b, 0.45), 2.0)
 		var tex: Texture2D = _tex_tracer if is_homing else _tex_codespray
 		if tex != null:
 			var sz: float = 16.0 if int(p["pierce"]) > 1 else (14.0 if is_homing else 10.0)
@@ -550,16 +563,16 @@ func _draw() -> void:
 func get_glow_points() -> Array[Dictionary]:
 	var pts: Array[Dictionary] = []
 	for orb_pos in _orbit_positions:
-		pts.append({"pos": orb_pos, "radius": 24.0, "color": Color("#7fd8ff"), "alpha": 0.32})
+		pts.append({"pos": orb_pos, "radius": 28.0, "color": Color("#7fd8ff"), "alpha": 0.45})
 	if _pulse_active and _pulse_visual_radius > 0.0:
 		var pulse_col := Color("#ffe600") if _pulse_evolved_visual else Color("#ff33cc")
-		pts.append({"pos": _pulse_origin, "radius": _pulse_visual_radius * 1.25, "color": pulse_col, "alpha": 0.22})
+		pts.append({"pos": _pulse_origin, "radius": _pulse_visual_radius * 1.28, "color": pulse_col, "alpha": 0.34})
 	for p in _projectiles:
 		pts.append({
 			"pos": p["pos"] as Vector2,
-			"radius": 22.0 if bool(p["homing"]) else 16.0,
+			"radius": 26.0 if bool(p["homing"]) else 18.0,
 			"color": p["color"] as Color,
-			"alpha": 0.3,
+			"alpha": 0.44,
 		})
 	_specials.append_glow_points(pts)
 	return pts

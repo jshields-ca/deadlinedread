@@ -261,9 +261,44 @@ def build_entity_sprites(sprites_dir: pathlib.Path) -> None:
         "................",
         "................",
     ]
+    bug_f3 = [
+        "................",
+        "....r......r....",
+        ".....r....r.....",
+        "...kkhhhhhhkk...",
+        "..krrrrrrrrrrk..",
+        "..kryyrrrrrryk..",
+        "d..krwkrrkwrk..d",
+        ".d.drrrkkrrrd.d.",
+        "...drrkhhkrrd...",
+        "d..drrkrrkrrd..d",
+        ".d.drrrkkrrrd.d.",
+        "...ddrrrrrrdd...",
+        "..d..dddddd..d..",
+        "................",
+        "................",
+        "................",
+    ]
+    bug_f4 = [
+        "................",
+        "..r..........r..",
+        "....r......r....",
+        "...kkhhhhhhkk...",
+        "..krrrrrrrrrrk..",
+        "..krwwrrrrrwwk..",
+        ".d.krwkrrkwrk.d.",
+        "...drrrkkrrrd...",
+        ".d.drrkhhkrrd.d.",
+        "...drrkrrkrrd...",
+        "..ddrrrkkrrrdd..",
+        "...ddrrrrrrdd...",
+        "...d.dddddd.d...",
+        "................",
+        "................",
+        "................",
+    ]
     pack_horizontal_strip([
-        render_pixel_grid(bug_f1, bug_pal, scale=2),
-        render_pixel_grid(bug_f2, bug_pal, scale=2),
+        render_pixel_grid(f, bug_pal, scale=2) for f in (bug_f1, bug_f2, bug_f3, bug_f4)
     ]).save(sprites_dir / "enemy_standard_sheet.png")
 
     # 3. Mutated Bug (MUT): Spiky Corrupted Neon-Green Glitch Virus-Beetle (32x32 x 2)
@@ -359,12 +394,47 @@ def build_entity_sprites(sprites_dir: pathlib.Path) -> None:
         "................",
         "................",
     ]
+    crp_f3 = [
+        "................",
+        "................",
+        "....o......o....",
+        "...o.hhhhhh.o...",
+        "..o.hooooooh.o..",
+        "....oowoowoo....",
+        "..d.oooooooo.d..",
+        ".d..dooooood..d.",
+        "....ddoooodd....",
+        "...d..dddd..d...",
+        "..d..........d..",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+    ]
+    crp_f4 = [
+        "................",
+        "................",
+        "................",
+        "...o........o...",
+        "....ohhhhhho....",
+        "...ohooooooho...",
+        "....ooywoyoo....",
+        "..d.oooooooo.d..",
+        ".d..dooooood..d.",
+        "..d.ddoooodd.d..",
+        "...d..dddd..d...",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+    ]
     pack_horizontal_strip([
-        render_pixel_grid(crp_f1, crp_pal, scale=2),
-        render_pixel_grid(crp_f2, crp_pal, scale=2),
+        render_pixel_grid(f, crp_pal, scale=2) for f in (crp_f1, crp_f2, crp_f3, crp_f4)
     ]).save(sprites_dir / "enemy_creep_sheet.png")
 
-    # 5. Tech Debt Tank (TANK): Animated Heavy Violet Server-Mech with blinking siren & stomping treads
+    # 5. Tech Debt Tank (TANK): 4-frame Heavy Violet Server-Mech with sweeping siren & stomping treads
     tank_pal = {
         "p": _rgba("#9b4dff"),
         "d": _rgba("#4e1e8f"),
@@ -411,9 +481,44 @@ def build_entity_sprites(sprites_dir: pathlib.Path) -> None:
         "...t.t....t.t...",
         "................",
     ]
+    tank_f3 = [
+        "......wwww......",
+        ".....wwrrww.....",
+        "..ktthhhhhhttk..",
+        ".tkdppppppppdkt.",
+        ".ktdppwwwwppdkt.",
+        ".tkdppppppppdkt.",
+        ".ktdpprrrrppdkt.",
+        ".tkdppppppppdkt.",
+        ".ktddddddddddkt.",
+        ".tkdppkppkppdkt.",
+        ".ktdppppppppdkt.",
+        ".tkddddddddddkt.",
+        "..tttddddddttt..",
+        ".k..k......k..k.",
+        "................",
+        "................",
+    ]
+    tank_f4 = [
+        "................",
+        "......rrrr......",
+        ".....rryyrr.....",
+        "..tkthhhhhhtkt..",
+        ".ktdppppppppdtk.",
+        ".tkdppyyyyppdtk.",
+        ".ktdppppppppdtk.",
+        ".tkdppyyyyppdtk.",
+        ".ktdppppppppdtk.",
+        ".tkddddddddddtk.",
+        ".ktdppkppkppdtk.",
+        ".tkdppppppppdtk.",
+        ".ktddddddddddtk.",
+        "..kkkddddddkkk..",
+        "..t.t......t.t..",
+        "................",
+    ]
     pack_horizontal_strip([
-        render_pixel_grid(tank_f1, tank_pal, scale=3),
-        render_pixel_grid(tank_f2, tank_pal, scale=3),
+        render_pixel_grid(f, tank_pal, scale=3) for f in (tank_f1, tank_f2, tank_f3, tank_f4)
     ]).save(sprites_dir / "enemy_tank_sheet.png")
 
     # 6. Scope Creepers: Unified Indigo -> Periwinkle -> Lavender fracturing glitch entities
@@ -463,9 +568,44 @@ def build_entity_sprites(sprites_dir: pathlib.Path) -> None:
         "................",
         "................",
     ]
+    scp_l_f3 = [
+        ".w............w.",
+        "....hhhhhhhh....",
+        "...hmmmcmmmmh...",
+        "..hmmkmmcmmkmm..",
+        ".hmwrmmckmmrwmd.",
+        ".hmmkmmckmmkmmh.",
+        ".dmmmcmmccmmmmd.",
+        ".dmmmmccmmccmmd.",
+        ".dmmmccmmmmcmmd.",
+        "..dmmkccmmkkmd..",
+        "...dmmmccmmmd...",
+        "...ddmmmmmmdd...",
+        "....ddddddddd...",
+        "...c........c...",
+        "................",
+        "................",
+    ]
+    scp_l_f4 = [
+        "...c........c...",
+        "...hhhhhhhhhh...",
+        "..hmmmmmcmmmmh..",
+        ".hmmkmmcmmmkmmh.",
+        ".hmrrmmckmmrrmd.",
+        ".dmmkmmcmmmkmmh.",
+        ".dmmmmccmmmmcmd.",
+        ".dmmmccmmmmcmmd.",
+        "..dmmmcmmmccmd..",
+        "..dmmkccmmkkmd..",
+        "...dmmmccmmmd...",
+        "...ddmmmmmmdd...",
+        "..c..dddddd..c..",
+        "................",
+        "................",
+        "................",
+    ]
     pack_horizontal_strip([
-        render_pixel_grid(scp_l_f1, scp_l_pal, scale=3),
-        render_pixel_grid(scp_l_f2, scp_l_pal, scale=3),
+        render_pixel_grid(f, scp_l_pal, scale=3) for f in (scp_l_f1, scp_l_f2, scp_l_f3, scp_l_f4)
     ]).save(sprites_dir / "enemy_scope_creep_large_sheet.png")
 
     scp_m_pal = {
@@ -692,9 +832,44 @@ def build_entity_sprites(sprites_dir: pathlib.Path) -> None:
         "................",
         "................",
     ]
+    req_f3 = [
+        "....yyyyyyyy....",
+        "...yywwyywwyy...",
+        "....hhhhhhhh....",
+        "..hmmmmmmmmmmh..",
+        ".hmkmmwwmmkmh...",
+        ".hmkmmwwmmkmh...",
+        "..hmmmywwymmmh..",
+        ".y.dmmmmmmmmd.y.",
+        "..dmmmmyymmmmd..",
+        "...dmmmyymmmd...",
+        "...ddmmmmmmdd...",
+        "..m..dddddd..m..",
+        ".....m....m.....",
+        "................",
+        "................",
+        "................",
+    ]
+    req_f4 = [
+        ".....yyyyyy.....",
+        "....yyywwyyy....",
+        "...hhhhhhhhhh...",
+        "..hmmmmmmmmmmh..",
+        "..hmkmmwwmmkmh..",
+        ".yhmkmmwwmmkmhy.",
+        "..hmmmywwymmmh..",
+        "..dmmmmmmmmmmd..",
+        "..dmmmmyymmmmd..",
+        "...dmmmyymmmd...",
+        "....ddmmmmdd....",
+        "..m...dddd...m..",
+        "...m........m...",
+        "................",
+        "................",
+        "................",
+    ]
     pack_horizontal_strip([
-        render_pixel_grid(req_f1, req_pal, scale=2),
-        render_pixel_grid(req_f2, req_pal, scale=2),
+        render_pixel_grid(f, req_pal, scale=2) for f in (req_f1, req_f2, req_f3, req_f4)
     ]).save(sprites_dir / "enemy_feature_request_sheet.png")
 
     # 8c. Biome Obstacles (48x48), Destructible Crate (32x32), and Arena Powerups (24x24)
@@ -962,27 +1137,77 @@ def build_entity_sprites(sprites_dir: pathlib.Path) -> None:
         boomerang_grid, {"c": _rgba("#00f5d4"), "w": WHITE}, scale=2
     ).save(sprites_dir / "proj_git_revert.png")
 
-    firewall_grid = [
-        "............",
-        ".....yy.....",
-        "....ywwy....",
-        "...oywwyo...",
-        "..ooyyyyoo..",
-        ".rrooyyoorr.",
-        ".rroooyoorr.",
-        ".rrrooooorr.",
-        "..rrrrrrrr..",
-        "...dddddd...",
-        "............",
-        "............",
+    firewall_pal = {
+        "w": WHITE,
+        "y": _rgba("#ffe600"),
+        "o": _rgba("#ff7a00"),
+        "r": _rgba("#ff2e2e"),
+        "d": _rgba("#7f1d1d"),
+    }
+    firewall_frames = [
+        [
+            "............",
+            ".....yy.....",
+            "....ywwy....",
+            "...oywwyo...",
+            "..ooyyyyoo..",
+            ".rrooyyoorr.",
+            ".rroooyoorr.",
+            ".rrrooooorr.",
+            "..rrrrrrrr..",
+            "...dddddd...",
+            "............",
+            "............",
+        ],
+        [
+            "......y.....",
+            "....y..y....",
+            "....owwo....",
+            "..roywwyor..",
+            "..ooyyyyoo..",
+            ".rrooyyyoor.",
+            ".rrooooyorr.",
+            ".rrrooooorr.",
+            "..rrrrrrrr..",
+            "...dddddd...",
+            "............",
+            "............",
+        ],
+        [
+            "....y.......",
+            ".....yy...y.",
+            "...o.wyo....",
+            "..roywwyoo..",
+            "..oooyyyoor.",
+            ".rroooyoorr.",
+            ".rrroooorrr.",
+            ".rrrooooorr.",
+            "..rrrrrrrr..",
+            "...dddddd...",
+            "............",
+            "............",
+        ],
+        [
+            "........y...",
+            "...y..y.....",
+            "....ywwyo...",
+            "...oywwyoo..",
+            ".r.ooyyyoor.",
+            ".rroooyoorr.",
+            ".rrooooyorr.",
+            ".rrrooooorr.",
+            "..rrrrrrrr..",
+            "...dddddd...",
+            "............",
+            "............",
+        ],
     ]
-    render_pixel_grid(
-        firewall_grid,
-        {"w": WHITE, "y": _rgba("#ffe600"), "o": _rgba("#ff7a00"), "r": _rgba("#ff2e2e"), "d": _rgba("#7f1d1d")},
-        scale=2,
-    ).save(sprites_dir / "fx_firewall_tile.png")
+    fw_imgs = [render_pixel_grid(f, firewall_pal, scale=2) for f in firewall_frames]
+    fw_imgs[0].save(sprites_dir / "fx_firewall_tile.png")
+    pack_horizontal_strip(fw_imgs).save(sprites_dir / "fx_firewall_sheet.png")
 
-    gc_drone_grid = [
+    gc_pal = {"g": _rgba("#39ff14"), "c": _rgba("#00e5ff"), "w": WHITE, "d": _rgba("#166534"), "y": _rgba("#ffe600")}
+    gc_drone_f0 = [
         "............",
         "..gg....gg..",
         "...g.cc.g...",
@@ -996,11 +1221,23 @@ def build_entity_sprites(sprites_dir: pathlib.Path) -> None:
         "............",
         "............",
     ]
-    render_pixel_grid(
-        gc_drone_grid,
-        {"g": _rgba("#39ff14"), "c": _rgba("#00e5ff"), "w": WHITE, "d": _rgba("#166534")},
-        scale=2,
-    ).save(sprites_dir / "drone_gc.png")
+    gc_drone_f1 = [
+        "..y......y..",
+        "..gg....gg..",
+        "...g.cc.g...",
+        "..ggccccgg..",
+        ".ggccccccgg.",
+        ".ggccwwccgg.",
+        ".ggccccccgg.",
+        "..ggccccgg..",
+        "...g.cc.g...",
+        "..gg....gg..",
+        "...y....y...",
+        "............",
+    ]
+    gc_imgs = [render_pixel_grid(f, gc_pal, scale=2) for f in (gc_drone_f0, gc_drone_f1)]
+    gc_imgs[0].save(sprites_dir / "drone_gc.png")
+    pack_horizontal_strip(gc_imgs).save(sprites_dir / "drone_gc_sheet.png")
 
     chest_grid = [
         "..............",
@@ -1185,6 +1422,22 @@ def build_radial_light(sprites_dir: pathlib.Path) -> None:
     rgba[:, :, 2] = 255
     rgba[:, :, 3] = np.clip(falloff * 255.0, 0.0, 255.0).astype(np.uint8)
     Image.fromarray(rgba, mode="RGBA").save(sprites_dir / "light_radial.png")
+
+
+def build_shadow_ellipse(sprites_dir: pathlib.Path) -> None:
+    """Create a 64x32 soft feathered elliptical ground shadow texture (#060912)."""
+    w, h = 64, 32
+    xs = np.linspace(-1.0, 1.0, w, dtype=np.float32)
+    ys = np.linspace(-1.0, 1.0, h, dtype=np.float32)
+    xx, yy = np.meshgrid(xs, ys)
+    dist = np.sqrt(xx * xx + yy * yy)
+    falloff = np.clip(1.0 - dist, 0.0, 1.0) ** 1.75
+    rgba = np.zeros((h, w, 4), dtype=np.uint8)
+    rgba[:, :, 0] = 6
+    rgba[:, :, 1] = 9
+    rgba[:, :, 2] = 18
+    rgba[:, :, 3] = np.clip(falloff * 195.0, 0.0, 255.0).astype(np.uint8)
+    Image.fromarray(rgba, mode="RGBA").save(sprites_dir / "shadow_ellipse.png")
 
 
 def build_biome_tilesets(tiles_dir: pathlib.Path) -> None:
@@ -1557,6 +1810,7 @@ def main() -> int:
     assets_root = repo_root / "game" / "assets"
     build_entity_sprites(assets_root / "sprites")
     build_radial_light(assets_root / "sprites")
+    build_shadow_ellipse(assets_root / "sprites")
     build_biome_tilesets(assets_root / "tilesets")
     build_ui_icons(assets_root / "ui")
     print(f"Generated Hi-Bit Neon Pixel Art assets under {assets_root}")
