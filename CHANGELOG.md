@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+---
+
+## [0.4.0] - 2026-12-09
+
 ### ✨ Hi-Bit Engine Lighting, Netscape Web Wizard & 90s/2000s Web-History Lore
 - **Mid-90s Netscape Web Wizard Hero (`player_sheet.png`):** Replaced the placeholder developer avatar with a native `32×32` 4-frame starry Netscape Teal wizard wielding a luminous Classic Mouse-Cursor Staff, CRT-green spectacles, and golden comet trim (`4-step hue-shifted shading`, dynamic walk squash-and-stretch).
 - **2D Engine Lighting, Glow & Atmosphere Stack (`gl_compatibility`-Safe):** Added cool `WorldTint` (`CanvasModulate` `#c2cfeb`), Hero `PointLight2D` cursor-staff lantern (shifting warm gold during *Espresso Shot*), batched additive `LightingLayer` neon blooms + drifting dial-up starlight motes, unshaded crisp `VfxManager` & `WeaponSystem` spells, and `atmosphere.gdshader` (screen-edge vignette, boss alert pulse, impact flashes, and Pause-menu **Retro CRT Glow** toggle).

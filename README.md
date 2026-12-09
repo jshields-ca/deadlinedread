@@ -1,6 +1,6 @@
 # 🎮 Deadline Dread
 
-[![Version](https://img.shields.io/badge/version-0.3.2--alpha-4CAF50.svg)](https://github.com/jshields-ca/deadlinedread/releases)
+[![Version](https://img.shields.io/badge/version-0.4.0--alpha-4CAF50.svg)](https://github.com/jshields-ca/deadlinedread/releases)
 [![CI](https://github.com/jshields-ca/deadlinedread/actions/workflows/ci.yml/badge.svg)](https://github.com/jshields-ca/deadlinedread/actions/workflows/ci.yml)
 [![Security](https://img.shields.io/badge/security-automated-blue.svg)](https://github.com/jshields-ca/deadlinedread/actions/workflows/security.yml)
 [![Engine](https://img.shields.io/badge/engine-Godot%204-478CBF.svg)](https://godotengine.org/)
@@ -11,7 +11,7 @@
 
 ---
 
-## 🎯 Project Status (v0.3.2 — Art, Audio & Juice)
+## 🎯 Project Status (v0.4.0 — Wave Director & Bosses)
 
 **Deadline Dread** is actively being rebuilt in **Godot 4 (GDScript)** with a crisp **32×32 Neon Pixel Art** aesthetic, targeting native builds on:
 - **Windows** (x86_64)
