@@ -31,6 +31,10 @@ __pycache__/
 
 # Raw intermediate scratch renders
 tools/raw_renders/
+tools/audio/raw_music/*.wav
+tools/audio/raw_music/*.mp3
+tools/audio/raw_music/*.flac
+tools/audio/raw_music/*.ogg
 
 # OS & Editor files
 .DS_Store

@@ -95,6 +95,15 @@ func step_pickups(delta: float, player_pos: Vector2, arena_half_size: Vector2) -
 	queue_redraw()
 
 
+func get_glow_points() -> Array[Dictionary]:
+	var pts: Array[Dictionary] = []
+	for item in _pickups:
+		var p_type: String = str(item["type"])
+		var col: Color = PICKUP_COLORS.get(p_type, Color("#00e5ff")) as Color
+		pts.append({"pos": item["pos"] as Vector2, "radius": 34.0, "color": col, "alpha": 0.34})
+	return pts
+
+
 func _draw() -> void:
 	for item in _pickups:
 		var age: float = float(item["age"])

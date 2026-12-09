@@ -1,4 +1,4 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=22 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://scripts/arena_grid.gd" id="2_arena"]
@@ -15,6 +15,16 @@
 [ext_resource type="Script" path="res://scripts/arena_props.gd" id="13_props"]
 [ext_resource type="Script" path="res://scripts/pickup_manager.gd" id="14_pickups"]
 [ext_resource type="Script" path="res://scripts/boss_manager.gd" id="15_bosses"]
+[ext_resource type="Script" path="res://scripts/lighting_layer.gd" id="16_lighting"]
+[ext_resource type="Shader" path="res://assets/shaders/atmosphere.gdshader" id="17_atmos_shader"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_atmos"]
+shader = ExtResource("17_atmos_shader")
+shader_parameter/vignette_strength = 0.28
+shader_parameter/crt_strength = 0.055
+shader_parameter/alert_color = Color(1, 0.14, 0.28, 0)
+shader_parameter/flash_alpha = 0.0
+shader_parameter/flash_rgb = Color(1, 0.96, 0.96, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_xp_bg"]
 bg_color = Color(0.12, 0.15, 0.18, 0.9)
@@ -45,6 +55,9 @@ corner_radius_bottom_left = 6
 texture_filter = 1
 script = ExtResource("1_main")
 
+[node name="WorldTint" type="CanvasModulate" parent="."]
+color = Color(0.84, 0.88, 0.96, 1)
+
 [node name="ArenaGrid" type="Node2D" parent="."]
 script = ExtResource("2_arena")
 
@@ -68,6 +81,9 @@ script = ExtResource("5_weapons")
 
 [node name="Player" parent="." instance=ExtResource("6_player")]
 
+[node name="LightingLayer" type="Node2D" parent="."]
+script = ExtResource("16_lighting")
+
 [node name="VfxManager" type="Node2D" parent="."]
 script = ExtResource("7_vfx")
 
@@ -75,6 +91,15 @@ script = ExtResource("7_vfx")
 script = ExtResource("8_audio")
 
 [node name="CanvasLayer" type="CanvasLayer" parent="."]
+
+[node name="AtmosphereRect" type="ColorRect" parent="CanvasLayer"]
+material = SubResource("ShaderMaterial_atmos")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
 [node name="TouchJoystick" type="Control" parent="CanvasLayer"]
 layout_mode = 3
@@ -288,9 +313,9 @@ horizontal_alignment = 1
 [node name="Subtitle" type="Label" parent="CanvasLayer/TitleOverlay/Center/Panel/VBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 11
-text = "Survive Bugs, Scope Creepers & Buffer Overflows!
+text = "Mid-90s Web Wizard vs Bugs, Y2K & ILOVEYOU.VBS!
 Move: WASD / Arrows / Gamepad / Touch Drag
-Weapons fire automatically."
+Arcane spells auto-cast around you."
 horizontal_alignment = 1
 
 [node name="StartButton" type="Button" parent="CanvasLayer/TitleOverlay/Center/Panel/VBox"]
@@ -427,6 +452,12 @@ theme_override_font_sizes/font_size = 12
 button_pressed = true
 text = "Damage Numbers"
 
+[node name="CrtCheck" type="CheckButton" parent="CanvasLayer/PauseOverlay/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+button_pressed = true
+text = "Retro CRT Glow"
+
 [node name="ResumeButton" type="Button" parent="CanvasLayer/PauseOverlay/Center/Panel/VBox"]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 36)
@@ -553,6 +584,7 @@ text = "New Run"
 [connection signal="toggled" from="CanvasLayer/PauseOverlay/Center/Panel/VBox/MuteCheck" to="." method="_on_mute_check_toggled"]
 [connection signal="toggled" from="CanvasLayer/PauseOverlay/Center/Panel/VBox/ShakeCheck" to="." method="_on_shake_check_toggled"]
 [connection signal="toggled" from="CanvasLayer/PauseOverlay/Center/Panel/VBox/DmgNumsCheck" to="." method="_on_dmg_nums_check_toggled"]
+[connection signal="toggled" from="CanvasLayer/PauseOverlay/Center/Panel/VBox/CrtCheck" to="." method="_on_crt_check_toggled"]
 [connection signal="pressed" from="CanvasLayer/PauseOverlay/Center/Panel/VBox/ResumeButton" to="." method="_on_resume_button_pressed"]
 [connection signal="pressed" from="CanvasLayer/PauseOverlay/Center/Panel/VBox/RestartPauseButton" to="." method="_on_restart_button_pressed"]
 [connection signal="pressed" from="CanvasLayer/GameOverOverlay/Center/Panel/VBox/RestartButton" to="." method="_on_restart_button_pressed"]

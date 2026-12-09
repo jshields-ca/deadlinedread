@@ -55,13 +55,13 @@ func spawn_boss(
 		clampf(raw.y, -arena_half_size.y + 48.0, arena_half_size.y - 48.0)
 	)
 
-	var boss_name: String = "LEGACY MONOLITH"
+	var boss_name: String = "Y2K MILLENNIUM BUG"
 	var max_hp: float = 1100.0
 	var speed: float = 52.0
 	var radius: float = 28.0
 	var contact_dmg: float = 24.0
 	if boss_id == "prod_deploy":
-		boss_name = "FRIDAY 5PM PROD DEPLOY"
+		boss_name = "ILOVEYOU.VBS OVERLORD"
 		max_hp = 2600.0
 		speed = 64.0
 		radius = 30.0
@@ -347,8 +347,7 @@ func _draw() -> void:
 		else:
 			draw_rect(Rect2(draw_p - Vector2(12.0, 10.0), Vector2(24.0, 20.0)), Color("#fbbf24"), true)
 
-	# Bosses (64x64 animated pixel sheets)
-	var frame_idx: int = int(_anim_time * 4.0) % 2
+	# Bosses (64x64 multi-frame animated pixel sheets)
 	for b in _bosses:
 		var pos: Vector2 = b["pos"] as Vector2
 		var rad: float = float(b["radius"])
@@ -359,10 +358,14 @@ func _draw() -> void:
 		var sheet: Texture2D = _tex_monolith if str(b["id"]) == "legacy_monolith" else _tex_prod_deploy
 		var tint: Color = Color(2.4, 2.4, 2.4, 1.0) if float(b["flash"]) > 0.0 else Color.WHITE
 		if sheet != null:
-			var fw: float = sheet.get_width() * 0.5
-			var fh: float = sheet.get_height()
-			var src := Rect2(frame_idx * fw, 0.0, fw, fh)
-			var dst := Rect2(-36.0, -36.0, 72.0, 72.0)
+			var fh: float = maxf(1.0, float(sheet.get_height()))
+			var frame_count: int = maxi(1, int(round(float(sheet.get_width()) / fh)))
+			var frame_idx: int = int(_anim_time * 6.0) % frame_count
+			var fw: float = float(sheet.get_width()) / float(frame_count)
+			var src := Rect2(float(frame_idx) * fw, 0.0, fw, fh)
+			var pop: float = 1.08 if float(b["flash"]) > 0.0 else 1.0
+			var bob: float = sin(_anim_time * 5.0) * 1.8
+			var dst := Rect2(-36.0 * pop, -36.0 * pop + bob, 72.0 * pop, 72.0 * pop)
 			var sx: float = -1.0 if bool(b["facing_left"]) else 1.0
 			draw_set_transform(pos, 0.0, Vector2(sx, 1.0))
 			draw_texture_rect_region(sheet, dst, src, tint)
@@ -376,3 +379,22 @@ func _draw() -> void:
 		draw_circle(pos, BOSS_BULLET_RADIUS + 2.0, Color(1.0, 0.15, 0.35, 0.35))
 		draw_circle(pos, BOSS_BULLET_RADIUS, Color("#ff1e42"))
 		draw_circle(pos, 2.5, Color("#ffe600"))
+
+
+func get_glow_points() -> Array[Dictionary]:
+	var pts: Array[Dictionary] = []
+	for b in _bosses:
+		var col := Color("#f97316") if str(b["id"]) == "legacy_monolith" else Color("#ff1e42")
+		pts.append({"pos": b["pos"] as Vector2, "radius": 88.0, "color": col, "alpha": 0.42})
+	for chest in _chests:
+		pts.append({"pos": chest["pos"] as Vector2, "radius": 46.0, "color": Color("#fbbf24"), "alpha": 0.42})
+	for hz in _hazards:
+		pts.append({
+			"pos": hz["pos"] as Vector2,
+			"radius": float(hz["radius"]) * 1.4,
+			"color": hz["color"] as Color,
+			"alpha": 0.28,
+		})
+	for blt in _bullets:
+		pts.append({"pos": blt["pos"] as Vector2, "radius": 20.0, "color": Color("#ff1e42"), "alpha": 0.36})
+	return pts

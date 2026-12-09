@@ -6,6 +6,7 @@ Generates 44.1kHz 16-bit PCM WAV files into game/assets/audio/ (All Rights Reser
 
 from __future__ import annotations
 
+import argparse
 import pathlib
 import wave
 
@@ -355,75 +356,88 @@ def _synth_zone_track(
     write_wav(out_path, mix.astype(np.float32), sample_rate=sr)
 
 
-def generate_music_tracks(music_dir: pathlib.Path) -> None:
-    """Generate 3 distinct seamless 16-bar per-biome soundtracks."""
-    # 1. Blueprint Biome — 122 BPM D-minor Architectural Arp-Electro
-    _synth_zone_track(
-        music_dir / "bgm_blueprint.wav",
-        bpm=122.0,
-        bass_roots=[38, 38, 41, 41, 45, 45, 43, 43],  # D2, F2, A2, G2
-        arp_chords=[
-            [62, 65, 69, 74], [62, 65, 69, 72],
-            [65, 69, 72, 77], [65, 69, 72, 76],
-            [57, 60, 64, 69], [57, 60, 64, 71],
-            [55, 58, 62, 67], [55, 60, 64, 67],
-        ],
-        lead_a=[74, 0, 77, 0, 76, 0, 74, 0, 72, 0, 74, 0, 77, 0, 81, 0],
-        lead_b=[
-            81, 0, 79, 0, 77, 0, 76, 0, 74, 0, 77, 0, 79, 0, 81, 0,
-            86, 0, 84, 0, 81, 0, 79, 0, 77, 0, 76, 0, 74, 0, 72, 0,
-        ],
-        style="blueprint",
-        seed=101,
-    )
+def generate_music_tracks(music_dir: pathlib.Path, overwrite: bool = False) -> None:
+    """Generate 3 fallback seamless 16-bar per-biome soundtracks without overwriting custom tracks."""
+    bp_path = music_dir / "bgm_blueprint.wav"
+    if overwrite or not bp_path.exists():
+        # 1. Blueprint Biome — 122 BPM D-minor Architectural Arp-Electro
+        _synth_zone_track(
+            bp_path,
+            bpm=122.0,
+            bass_roots=[38, 38, 41, 41, 45, 45, 43, 43],  # D2, F2, A2, G2
+            arp_chords=[
+                [62, 65, 69, 74], [62, 65, 69, 72],
+                [65, 69, 72, 77], [65, 69, 72, 76],
+                [57, 60, 64, 69], [57, 60, 64, 71],
+                [55, 58, 62, 67], [55, 60, 64, 67],
+            ],
+            lead_a=[74, 0, 77, 0, 76, 0, 74, 0, 72, 0, 74, 0, 77, 0, 81, 0],
+            lead_b=[
+                81, 0, 79, 0, 77, 0, 76, 0, 74, 0, 77, 0, 79, 0, 81, 0,
+                86, 0, 84, 0, 81, 0, 79, 0, 77, 0, 76, 0, 74, 0, 72, 0,
+            ],
+            style="blueprint",
+            seed=101,
+        )
 
-    # 2. Code Matrix Biome — 128 BPM A-minor Dark Cyber-Chiptune
-    _synth_zone_track(
-        music_dir / "bgm_code.wav",
-        bpm=128.0,
-        bass_roots=[45, 45, 41, 41, 48, 48, 43, 43],  # A2, F2, C3, G2
-        arp_chords=[
-            [57, 60, 64, 69], [57, 60, 64, 71],
-            [53, 57, 60, 65], [53, 57, 60, 64],
-            [60, 64, 67, 72], [60, 64, 67, 71],
-            [55, 59, 62, 67], [55, 59, 64, 67],
-        ],
-        lead_a=[76, 0, 72, 0, 71, 0, 69, 0, 72, 0, 76, 0, 79, 0, 76, 0],
-        lead_b=[
-            81, 0, 79, 0, 76, 0, 72, 0, 74, 0, 76, 0, 79, 0, 81, 0,
-            84, 0, 81, 0, 79, 0, 76, 0, 74, 0, 72, 0, 71, 0, 69, 0,
-        ],
-        style="code",
-        seed=202,
-    )
+    code_path = music_dir / "bgm_code.wav"
+    if overwrite or not code_path.exists():
+        # 2. Code Matrix Biome — 128 BPM A-minor Dark Cyber-Chiptune
+        _synth_zone_track(
+            code_path,
+            bpm=128.0,
+            bass_roots=[45, 45, 41, 41, 48, 48, 43, 43],  # A2, F2, C3, G2
+            arp_chords=[
+                [57, 60, 64, 69], [57, 60, 64, 71],
+                [53, 57, 60, 65], [53, 57, 60, 64],
+                [60, 64, 67, 72], [60, 64, 67, 71],
+                [55, 59, 62, 67], [55, 59, 64, 67],
+            ],
+            lead_a=[76, 0, 72, 0, 71, 0, 69, 0, 72, 0, 76, 0, 79, 0, 76, 0],
+            lead_b=[
+                81, 0, 79, 0, 76, 0, 72, 0, 74, 0, 76, 0, 79, 0, 81, 0,
+                84, 0, 81, 0, 79, 0, 76, 0, 74, 0, 72, 0, 71, 0, 69, 0,
+            ],
+            style="code",
+            seed=202,
+        )
 
-    # 3. PCB Circuit Biome — 132 BPM E-minor Industrial Acid-Synth
-    _synth_zone_track(
-        music_dir / "bgm_circuit.wav",
-        bpm=132.0,
-        bass_roots=[40, 40, 43, 43, 47, 47, 45, 42],  # E2, G2, B2, A2, F#2
-        arp_chords=[
-            [64, 67, 71, 76], [64, 67, 70, 76],
-            [67, 71, 74, 79], [67, 71, 74, 78],
-            [59, 62, 66, 71], [59, 62, 66, 69],
-            [57, 60, 64, 69], [54, 59, 62, 66],
-        ],
-        lead_a=[76, 0, 79, 0, 78, 0, 76, 0, 71, 0, 74, 0, 76, 0, 74, 0],
-        lead_b=[
-            83, 0, 81, 0, 79, 0, 78, 0, 76, 0, 79, 0, 81, 0, 83, 0,
-            88, 0, 86, 0, 83, 0, 81, 0, 79, 0, 78, 0, 76, 0, 74, 0,
-        ],
-        style="circuit",
-        seed=303,
-    )
+    circuit_path = music_dir / "bgm_circuit.wav"
+    if overwrite or not circuit_path.exists():
+        # 3. PCB Circuit Biome — 132 BPM E-minor Industrial Acid-Synth
+        _synth_zone_track(
+            circuit_path,
+            bpm=132.0,
+            bass_roots=[40, 40, 43, 43, 47, 47, 45, 42],  # E2, G2, B2, A2, F#2
+            arp_chords=[
+                [64, 67, 71, 76], [64, 67, 70, 76],
+                [67, 71, 74, 79], [67, 71, 74, 78],
+                [59, 62, 66, 71], [59, 62, 66, 69],
+                [57, 60, 64, 69], [54, 59, 62, 66],
+            ],
+            lead_a=[76, 0, 79, 0, 78, 0, 76, 0, 71, 0, 74, 0, 76, 0, 74, 0],
+            lead_b=[
+                83, 0, 81, 0, 79, 0, 78, 0, 76, 0, 79, 0, 81, 0, 83, 0,
+                88, 0, 86, 0, 83, 0, 81, 0, 79, 0, 78, 0, 76, 0, 74, 0,
+            ],
+            style="circuit",
+            seed=303,
+        )
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description="Generate procedural retro SFX and fallback biome music.")
+    parser.add_argument(
+        "--overwrite-music",
+        action="store_true",
+        help="Overwrite existing bgm_*.wav tracks (disabled by default to protect Flow Music tracks)",
+    )
+    args = parser.parse_args()
     repo_root = pathlib.Path(__file__).resolve().parent.parent.parent
     audio_root = repo_root / "game" / "assets" / "audio"
     generate_sfx_bank(audio_root / "sfx")
-    generate_music_tracks(audio_root / "music")
-    print(f"Generated retro SFX and 3 seamless biome soundtracks into {audio_root}")
+    generate_music_tracks(audio_root / "music", overwrite=args.overwrite_music)
+    print(f"Generated retro SFX and verified biome soundtracks under {audio_root}")
     return 0
 
 

@@ -214,6 +214,24 @@ func draw_all(canvas: CanvasItem) -> void:
 			canvas.draw_circle(pos, 10.0, Color("#39ff14"))
 
 
+func append_glow_points(out: Array[Dictionary]) -> void:
+	for tile in _fire_tiles:
+		var life_ratio: float = 1.0 - clampf(float(tile["age"]) / maxf(0.1, float(tile["lifetime"])), 0.0, 1.0)
+		var evolved: bool = bool(tile["evolved"])
+		var col := Color("#ff2e97") if evolved else Color("#ff7a00")
+		out.append({
+			"pos": tile["pos"] as Vector2,
+			"radius": float(tile["radius"]) * 1.9,
+			"color": col,
+			"alpha": 0.28 * life_ratio,
+		})
+	for b in _boomerangs:
+		var col := Color("#ffe600") if bool(b["evolved"]) else Color("#00f5d4")
+		out.append({"pos": b["pos"] as Vector2, "radius": 30.0, "color": col, "alpha": 0.36})
+	for dr in _drones:
+		out.append({"pos": dr["pos"] as Vector2, "radius": 32.0, "color": Color("#39ff14"), "alpha": 0.32})
+
+
 func _update_boomerangs(
 	delta: float,
 	player: Player,

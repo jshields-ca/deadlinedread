@@ -545,3 +545,21 @@ func _draw() -> void:
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		else:
 			draw_circle(pos, float(p["radius"]), p["color"] as Color)
+
+
+func get_glow_points() -> Array[Dictionary]:
+	var pts: Array[Dictionary] = []
+	for orb_pos in _orbit_positions:
+		pts.append({"pos": orb_pos, "radius": 24.0, "color": Color("#7fd8ff"), "alpha": 0.32})
+	if _pulse_active and _pulse_visual_radius > 0.0:
+		var pulse_col := Color("#ffe600") if _pulse_evolved_visual else Color("#ff33cc")
+		pts.append({"pos": _pulse_origin, "radius": _pulse_visual_radius * 1.25, "color": pulse_col, "alpha": 0.22})
+	for p in _projectiles:
+		pts.append({
+			"pos": p["pos"] as Vector2,
+			"radius": 22.0 if bool(p["homing"]) else 16.0,
+			"color": p["color"] as Color,
+			"alpha": 0.3,
+		})
+	_specials.append_glow_points(pts)
+	return pts

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import pathlib
 
+import numpy as np
 from PIL import Image, ImageDraw
 
 from process_sprites import pack_horizontal_strip
@@ -65,56 +66,155 @@ def render_pixel_grid(
 def build_entity_sprites(sprites_dir: pathlib.Path) -> None:
     sprites_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1. Player: Cyber Developer in Neon-Cyan Hoodie + Glowing Terminal-Green Visor (32x32 x 2 frames)
-    p_pal = {
-        "c": _rgba("#00e5ff"),
-        "d": _rgba("#008fa8"),
-        "h": _rgba("#7ef7ff"),
-        "v": _rgba("#12161c"),
-        "g": _rgba("#39ff14"),
-        "b": _rgba("#1e293b"),
-        "k": _rgba("#334155"),
+    # 1. Player: Mid-90s Netscape Web Wizard (Native 32x32 x 4 frames, Hi-Bit 4-step shading)
+    wiz_pal = {
+        "n": _rgba("#005f6b"),   # Hat shadow (Netscape deep teal)
+        "t": _rgba("#00a8b5"),   # Hat midtone (Netscape Navigator teal)
+        "c": _rgba("#48f5ff"),   # Hat specular rim cyan
+        "b": _rgba("#101d30"),   # Robe shadow (midnight navy)
+        "r": _rgba("#1d3557"),   # Robe midtone
+        "l": _rgba("#335c8d"),   # Robe highlight
+        "g": _rgba("#fbbf24"),   # Comet gold trim / hatband
+        "y": _rgba("#ffe600"),   # Star sparkle gold
+        "e": _rgba("#39ff14"),   # CRT-green glowing spectacles
+        "f": _rgba("#f1c27d"),   # Face warm tone
+        "q": _rgba("#e2e8f0"),   # Silver wizard beard
+        "s": _rgba("#94a3b8"),   # Beard shadow
+        "u": _rgba("#78350f"),   # Cursor staff shaft
+        "a": _rgba("#00e5ff"),   # Arcane cursor halo
+        "w": WHITE,              # Pure white mouse cursor tip / starlight
     }
-    p_f1 = [
-        "................",
-        ".....hhhhhh.....",
-        "....hcccccch....",
-        "...hccccccccd...",
-        "...cvvvvvvvvc...",
-        "...cvggvvggvc...",
-        "...cvvvvvvvvc...",
-        "....dccccccd....",
-        "...bbccccccbb...",
-        "..bkkcccccckkb..",
-        "..bkbccddccbkb..",
-        "...bbccccccbb...",
-        "....bddccddb....",
-        "....bbb..bbb....",
-        "....kk....kk....",
-        "................",
-    ]
-    p_f2 = [
-        "................",
-        "................",
-        ".....hhhhhh.....",
-        "....hcccccch....",
-        "...hccccccccd...",
-        "...cvvvvvvvvc...",
-        "...cvggvvggvc...",
-        "...cvvvvvvvvc...",
-        "....dccccccd....",
-        "...bbccccccbb...",
-        "..bkkcccccckkb..",
-        "..bkbccddccbkb..",
-        "...bbccccccbb...",
-        "...bbb....bbb...",
-        "...kk......kk...",
-        "................",
-    ]
-    pack_horizontal_strip([
-        render_pixel_grid(p_f1, p_pal, scale=2),
-        render_pixel_grid(p_f2, p_pal, scale=2),
-    ]).save(sprites_dir / "player_sheet.png")
+
+    def make_wizard_frame(frame_idx: int) -> Image.Image:
+        # 32x32 native pixel canvas
+        grid = [["."] * 32 for _ in range(32)]
+
+        def plot(x: int, y: int, ch: str) -> None:
+            if 0 <= x < 32 and 0 <= y < 32:
+                grid[y][x] = ch
+
+        def hline(x0: int, x1: int, y: int, ch: str) -> None:
+            for x in range(x0, x1 + 1):
+                plot(x, y, ch)
+
+        hat_bob = 1 if frame_idx in (1, 3) else 0
+        # Curving pointed Netscape wizard hat
+        hline(18, 20, 2 + hat_bob, "c")
+        hline(15, 20, 3 + hat_bob, "t")
+        plot(20, 3 + hat_bob, "n")
+        hline(13, 18, 4 + hat_bob, "t")
+        plot(13, 4 + hat_bob, "c")
+        plot(18, 4 + hat_bob, "n")
+        hline(11, 17, 5 + hat_bob, "t")
+        plot(11, 5 + hat_bob, "c")
+        plot(16, 5 + hat_bob, "n")
+        plot(17, 5 + hat_bob, "n")
+        hline(10, 17, 6 + hat_bob, "t")
+        plot(10, 6 + hat_bob, "c")
+        hline(16, 17, 6 + hat_bob, "n")
+        hline(9, 18, 7 + hat_bob, "t")
+        plot(9, 7 + hat_bob, "c")
+        hline(16, 18, 7 + hat_bob, "n")
+        hline(9, 19, 8 + hat_bob, "t")
+        plot(9, 8 + hat_bob, "c")
+        hline(17, 19, 8 + hat_bob, "n")
+        # Comet gold band + starry specks
+        hline(9, 19, 9 + hat_bob, "g")
+        plot(12, 9 + hat_bob, "y")
+        plot(16, 9 + hat_bob, "y")
+        if frame_idx in (0, 2):
+            plot(14, 5 + hat_bob, "w")
+            plot(12, 7 + hat_bob, "y")
+        else:
+            plot(15, 4 + hat_bob, "y")
+            plot(13, 7 + hat_bob, "w")
+
+        # Wide Netscape wizard brim
+        hline(6, 22, 10 + hat_bob, "t")
+        hline(6, 10, 10 + hat_bob, "c")
+        hline(19, 22, 10 + hat_bob, "n")
+        hline(7, 21, 11 + hat_bob, "n")
+
+        # Face + Glowing CRT green spectacles + silver beard
+        hline(10, 18, 12 + hat_bob, "f")
+        hline(11, 12, 12 + hat_bob, "e")
+        hline(15, 16, 12 + hat_bob, "e")
+        hline(10, 18, 13 + hat_bob, "f")
+        plot(12, 13 + hat_bob, "e")
+        plot(15, 13 + hat_bob, "e")
+        hline(10, 18, 14 + hat_bob, "q")
+        hline(11, 17, 15 + hat_bob, "q")
+        plot(11, 15 + hat_bob, "s")
+        plot(17, 15 + hat_bob, "s")
+        hline(12, 16, 16 + hat_bob, "q")
+        plot(14, 17 + hat_bob, "s")
+
+        # Flowing midnight-navy wizard cloak + gold trim + arms
+        body_y = 14 + (1 if frame_idx == 2 else 0)
+        for row_off, w_half in enumerate((6, 7, 7, 8, 8, 9, 9, 10, 10)):
+            yy = body_y + row_off
+            if yy > 27:
+                break
+            x0 = 14 - w_half
+            x1 = 14 + w_half
+            hline(x0, x1, yy, "r")
+            hline(x0, x0 + 2, yy, "l")
+            hline(x1 - 2, x1, yy, "b")
+        # Gold robe collar & center runes
+        hline(11, 17, body_y, "g")
+        for ry in range(body_y + 3, body_y + 8):
+            plot(14, ry, "g" if ry % 2 == 0 else "a")
+        # Cloak bottom hem & step wave
+        hem_y = body_y + 9
+        hline(5, 23, hem_y, "g")
+        if frame_idx in (0, 2):
+            hline(6, 22, hem_y + 1, "b")
+        else:
+            hline(5, 13, hem_y + 1, "b")
+            hline(15, 23, hem_y + 1, "b")
+
+        # Animated boots peeking below hem
+        boot_y = hem_y + 2
+        if frame_idx == 0:
+            hline(9, 12, boot_y, "b")
+            hline(16, 19, boot_y, "b")
+        elif frame_idx == 1:
+            hline(7, 11, boot_y, "b")
+            hline(17, 20, boot_y - 1, "b")
+        elif frame_idx == 2:
+            hline(10, 13, boot_y, "b")
+            hline(15, 18, boot_y, "b")
+        else:
+            hline(8, 11, boot_y - 1, "b")
+            hline(17, 21, boot_y, "b")
+
+        # Classic Mouse-Cursor Arcane Staff held on right
+        sx = 25
+        staff_shift = 1 if frame_idx in (1, 2) else 0
+        for sy in range(11 + staff_shift, 27 + staff_shift):
+            plot(sx, sy, "u")
+        plot(sx - 1, 17 + staff_shift, "g")
+        plot(sx, 17 + staff_shift, "g")
+        # Pixel mouse cursor head (tilted arrow) + arcane glow halo
+        cy = 6 + staff_shift
+        for halo_dy, halo_dx in ((-1, 0), (0, -1), (0, 1), (1, 2), (2, 2), (3, -1), (4, 2)):
+            plot(sx + halo_dx, cy + halo_dy, "a")
+        arrow_pts = [
+            (0, 0),
+            (0, 1), (1, 1),
+            (0, 2), (1, 2), (2, 2),
+            (0, 3), (1, 3), (2, 3), (3, 3),
+            (0, 4), (1, 4), (2, 4),
+            (0, 5), (2, 5),
+            (2, 6),
+        ]
+        for ax, ay in arrow_pts:
+            plot(sx + ax, cy + ay, "w")
+
+        rows = ["".join(row) for row in grid]
+        return render_pixel_grid(rows, wiz_pal, scale=1, auto_outline=True)
+
+    pack_horizontal_strip([make_wizard_frame(i) for i in range(4)]).save(sprites_dir / "player_sheet.png")
 
     # 2. Standard Bug (BUG): Hostile Neon-Crimson Glitch Beetle (32x32 x 2)
     bug_pal = {
@@ -924,126 +1024,192 @@ def build_entity_sprites(sprites_dir: pathlib.Path) -> None:
         scale=2,
     ).save(sprites_dir / "pickup_chest.png")
 
-    # Boss 1 (5:00): Legacy Monolith (64x64 x 2) — Ancient furnace server-golem
-    monolith_pal = {
-        "m": _rgba("#64748b"),
-        "s": _rgba("#334155"),
-        "d": _rgba("#1e293b"),
-        "o": _rgba("#f97316"),
-        "y": _rgba("#fde047"),
-        "r": _rgba("#ef4444"),
+    # Boss 1 (5:00): Y2K Millennium Bug (64x64 x 4 frames) — Retro beige/steel mainframe clock-golem
+    y2k_pal = {
+        "l": _rgba("#e2e8f0"),   # Retro mainframe highlight
+        "m": _rgba("#94a3b8"),   # Steel midtone
+        "s": _rgba("#475569"),   # Dark steel shadow
+        "d": _rgba("#1e293b"),   # CRT dark recess
+        "o": _rgba("#f97316"),   # Furnace orange glow
+        "y": _rgba("#fde047"),   # Warning amber
+        "r": _rgba("#ef4444"),   # Glitch crimson LED
         "w": WHITE,
     }
-    monolith_f0 = [
-        "................",
-        "...mmmmmmmmmm...",
-        "..mssssssssssm..",
-        ".msddddddddddsm.",
-        ".msdrrddddrrds..",
-        ".msdwwddddwwdsm.",
-        ".msddddddddddsm.",
-        ".msddooooooodsm.",
-        ".msdoyyyyyyodsm.",
-        ".msdoywwwwyodsm.",
-        ".msdoyyyyyyodsm.",
-        ".msddooooooodsm.",
-        ".msddddddddddsm.",
-        "..mddm....mddm..",
-        "..mddm....mddm..",
-        "................",
-    ]
-    monolith_f1 = [
-        "................",
-        "...mmmmmmmmmm...",
-        "..mssssssssssm..",
-        ".msddddddddddsm.",
-        ".msdwwddddwwdsm.",
-        ".msdrrddddrrdsm.",
-        ".msddooooooodsm.",
-        ".msdoyyyyyyodsm.",
-        ".msdoywwwwyodsm.",
-        ".msdoywwwwyodsm.",
-        ".msdoyyyyyyodsm.",
-        ".msddooooooodsm.",
-        ".msddddddddddsm.",
-        "...mddm..mddm...",
-        "...mddm..mddm...",
-        "................",
-    ]
-    m0 = render_pixel_grid([r.ljust(16, ".")[:16] for r in monolith_f0], monolith_pal, scale=4)
-    m1 = render_pixel_grid([r.ljust(16, ".")[:16] for r in monolith_f1], monolith_pal, scale=4)
-    pack_horizontal_strip([m0, m1]).save(sprites_dir / "boss_monolith_sheet.png")
 
-    # Boss 2 (10:00): Friday 5PM Prod Deploy (64x64 x 2) — Crimson Error-500 Overlord
-    prod_pal = {
-        "r": _rgba("#ff1e42"),
-        "p": _rgba("#c026d3"),
-        "d": _rgba("#2b0918"),
-        "o": _rgba("#ff6b00"),
-        "y": _rgba("#ffe600"),
+    def make_y2k_frame(frame_idx: int) -> Image.Image:
+        grid = [["."] * 32 for _ in range(32)]
+
+        def plot(x: int, y: int, ch: str) -> None:
+            if 0 <= x < 32 and 0 <= y < 32:
+                grid[y][x] = ch
+
+        def rect(x0: int, y0: int, x1: int, y1: int, ch: str) -> None:
+            for yy in range(y0, y1 + 1):
+                for xx in range(x0, x1 + 1):
+                    plot(xx, yy, ch)
+
+        bob = 1 if frame_idx in (1, 3) else 0
+        # Sparking warning antennae
+        for ax in (9, 22):
+            for ay in range(2 + bob, 6 + bob):
+                plot(ax, ay, "s")
+            plot(ax, 1 + bob, "y" if frame_idx % 2 == 0 else "r")
+
+        # Steel chassis
+        rect(6, 5 + bob, 25, 23 + bob, "m")
+        rect(6, 5 + bob, 25, 6 + bob, "l")
+        rect(6, 5 + bob, 7, 23 + bob, "l")
+        rect(24, 6 + bob, 25, 23 + bob, "s")
+        rect(6, 22 + bob, 25, 23 + bob, "s")
+
+        # Recessed dark CRT visor
+        rect(8, 8 + bob, 23, 14 + bob, "d")
+        # Digital digits: alternate glowing 99 and 00 across frames!
+        show_zero = frame_idx in (2, 3)
+        digit_col = "r" if show_zero else "y"
+        digit_hi = "w" if frame_idx in (1, 3) else digit_col
+        for dx_base in (10, 17):
+            if show_zero:
+                rect(dx_base, 9 + bob, dx_base + 3, 13 + bob, digit_col)
+                rect(dx_base + 1, 10 + bob, dx_base + 2, 12 + bob, "d")
+                plot(dx_base, 9 + bob, digit_hi)
+            else:
+                rect(dx_base, 9 + bob, dx_base + 3, 11 + bob, digit_col)
+                plot(dx_base + 1, 10 + bob, "d")
+                plot(dx_base + 2, 10 + bob, "d")
+                rect(dx_base + 2, 12 + bob, dx_base + 3, 13 + bob, digit_col)
+                rect(dx_base, 13 + bob, dx_base + 3, 13 + bob, digit_hi)
+
+        # Overheating furnace grill core
+        rect(9, 16 + bob, 22, 20 + bob, "o")
+        rect(11, 17 + bob, 20, 19 + bob, "y")
+        if frame_idx in (1, 3):
+            rect(13, 17 + bob, 18, 19 + bob, "w")
+        for gx in (12, 16, 19):
+            rect(gx, 16 + bob, gx, 20 + bob, "s")
+
+        # Stomping heavy spider legs
+        leg_l = 0 if frame_idx in (0, 3) else 2
+        leg_r = 2 if frame_idx in (0, 3) else 0
+        rect(4, 15 + bob, 5, 25 + leg_l, "s")
+        rect(3, 24 + leg_l, 6, 27 + leg_l, "d")
+        rect(26, 15 + bob, 27, 25 + leg_r, "s")
+        rect(25, 24 + leg_r, 28, 27 + leg_r, "d")
+        rect(10, 24 + bob, 12, 28 - (leg_l // 2), "d")
+        rect(19, 24 + bob, 21, 28 - (leg_r // 2), "d")
+
+        rows = ["".join(r) for r in grid]
+        return render_pixel_grid(rows, y2k_pal, scale=2, auto_outline=True)
+
+    pack_horizontal_strip([make_y2k_frame(i) for i in range(4)]).save(sprites_dir / "boss_monolith_sheet.png")
+
+    # Boss 2 (10:00): ILOVEYOU.VBS Overlord (64x64 x 4 frames) — Viral winged love-letter Overlord
+    love_pal = {
+        "r": _rgba("#ff1e42"),   # Viral crimson
+        "h": _rgba("#ff7aa2"),   # Bright highlight
+        "p": _rgba("#d946ef"),   # Neon magenta glitch
+        "d": _rgba("#24081c"),   # Dark envelope interior
+        "o": _rgba("#ff6b00"),   # Hot warning orange
+        "y": _rgba("#ffe600"),   # Spark arc gold
         "w": WHITE,
     }
-    prod_f0 = [
-        "..r..........r..",
-        ".rrr..rrrr..rrr.",
-        "..rrppddddpprr..",
-        "...pddddddddp...",
-        "..pddrrddrrddp..",
-        ".ppdrwwddwwrdpp.",
-        ".pddrrrrrrrrddp.",
-        ".pddroooooorddp.",
-        ".pddroyyyyorddp.",
-        ".pddrowwwworddp.",
-        ".pddroooooorddp.",
-        "..pddddddddddp..",
-        "..rppddrrddppr..",
-        ".rr..pp..pp..rr.",
-        ".r...r....r...r.",
-        "................",
-    ]
-    prod_f1 = [
-        ".r............r.",
-        "..rr..rrrr..rr..",
-        ".rrrppddddpprrr.",
-        "...pddddddddp...",
-        "..pddwwddwwddp..",
-        ".ppdrrrddrrrdpp.",
-        ".pddroooooorddp.",
-        ".pddroyyyyorddp.",
-        ".pddrowwwworddp.",
-        ".pddroyyyyorddp.",
-        ".pddrrrrrrrrddp.",
-        "..pddddddddddp..",
-        "...ppddrrddpp...",
-        "..rr.pp..pp.rr..",
-        "..r..r....r..r..",
-        "................",
-    ]
-    p0 = render_pixel_grid([r.ljust(16, ".")[:16] for r in prod_f0], prod_pal, scale=4)
-    p1 = render_pixel_grid([r.ljust(16, ".")[:16] for r in prod_f1], prod_pal, scale=4)
-    pack_horizontal_strip([p0, p1]).save(sprites_dir / "boss_prod_deploy_sheet.png")
+
+    def make_love_frame(frame_idx: int) -> Image.Image:
+        grid = [["."] * 32 for _ in range(32)]
+
+        def plot(x: int, y: int, ch: str) -> None:
+            if 0 <= x < 32 and 0 <= y < 32:
+                grid[y][x] = ch
+
+        def rect(x0: int, y0: int, x1: int, y1: int, ch: str) -> None:
+            for yy in range(y0, y1 + 1):
+                for xx in range(x0, x1 + 1):
+                    plot(xx, yy, ch)
+
+        flap = -2 if frame_idx == 1 else (2 if frame_idx == 3 else 0)
+        # Flapping jagged glitch wings
+        for wx in range(1, 7):
+            wy = 9 + flap + (wx // 2)
+            rect(wx, wy, wx + 1, wy + 4, "p")
+            plot(wx, wy, "h")
+            rect(31 - wx - 1, wy, 31 - wx, wy + 4, "p")
+            plot(31 - wx, wy, "h")
+
+        # Main corrupted envelope chassis
+        rect(7, 7, 24, 24, "r")
+        rect(8, 8, 23, 23, "d")
+        rect(7, 7, 24, 8, "h")
+        # Envelope X-crease + hostile angled eyes
+        for k in range(7):
+            plot(8 + k, 8 + k, "p")
+            plot(23 - k, 8 + k, "p")
+        rect(10, 11, 12, 13, "y")
+        rect(19, 11, 21, 13, "y")
+        plot(11, 12, "w")
+        plot(20, 12, "w")
+
+        # Pulsing viral heart core in center
+        pulse = frame_idx in (1, 3)
+        hc = "h" if pulse else "r"
+        rect(13, 15, 14, 16, hc)
+        rect(17, 15, 18, 16, hc)
+        rect(12, 16, 19, 19, hc)
+        rect(13, 20, 18, 21, hc)
+        rect(14, 22, 17, 22, hc)
+        rect(15, 23, 16, 23, hc)
+        plot(14, 17, "w")
+        plot(15, 17, "w" if pulse else "o")
+
+        # Trailing worm tendrils below
+        for tx in (10, 15, 21):
+            shift = 1 if (frame_idx + tx) % 2 == 0 else -1
+            for ty in range(25, 30):
+                plot(tx + (shift if ty > 26 else 0), ty, "p" if ty < 28 else "y")
+
+        rows = ["".join(r) for r in grid]
+        return render_pixel_grid(rows, love_pal, scale=2, auto_outline=True)
+
+    pack_horizontal_strip([make_love_frame(i) for i in range(4)]).save(sprites_dir / "boss_prod_deploy_sheet.png")
+
+
+def build_radial_light(sprites_dir: pathlib.Path) -> None:
+    """Create a silky 128x128 radial white light falloff texture for PointLight2D and additive glow."""
+    size = 128
+    coords = np.linspace(-1.0, 1.0, size, dtype=np.float32)
+    xx, yy = np.meshgrid(coords, coords)
+    dist = np.sqrt(xx * xx + yy * yy)
+    falloff = np.clip(1.0 - dist, 0.0, 1.0) ** 2.3
+    rgba = np.zeros((size, size, 4), dtype=np.uint8)
+    rgba[:, :, 0] = 255
+    rgba[:, :, 1] = 255
+    rgba[:, :, 2] = 255
+    rgba[:, :, 3] = np.clip(falloff * 255.0, 0.0, 255.0).astype(np.uint8)
+    Image.fromarray(rgba, mode="RGBA").save(sprites_dir / "light_radial.png")
 
 
 def build_biome_tilesets(tiles_dir: pathlib.Path) -> None:
     """Create 3 crisp seamless 256x256 pixel-art arena floor tiles (4x larger repeat period)."""
     tiles_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1. Blueprint Grid Biome (256x256 seamless schematic floor)
-    bp = Image.new("RGBA", (256, 256), _rgba("#151b24"))
+    # 1. Blueprint Grid Biome (256x256 seamless schematic floor with depth shadows & nodes)
+    bp = Image.new("RGBA", (256, 256), _rgba("#131923"))
     d = ImageDraw.Draw(bp)
     for x in range(0, 256, 32):
-        col = _rgba("#273e57") if x % 128 == 0 else _rgba("#1b2838")
+        col = _rgba("#2b4562") if x % 128 == 0 else _rgba("#1a2738")
         d.line([(x, 0), (x, 255)], fill=col)
     for y in range(0, 256, 32):
-        col = _rgba("#273e57") if y % 128 == 0 else _rgba("#1b2838")
+        col = _rgba("#2b4562") if y % 128 == 0 else _rgba("#1a2738")
         d.line([(0, y), (255, y)], fill=col)
     for cx, cy in ((32, 32), (160, 64), (96, 192), (224, 160)):
-        d.line([(cx - 5, cy), (cx + 5, cy)], fill=_rgba("#365d82"))
-        d.line([(cx, cy - 5), (cx, cy + 5)], fill=_rgba("#365d82"))
-    # Subtle schematic callout rectangles & dashed guide marks
-    d.rectangle([52, 108, 108, 140], outline=_rgba("#243b54"))
-    d.rectangle([174, 174, 212, 212], outline=_rgba("#243b54"))
-    d.line([(108, 124), (144, 124), (160, 140)], fill=_rgba("#26425e"))
+        d.line([(cx - 5, cy), (cx + 5, cy)], fill=_rgba("#40729e"))
+        d.line([(cx, cy - 5), (cx, cy + 5)], fill=_rgba("#40729e"))
+        d.point((cx, cy), fill=_rgba("#58b6f0"))
+    # Recessed callout blocks & depth drop shadows
+    d.rectangle([54, 110, 110, 142], fill=_rgba("#10151d"))
+    d.rectangle([52, 108, 108, 140], outline=_rgba("#2a4766"))
+    d.rectangle([176, 176, 214, 214], fill=_rgba("#10151d"))
+    d.rectangle([174, 174, 212, 212], outline=_rgba("#2a4766"))
+    d.line([(108, 124), (144, 124), (160, 140)], fill=_rgba("#2f5578"))
     bp.save(tiles_dir / "tile_blueprint.png")
 
     # 2. Code Matrix Biome (256x256 dark IDE syntax blocks with varied indentation)
@@ -1390,9 +1556,10 @@ def main() -> int:
     repo_root = pathlib.Path(__file__).resolve().parent.parent.parent
     assets_root = repo_root / "game" / "assets"
     build_entity_sprites(assets_root / "sprites")
+    build_radial_light(assets_root / "sprites")
     build_biome_tilesets(assets_root / "tilesets")
     build_ui_icons(assets_root / "ui")
-    print(f"Generated 32x32 Neon Pixel Art assets under {assets_root}")
+    print(f"Generated Hi-Bit Neon Pixel Art assets under {assets_root}")
     return 0
 
 
