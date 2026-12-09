@@ -29,6 +29,14 @@ const PICKUP_LABELS: Dictionary = {
 	"purge": "SYSTEM PURGE",
 }
 
+const MARQUEE_MESSAGES: Array[String] = [
+	">>> SYSTEM PATCH v0.4 >>>",
+	"*** WELCOME TO THE WEB! ***",
+	">>> DOWNLOADING AT 56K... >>>",
+	"*** BEST VIEWED IN 800x600 ***",
+	">>> NOW CLEARING CACHE... >>>",
+]
+
 var _pickups: Array[Dictionary] = []
 var _marquees: Array[Dictionary] = []
 var _periodic_timer: float = 0.0
@@ -38,7 +46,9 @@ var _marquee_font: Font = null
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
-	if ResourceLoader.exists("res://assets/fonts/font_hud_bold.tres"):
+	if ResourceLoader.exists("res://assets/fonts/font_title.tres"):
+		_marquee_font = load("res://assets/fonts/font_title.tres") as Font
+	elif ResourceLoader.exists("res://assets/fonts/font_hud_bold.tres"):
 		_marquee_font = load("res://assets/fonts/font_hud_bold.tres") as Font
 
 
@@ -227,16 +237,18 @@ func get_glow_points() -> Array[Dictionary]:
 
 
 func _spawn_marquee(center: Vector2, vis_half: Vector2) -> void:
-	var span: float = vis_half.x + 160.0
+	var span: float = vis_half.x + 195.0
+	var msg: String = MARQUEE_MESSAGES[randi() % MARQUEE_MESSAGES.size()]
 	_marquees.append({
 		"y": center.y,
 		"start_x": center.x - span,
 		"end_x": center.x + span,
 		"cur_x": center.x - span,
-		"width": 230.0,
-		"height": 74.0,
+		"width": 324.0,
+		"height": 68.0,
 		"age": 0.0,
-		"duration": 1.05,
+		"duration": 3.6,
+		"text": msg,
 		"hit_ids": {},
 	})
 	queue_redraw()
@@ -277,20 +289,34 @@ func _draw() -> void:
 		else:
 			draw_circle(draw_pos, 9.0, glow_col)
 
-	# Blazing scrolling <MARQUEE> ticker sweep banners
+	# Blazing slower 90s scrolling <MARQUEE> + <BLINK> ticker sweep banners
 	var font: Font = _marquee_font if _marquee_font != null else ThemeDB.fallback_font
+	var blink_hi: bool = int(_anim_time * 6.2) % 2 == 0
+	var dash_shift: int = int(_anim_time * 18.0) % 24
 	for mq in _marquees:
 		var cx: float = float(mq["cur_x"])
 		var cy: float = float(mq["y"])
 		var w: float = float(mq["width"])
 		var h: float = float(mq["height"])
 		var rect := Rect2(cx - w * 0.5, cy - h * 0.5, w, h)
-		draw_rect(rect, Color(0.04, 0.12, 0.28, 0.82), true)
-		draw_rect(Rect2(rect.position.x, rect.position.y, w, 5.0), Color("#ffe600"), true)
-		draw_rect(Rect2(rect.position.x, rect.end.y - 5.0, w, 5.0), Color("#ffe600"), true)
-		draw_rect(rect, Color("#48f5ff"), false, 2.2)
-		var txt := ">>> SYSTEM PATCH >>>"
-		draw_string(
-			font, Vector2(rect.position.x + 18.0, cy + 5.0),
-			txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#ffe600")
-		)
+		draw_rect(rect.grow(3.0), Color(0.28, 0.96, 1.0, 0.24), true)
+		draw_rect(rect, Color(0.04, 0.11, 0.28, 0.90), true)
+		# Animated 90s scrolling caution/neon dash borders along top & bottom edges
+		var dx: float = -float(dash_shift)
+		var seg_idx: int = 0
+		while dx < w:
+			var x0: float = maxf(rect.position.x, rect.position.x + dx)
+			var x1: float = minf(rect.end.x, rect.position.x + dx + 14.0)
+			if x1 > x0:
+				var seg_col := Color("#ffe600") if (seg_idx % 2 == 0) else Color("#ff2e97")
+				draw_rect(Rect2(x0, rect.position.y + 2.0, x1 - x0, 6.0), seg_col, true)
+				draw_rect(Rect2(x0, rect.end.y - 8.0, x1 - x0, 6.0), seg_col, true)
+			dx += 20.0
+			seg_idx += 1
+		draw_rect(rect, Color("#48f5ff"), false, 2.5)
+		var txt: String = str(mq.get("text", ">>> SYSTEM PATCH v0.4 >>>"))
+		var txt_col := Color("#ffe600") if blink_hi else Color.WHITE
+		var tpos := Vector2(rect.position.x, cy + 6.0)
+		var sh_col := Color(0.02, 0.04, 0.08, 0.95)
+		draw_string(font, tpos + Vector2(2.0, 2.0), txt, HORIZONTAL_ALIGNMENT_CENTER, w, 17, sh_col)
+		draw_string(font, tpos, txt, HORIZONTAL_ALIGNMENT_CENTER, w, 17, txt_col)
