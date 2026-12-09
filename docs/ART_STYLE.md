@@ -7,12 +7,13 @@ This document locks the visual, lighting, and thematic rules for all sprites, ti
 ## 1. Resolution, Framing & Rendering Rules
 
 - **Base Sprite Grid:**
-  - **Hero & Standard Entities:** Native `32×32 px` pixels (`player_sheet.png` rendered in a 4-frame `128×32` horizontal strip).
+  - **Web Wizard Hero v2 (`player_sheet.png`):** Native `48×48 px` horizontal 4-frame strip (`192×48`), rendered at `40×40 px` world scale on a pulled-back `0.84` Landscape / `0.86` Portrait camera (`+42%` visible battle space).
+  - **Standard Enemies:** Native `32×32 px` multi-frame horizontal strips (`BUG`, `CRP`, `SCP-M`, `SCP-S`, `FRG`).
   - **Large Enemies (`Tank`, `Scope Creep Large`, `Buffer Overflow`):** `32×32 px` to `48×48 px` scaled silhouettes.
   - **Bosses (`Y2K Millennium Bug`, `ILOVEYOU.VBS`):** Native `64×64 px` pixels in a **4-frame** (`256×64`) horizontal strip.
   - **Projectiles / XP Gems / Fragments:** `16×16 px` – `24×24 px` crisp sprites.
   - **Seamless Biome Floor Tiles:** `256×256 px` non-repetitive tiles with subtle recessed depth shadows and micro-traces.
-  - **Upgrade / Weapon UI Icons:** `32×32 px`.
+  - **Upgrade / 90s OS UI Icons:** `32×32 px` (`icon_*.png`), plus `96×96 px` `title_emblem.png` and `16×16 px` `ui_win98_*.png` 9-slice bezel frames.
 - **Filtering:** Strictly **Nearest-Neighbor** (`texture_filter = 1` on world `Node2D` root, **Linear** `texture_filter = 2` on MSDF UI overlays). Never blur pixel art textures.
 - **Hi-Bit Shading & Outline Rule:**
   - Every sprite uses **1px `#0b0e14` dark silhouette outlines** for clear figure-ground separation.
@@ -33,10 +34,11 @@ To achieve "modern HD old-school" visual depth without expensive 3D passes:
 
 ## 3. Hero Identity & 1995–2000s Web-History Theme
 
-- **Canonical Protagonist — Mid-90s Netscape Web Wizard:**
-  - Tall pointed starry **Netscape Teal** (`#006d77` → `#00a8b5` → `#48f5ff`) hat with golden comet band (`#fbbf24`) and twinkling pixel stars across the 4-frame walk cycle.
-  - Midnight-navy flowing wizard cloak with gold trim, glowing CRT-green spectacles (`#39ff14`), and a **Classic Mouse-Cursor Staff** topped with a luminous pixel arrow.
+- **Canonical Protagonist — Mid-90s Web Wizard v2 ("3 AM Merlin"):**
+  - Crooked starry **Netscape Teal / Cobalt** (`#0c3b5e` → `#1b6ca8` → `#48f5ff`) pointed hat and long starry-and-crescent-moon robe trimmed in gold (`#fbbf24`), big exhausted wide eyes, sweeping white mustache and swaying silver beard, animated sandals peeking below the hem, and the glowing **Classic Mouse-Cursor Staff**.
   - *(Phase 4 Issue `#51` expands this hero with unlockable 90s Web Wizard skins: GeoCities Warlock, Dial-Up Sage, CRT Sysop.)*
+- **Dark-Mode Midnight/Neon Win98 & Netscape UI Chrome (`RetroUiTheme`):**
+  - Menus, modals, and buttons blend authentic 16×16 pixel-art Win95/98 9-slice bevels (`#141b29` / `#1e2a3f`) with neon `#48f5ff` hover rim highlights, Netscape `Location:` address bar & `001995` visitor counter, **Setup Wizard** upgrade cards with 90s OS pixel iconography (Recycle Bin, 3.5" Floppy, CRT Monitor, Dial-Up Modem, Netscape Web Globe, Hourglass, Security Shield), **Midnight BSOD (`FATAL EXCEPTION 0E`)** Game Over window, and subtle Win95 error-popup headers on boss slam rings.
 - **Web-History Timeline & Bosses:**
   - `0:00–4:59`: `1995: DIAL-UP KICKOFF` → `1997: <BLINK> & POP-UP SWARM!` → `1998: TABLE-LAYOUT TECH DEBT` → `1999: DEC 31 - PRE-Y2K CRUNCH`.
   - `5:00` Mini-Boss: **Y2K Millennium Bug** (`64×64×4`) — Retro steel/beige mainframe clock-golem flashing `99` / `00` with telegraphed `YEAR-ZERO` slams.

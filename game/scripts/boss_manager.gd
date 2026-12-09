@@ -333,6 +333,12 @@ func _draw() -> void:
 		draw_circle(pos, rad, Color(col.r, col.g, col.b, 0.14))
 		draw_circle(pos, rad * pct, Color(col.r, col.g, col.b, 0.28))
 		draw_arc(pos, rad, 0.0, TAU, 32, Color(col.r, col.g, col.b, 0.9), 2.5)
+		# Subtle Win95 Error Pop-Up title bar accent on top rim of hazard ring
+		var bar_pos: Vector2 = pos + Vector2(-18.0, -rad - 8.0)
+		draw_rect(Rect2(bar_pos, Vector2(36.0, 7.0)), Color("#0b1d4a"), true)
+		draw_rect(Rect2(bar_pos, Vector2(36.0, 7.0)), Color(col.r, col.g, col.b, 0.85), false, 1.0)
+		draw_rect(Rect2(bar_pos + Vector2(2.0, 2.0), Vector2(3.0, 3.0)), Color("#ffe600"), true)
+		draw_rect(Rect2(bar_pos + Vector2(31.0, 2.0), Vector2(3.0, 3.0)), Color("#ff4d4d"), true)
 
 	# Boss Upgrade Chests
 	var shadow_tex: Texture2D = SpriteCache.get_shadow_tex()
