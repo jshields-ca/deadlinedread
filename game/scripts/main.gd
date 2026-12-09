@@ -318,8 +318,8 @@ func _select_upgrade(index: int) -> void:
 
 func _update_hud() -> void:
 	hp_label.text = "HP %d/%d" % [int(ceil(player.health)), int(ceil(player.max_health))]
-	timer_label.text = "Uptime %s" % _format_time(_elapsed_seconds)
-	level_label.text = "Lv %d | %d Squashed" % [player.level, _kills]
+	timer_label.text = "Online %s" % _format_time(_elapsed_seconds)
+	level_label.text = "Lv %d | %d Cleared" % [player.level, _kills]
 	weapons_label.text = weapon_system.get_hud_summary()
 	meta_label.text = "%s | %d bugs" % [arena_grid.get_biome_name(), enemy_manager.enemies.size()]
 	if player.espresso_timer > 0.0:
@@ -338,7 +338,7 @@ func _update_victory_summary() -> void:
 
 
 func _build_run_summary_text() -> String:
-	return "Repo: %s\nProd Uptime: %s\nCommit Level: %d\nBugs Squashed: %d\nTech Stack: %s" % [
+	return "Sector: %s\nOnline Time: %s\nWizard Level: %d\nBugs Cleared: %d\nLoadout: %s" % [
 		arena_grid.get_biome_name(),
 		_format_time(_elapsed_seconds),
 		player.level,
