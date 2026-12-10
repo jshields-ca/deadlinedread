@@ -32,6 +32,8 @@ var _biome_led_color: Color = Color("#38bdf8")
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	material = SpriteCache.get_pixel_material(false)
 	_tex_crate = SpriteCache.get_prop_tex("crate")
 	_tex_crate_sheet = SpriteCache.get_prop_tex("crate_sheet")
 	_tex_barricade = SpriteCache.get_prop_tex("barricade")
@@ -52,7 +54,9 @@ func generate_for_biome(biome_id: String, arena_half_size: Vector2) -> void:
 	_crate_respawn_timer = 0.0
 	_anim_time = 0.0
 	_biome_led_color = Color("#38bdf8") if biome_id == "blueprint" else (
-		Color("#39ff14") if biome_id == "code" else Color("#00e5ff")
+		Color("#39ff14") if biome_id == "code" else (
+			Color("#ff4fd8") if biome_id == "geocities" else Color("#00e5ff")
+		)
 	)
 
 	var bound_x: float = maxf(180.0, arena_half_size.x - ARENA_EDGE_MARGIN)

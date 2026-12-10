@@ -59,6 +59,10 @@ func reset() -> void:
 	_marquees.clear()
 	_periodic_timer = 22.0
 	_anim_time = 0.0
+	for arg in OS.get_cmdline_user_args():
+		if arg.strip_edges().to_lower() == "--biome=geocities":
+			spawn_pickup(Vector2(96.0, 24.0), "quick_save")
+			break
 	queue_redraw()
 
 

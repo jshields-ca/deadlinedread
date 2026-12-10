@@ -65,7 +65,7 @@ var _sprite_sheet: Texture2D = null
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	material = SpriteCache.get_pixel_material(true, 0.75)
+	material = SpriteCache.get_pixel_material(true, 0.65)
 	_sprite_sheet = SpriteCache.get_lit_tex("res://assets/sprites/player_sheet_v3.png")
 	reset_for_run()
 

@@ -39,6 +39,7 @@ var _hit_flash_timer: float = 0.0
 var _anim_time: float = 0.0
 var _last_frame: int = 0
 var _facing_left: bool = false
+var _light_dir: Vector2 = Vector2(0.4, 0.25)
 var _sprite_sheet: Texture2D = null
 
 
@@ -107,7 +108,9 @@ func step_movement(delta: float, target_pos: Vector2, separation: Vector2) -> bo
 	var to_target: Vector2 = target_pos - global_position
 	var vel: Vector2 = Vector2.ZERO
 	if to_target.length_squared() > 0.01:
-		vel = to_target.normalized() * (move_speed * speed_boost_mult)
+		var dir_to_player: Vector2 = to_target.normalized()
+		_light_dir = -dir_to_player
+		vel = dir_to_player * (move_speed * speed_boost_mult)
 		if absf(to_target.x) > 4.0:
 			var next_left: bool = to_target.x < 0.0
 			if next_left != _facing_left:
@@ -180,21 +183,22 @@ func _draw() -> void:
 	elif speed_boost_mult > 1.01:
 		draw_arc(Vector2.ZERO, radius + 3.0, 0.0, TAU, 16, Color(1.0, 0.78, 0.15, 0.65), 1.5)
 
-	# Soft feathered elliptical ground shadow synced to locomotion bob
+	# Soft feathered elliptical ground shadow fed by dynamic lantern direction
 	var bob_wave: float = absf(sin(_anim_time * 1.4))
 	var shadow_scale: float = 1.0 - 0.12 * bob_wave
+	var sh_off := Vector2(_light_dir.x * 4.0, _light_dir.y * 2.0)
 	var shadow_tex: Texture2D = SpriteCache.get_shadow_tex()
 	if shadow_tex != null:
-		var sw: float = maxf(size_px * 1.12, 18.0) * shadow_scale
+		var sw: float = maxf(size_px * 1.16, 18.0) * shadow_scale
 		var sh: float = sw * 0.44
 		draw_texture_rect(
 			shadow_tex,
-			Rect2(-sw * 0.5 + 1.5, radius * 0.65 - sh * 0.5, sw, sh),
+			Rect2(-sw * 0.5 + sh_off.x, radius * 0.65 - sh * 0.5 + sh_off.y, sw, sh),
 			false,
-			Color(1.0, 1.0, 1.0, 0.78)
+			Color(1.0, 1.0, 1.0, 0.80)
 		)
 	else:
-		draw_circle(Vector2(0.0, radius * 0.72), radius * 0.65, Color(0.0, 0.0, 0.0, 0.32))
+		draw_circle(Vector2(sh_off.x, radius * 0.72 + sh_off.y), radius * 0.65, Color(0.0, 0.0, 0.0, 0.32))
 
 	if _sprite_sheet != null:
 		var fcount: int = _get_frame_count()
@@ -207,6 +211,20 @@ func _draw() -> void:
 			var draw_sz: float = fh * art_scale
 			var half: float = draw_sz * 0.5
 			var bob_y: float = roundf(-1.0 * bob_wave)
+			# Dynamic oblique cast shadow leaning away from the Wizard's lantern
+			var skew_x: float = clampf(-_light_dir.x * 0.42, -0.45, 0.45)
+			var cast_xform := Transform2D(
+				Vector2(sx, 0.0),
+				Vector2(skew_x, -0.32),
+				Vector2(sh_off.x, radius * 0.62 + sh_off.y)
+			)
+			draw_set_transform_matrix(cast_xform)
+			draw_texture_rect_region(
+				_sprite_sheet,
+				Rect2(-half, -draw_sz + 3.0, draw_sz, draw_sz),
+				src,
+				Color(0.02, 0.03, 0.08, 0.30)
+			)
 			var dst := Rect2(-half, -half + bob_y, draw_sz, draw_sz)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2(sx, 1.0))
 			draw_texture_rect_region(_sprite_sheet, dst, src, tint)
@@ -229,7 +247,8 @@ func _draw() -> void:
 	if health < max_health and health > 0.0:
 		var bar_w: float = maxf(size_px * 1.05, 18.0)
 		var bar_h: float = 3.0
-		var bar_pos := Vector2(-bar_w * 0.5, -radius - 7.0)
-		draw_rect(Rect2(bar_pos, Vector2(bar_w, bar_h)), Color("#2b0808"), true)
+		var bar_pos := Vector2(-bar_w * 0.5, -radius - 8.0)
+		draw_rect(Rect2(bar_pos - Vector2(1.0, 1.0), Vector2(bar_w + 2.0, bar_h + 2.0)), Color("#0b0e14"), true)
+		draw_rect(Rect2(bar_pos, Vector2(bar_w, bar_h)), Color("#3b0d14"), true)
 		var pct: float = clampf(health / max_health, 0.0, 1.0)
-		draw_rect(Rect2(bar_pos, Vector2(bar_w * pct, bar_h)), Color("#ff3b3b"), true)
+		draw_rect(Rect2(bar_pos, Vector2(bar_w * pct, bar_h)), Color("#ff4d4d"), true)

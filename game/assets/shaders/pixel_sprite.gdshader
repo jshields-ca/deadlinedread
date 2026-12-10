@@ -17,6 +17,6 @@ void fragment() {
 }
 
 void light() {
-	float n_dot_l = use_normal_map ? max(0.0, dot(NORMAL, LIGHT_DIRECTION)) : 1.0;
-	LIGHT = vec4(LIGHT_COLOR.rgb * COLOR.rgb * LIGHT_ENERGY * n_dot_l * light_gain, LIGHT_COLOR.a);
+	float wrap_ndotl = use_normal_map ? mix(0.45, 1.0, dot(NORMAL, LIGHT_DIRECTION) * 0.5 + 0.5) : 1.0;
+	LIGHT = vec4(LIGHT_COLOR.rgb * COLOR.rgb * LIGHT_ENERGY * wrap_ndotl * light_gain, LIGHT_COLOR.a);
 }

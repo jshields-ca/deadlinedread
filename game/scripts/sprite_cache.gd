@@ -19,6 +19,7 @@ const PROP_PATHS: Dictionary = {
 	"blueprint": "res://assets/props/prop_pillar_blueprint.png",
 	"code": "res://assets/props/prop_rack_code.png",
 	"circuit": "res://assets/props/prop_capacitor_circuit.png",
+	"geocities": "res://assets/props/prop_shrine_geocities.png",
 	"crate": "res://assets/props/prop_crate.png",
 	"crate_sheet": "res://assets/props/prop_crate_sheet.png",
 	"barricade": "res://assets/props/prop_barricade_construction.png",

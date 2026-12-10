@@ -24,6 +24,7 @@ var _v3_wizard: Texture2D = null
 var _new_syntax: Texture2D = null
 var _new_popup: Texture2D = null
 var _new_quicksave: Texture2D = null
+var _geo_shrine: Texture2D = null
 
 @onready var arena_grid: ArenaGrid = $ArenaGrid
 @onready var orbit_light: PointLight2D = $OrbitLight
@@ -49,6 +50,7 @@ func _ready() -> void:
 	_new_syntax = SpriteCache.get_lit_tex("res://assets/sprites/enemy_syntax_error_sheet.png")
 	_new_popup = SpriteCache.get_lit_tex("res://assets/sprites/enemy_popup_ad_sheet.png")
 	_new_quicksave = SpriteCache.get_tex("res://assets/sprites/pickup_quick_save_sheet.png")
+	_geo_shrine = SpriteCache.get_lit_tex("res://assets/props/prop_shrine_geocities.png")
 
 	_before_node = Node2D.new()
 	_before_node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -63,7 +65,7 @@ func _ready() -> void:
 
 	_after_lit_node = Node2D.new()
 	_after_lit_node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	_after_lit_node.material = SpriteCache.get_pixel_material(true, 0.75)
+	_after_lit_node.material = SpriteCache.get_pixel_material(true, 0.65)
 	_after_lit_node.draw.connect(_draw_after_lit)
 	add_child(_after_lit_node)
 
@@ -184,6 +186,13 @@ func _draw_after_lit() -> void:
 		_after_lit_node.draw_texture_rect_region(_new_popup, Rect2(-12.0, -12.0, 24.0, 24.0), src)
 		_after_lit_node.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
+	if _geo_shrine != null:
+		_after_lit_node.draw_texture_rect(
+			_geo_shrine,
+			Rect2(-164.0, 62.0, 48.0, 48.0),
+			false
+		)
+
 
 func _draw_after_unlit() -> void:
 	var row_y: float = 10.0
@@ -194,10 +203,21 @@ func _draw_after_unlit() -> void:
 	for sx in [164.0, 204.0]:
 		_draw_shadow(_after_unlit_node, Vector2(sx, row_y + 13.0), 22.0)
 
-	# Animated 32x32 Quick Save floppy with vertical light pillar
+	# Animated 32x32 Quick Save floppy with periodic drop-in bounce & vertical light pillar
+	_draw_shadow(_after_unlit_node, Vector2(-140.0, 108.0), 38.0)
 	var ppos := Vector2(0.0, 92.0)
 	var bob_y: float = roundf(sin(_time * 4.5) * 3.0)
-	var draw_pos: Vector2 = ppos + Vector2(0.0, bob_y)
+	var cycle_t: float = fmod(_time, 3.5)
+	var drop_y: float = 0.0
+	if cycle_t < 0.35:
+		var t: float = cycle_t / 0.35
+		if t < 0.65:
+			var u: float = t / 0.65
+			drop_y = lerpf(-24.0, 0.0, u * u)
+		else:
+			var u: float = (t - 0.65) / 0.35
+			drop_y = -sin(u * PI) * 5.0
+	var draw_pos: Vector2 = ppos + Vector2(0.0, bob_y + drop_y)
 	var glow_col := Color("#ef4444")
 	var pillar_pts := PackedVector2Array([
 		Vector2(ppos.x - 5.0, ppos.y + 6.0),
@@ -254,7 +274,8 @@ func _draw_labels() -> void:
 	_draw_label("POP-UP 1x", Vector2(134.0, 48.0), 60.0, 8, Color("#fde047"))
 	_draw_label("FLIP", Vector2(184.0, 48.0), 40.0, 8, Color("#fde047"))
 
-	_draw_label("QUICK SAVE 32x32 (8f spin + glint + pillar)", Vector2(-130.0, 122.0), 260.0, 9, Color("#fca5a5"))
+	_draw_label("GeoCities Shrine", Vector2(-210.0, 122.0), 140.0, 8, Color("#ff4fd8"))
+	_draw_label("QUICK SAVE 32x32 (spin + drop + pillar)", Vector2(-96.0, 122.0), 210.0, 8, Color("#fca5a5"))
 
 	# Subtle indicator for orbiting cyan light so lighting direction is easy to verify
 	if orbit_light != null:

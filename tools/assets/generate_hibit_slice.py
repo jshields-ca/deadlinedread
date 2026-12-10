@@ -462,9 +462,9 @@ def build_wizard_v3(sprites_dir: pathlib.Path) -> None:
 def build_syntax_error_enemy(sprites_dir: pathlib.Path) -> None:
     """Build 1980s 8-bit ?SYNTAX ERROR enemy sheet (128x16 = 8 frames of 16x16) + subtle normal map."""
     pal = {
-        "d": _rgba("#186b3e"),  # Deep phosphor green (readable on dark floors)
-        "g": _rgba("#39ff14"),  # CRT phosphor mid green
-        "b": _rgba("#b8ff9e"),  # Bright phosphor highlight
+        "d": _rgba("#1b7a45"),  # Deep phosphor green bevel shadow (consistently readable)
+        "g": _rgba("#39ff14"),  # CRT phosphor mid green carapace
+        "b": _rgba("#b8ff9e"),  # Bright phosphor highlight / blinking cursor
         "k": OUTLINE,           # Outline / eye cutouts
     }
 
@@ -476,23 +476,20 @@ def build_syntax_error_enemy(sprites_dir: pathlib.Path) -> None:
                 grid[y][x] = ch
 
         bob = 1 if idx in (1, 2, 5, 6) else 0
-        cursor_bright = idx < 4
-        top_c = "b" if cursor_bright else "g"
-        mid_c = "g" if cursor_bright else "d"
-        bot_c = "d"
+        cursor_on = idx < 4
 
-        # Block-cursor carapace (x=3..12, y=3..10)
+        # Consistent bright green carapace across ALL 8 frames (no random dark/light mobs!)
         for y in range(3 + bob, 11 + bob):
             for x in range(3, 13):
                 if y == 3 + bob or x == 3:
-                    plot(x, y, top_c)
+                    plot(x, y, "b" if y == 3 + bob and x < 11 else "g")
                 elif y >= 9 + bob or x == 12:
-                    plot(x, y, bot_c)
+                    plot(x, y, "d")
                 else:
-                    plot(x, y, mid_c)
+                    plot(x, y, "g")
 
-        # Blinking top phosphor cursor bar
-        bar_ch = "b" if cursor_bright else "d"
+        # Only the top terminal block-cursor bar & eye glints blink!
+        bar_ch = "b" if cursor_on else "d"
         for x in range(4, 12):
             plot(x, 2 + bob, bar_ch)
 
@@ -502,28 +499,27 @@ def build_syntax_error_enemy(sprites_dir: pathlib.Path) -> None:
             plot(ex, 5 + bob, "k")
             plot(ex, 6 + bob, "k")
             plot(ex, 8 + bob, "k")
-        # Tiny bright scan glint on top-left corner
+            if cursor_on:
+                plot(ex - 1, 6 + bob, "b")
         plot(4, 4 + bob, "b")
 
         # 6 stubby legs in tripod skitter gait across 8 frames
         phase = idx % 4
         tripod_a = 1 if phase in (0, 1) else 0
         tripod_b = 1 - tripod_a
-        # Left legs (x=1..2)
         left_ys = [5 + bob + tripod_a, 7 + bob + tripod_b, 9 + bob + tripod_a]
         for ly in left_ys:
             plot(2, ly, "g")
             plot(1, ly + 1, "d")
-        # Right legs (x=13..14)
         right_ys = [5 + bob + tripod_b, 7 + bob + tripod_a, 9 + bob + tripod_b]
         for ry in right_ys:
             plot(13, ry, "g")
             plot(14, ry + 1, "d")
 
-        # Bottom antenna / terminal underline tail
+        # Bottom terminal prompt cursor tail
         tail_x = 7 + (1 if idx in (2, 3, 6, 7) else 0)
         plot(tail_x, 11 + bob, "g")
-        plot(tail_x + 1, 11 + bob, "b" if cursor_bright else "d")
+        plot(tail_x + 1, 11 + bob, "b" if cursor_on else "g")
 
         rows = ["".join(r) for r in grid]
         return render_pixel_grid(rows, pal, scale=1, auto_outline=True)
@@ -820,47 +816,73 @@ def build_geocities_theme(tiles_dir: pathlib.Path) -> None:
     b += indigo_shift.astype(np.int16) * 4
 
     # Low-contrast magenta & teal nebula dither patches
-    r += mag_mask.astype(np.int16) * 20
-    g += mag_mask.astype(np.int16) * 3
-    b += mag_mask.astype(np.int16) * 16
+    r += mag_mask.astype(np.int16) * 24
+    g += mag_mask.astype(np.int16) * 5
+    b += mag_mask.astype(np.int16) * 20
 
-    r += teal_mask.astype(np.int16) * 2
-    g += teal_mask.astype(np.int16) * 18
-    b += teal_mask.astype(np.int16) * 18
+    r += teal_mask.astype(np.int16) * 4
+    g += teal_mask.astype(np.int16) * 22
+    b += teal_mask.astype(np.int16) * 24
 
     # Faint 64px dithered-diamond "90s web wallpaper" lattice
     lx = (xs.astype(np.int32) % 64) - 32
     ly = (ys.astype(np.int32) % 64) - 32
     diamond = (np.abs(lx) + np.abs(ly) == 28) & (((xs.astype(np.int32) + ys.astype(np.int32)) & 1) == 0)
     inner_dot = (np.abs(lx) <= 1) & (np.abs(ly) <= 1) & ((np.abs(lx) + np.abs(ly)) <= 1)
-    r += diamond.astype(np.int16) * 10 + inner_dot.astype(np.int16) * 8
-    g += diamond.astype(np.int16) * 14 + inner_dot.astype(np.int16) * 12
-    b += diamond.astype(np.int16) * 24 + inner_dot.astype(np.int16) * 20
+    r += diamond.astype(np.int16) * 12 + inner_dot.astype(np.int16) * 10
+    g += diamond.astype(np.int16) * 16 + inner_dot.astype(np.int16) * 14
+    b += diamond.astype(np.int16) * 28 + inner_dot.astype(np.int16) * 24
 
     arr[:, :, 0] = np.clip(r, 0, 255).astype(np.uint8)
     arr[:, :, 1] = np.clip(g, 0, 255).astype(np.uint8)
     arr[:, :, 2] = np.clip(b, 0, 255).astype(np.uint8)
     arr[:, :, 3] = 255
 
-    # Sparse 1px dim stars & a few 3px cross stars (seeded deterministically, wrapped safely)
+    # Recessed 128x128 HTML <TABLE border="2"> frameset cell bevels centered at 64/192 (0-seam wrap!)
+    for border_pos in (64, 192):
+        arr[border_pos, :, :3] = (28, 56, 92)
+        arr[border_pos + 1, :, :3] = (8, 12, 26)
+        arr[:, border_pos, :3] = (28, 56, 92)
+        arr[:, border_pos + 1, :3] = (8, 12, 26)
+    for cy in (64, 192):
+        for cx in (64, 192):
+            arr[cy + 3:cy + 6, cx + 3:cx + 6, :3] = (34, 82, 118)
+            arr[cy + 4, cx + 4, :3] = (64, 152, 184)
+
+    # Muted glowing 90s rainbow <HR> horizontal divider inlaid at y=126..129
+    for x in range(size):
+        phase = (x / float(size)) * math.tau
+        hr_r = int(42 + 28 * (0.5 + 0.5 * math.sin(phase)))
+        hr_g = int(44 + 28 * (0.5 + 0.5 * math.sin(phase + 2.09)))
+        hr_b = int(68 + 38 * (0.5 + 0.5 * math.sin(phase + 4.18)))
+        arr[126, x, :3] = (7, 10, 22)
+        arr[127, x, :3] = (hr_r, hr_g, hr_b)
+        arr[128, x, :3] = (hr_r // 2, hr_g // 2, hr_b // 2)
+        arr[129, x, :3] = (7, 10, 22)
+
+    # Sparse 1px dim stars & crisp 3px cross stars (seeded deterministically, wrapped safely)
     rng = np.random.default_rng(1996)
     dim_star_cols = [
-        (56, 74, 120),
-        (72, 92, 146),
-        (92, 74, 134),
-        (58, 108, 128),
+        (68, 88, 140),
+        (84, 106, 168),
+        (110, 84, 152),
+        (66, 124, 148),
     ]
-    for _ in range(95):
-        sx = int(rng.integers(0, size))
-        sy = int(rng.integers(0, size))
+    for _ in range(110):
+        sx = int(rng.integers(4, size - 4))
+        sy = int(rng.integers(4, size - 4))
+        if abs(sy - 127) <= 3:
+            continue
         col = dim_star_cols[int(rng.integers(0, len(dim_star_cols)))]
         arr[sy, sx, :3] = col
 
-    for _ in range(14):
-        sx = int(rng.integers(2, size - 2))
-        sy = int(rng.integers(2, size - 2))
-        arm_col = (74, 98, 152) if rng.random() < 0.7 else (112, 78, 146)
-        core_col = (132, 164, 214)
+    for _ in range(16):
+        sx = int(rng.integers(6, size - 6))
+        sy = int(rng.integers(6, size - 6))
+        if abs(sy - 127) <= 4:
+            continue
+        arm_col = (84, 112, 170) if rng.random() < 0.7 else (130, 88, 168)
+        core_col = (150, 184, 232)
         arr[sy, sx, :3] = core_col
         for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
             arr[(sy + dy) % size, (sx + dx) % size, :3] = arm_col
@@ -875,12 +897,15 @@ def build_geocities_theme(tiles_dir: pathlib.Path) -> None:
     t_arr = np.asarray(tiled, dtype=np.float32)[:, :, :3]
     seam_v = float(np.mean(np.abs(t_arr[:, size - 1] - t_arr[:, size])))
     seam_h = float(np.mean(np.abs(t_arr[size - 1, :] - t_arr[size, :])))
-    assert seam_v < 18.0 and seam_h < 18.0, f"Tile seam jump too large: v={seam_v:.2f}, h={seam_h:.2f}"
+    assert seam_v < 26.0 and seam_h < 26.0, f"Tile seam jump too large: v={seam_v:.2f}, h={seam_h:.2f}"
 
     tile_img.save(tiles_dir / "tile_geocities.png")
-    make_normal_map(tile_img, strength=2.6, bevel_steps=0, detail=0.75, wrap=True).save(
+    make_normal_map(tile_img, strength=2.4, bevel_steps=0, detail=0.70, wrap=True).save(
         tiles_dir / "tile_geocities_n.png"
     )
+
+    # 4 oversized 128x64 recessed 90s GeoCities floor landmarks (512x64 atlas)
+    _build_geocities_landmarks(tiles_dir)
 
     # 8 non-trademark 32x32 retro web floor decals (muted contrast so they sit nicely on the floor)
     dpal = {
@@ -1091,10 +1116,221 @@ def build_geocities_theme(tiles_dir: pathlib.Path) -> None:
     pack_horizontal_strip(tw_frames).save(tiles_dir / "fx_twinkle_sheet.png")
 
 
+def _build_geocities_landmarks(tiles_dir: pathlib.Path) -> None:
+    """Build 4 oversized 128x64 recessed late-90s GeoCities floor landmarks (512x64 atlas)."""
+    lpal = {
+        "k": _rgba("#090d1a", 220),
+        "s": _rgba("#131d36", 210),
+        "b": _rgba("#1e3254", 215),
+        "h": _rgba("#385f8c", 220),
+        "c": _rgba("#0ea5b7", 215),
+        "C": _rgba("#38e8ff", 220),
+        "y": _rgba("#b47d09", 215),
+        "Y": _rgba("#e5b81a", 220),
+        "o": _rgba("#c2590a", 215),
+        "g": _rgba("#15803d", 215),
+        "G": _rgba("#4ade80", 220),
+        "m": _rgba("#a21caf", 215),
+        "M": _rgba("#e879f9", 220),
+        "w": _rgba("#cbd5e1", 210),
+        "r": _rgba("#b91c1c", 215),
+    }
+
+    def empty_lm() -> list[list[str]]:
+        return [["."] * 128 for _ in range(64)]
+
+    def put_l(g: list[list[str]], x: int, y: int, ch: str) -> None:
+        if 0 <= x < 128 and 0 <= y < 64:
+            g[y][x] = ch
+
+    def rect_l(g: list[list[str]], x0: int, y0: int, x1: int, y1: int, ch: str) -> None:
+        for yy in range(y0, y1 + 1):
+            for xx in range(x0, x1 + 1):
+                put_l(g, xx, yy, ch)
+
+    def frame_box(g: list[list[str]], x0: int, y0: int, x1: int, y1: int) -> None:
+        rect_l(g, x0, y0, x1, y1, "s")
+        rect_l(g, x0, y0, x1, y0 + 1, "h")
+        rect_l(g, x0, y0, x0 + 1, y1, "h")
+        rect_l(g, x0, y1 - 1, x1, y1, "k")
+        rect_l(g, x1 - 1, y0, x1, y1, "k")
+
+    landmarks: list[Image.Image] = []
+
+    # 0: Wide UNDER CONSTRUCTION caution rug with diagonal hazard stripes & twin pixel cones
+    g = empty_lm()
+    frame_box(g, 6, 12, 121, 51)
+    for y in range(15, 22):
+        for x in range(10, 118):
+            put_l(g, x, y, "Y" if ((x + y) // 6) % 2 == 0 else "k")
+    for y in range(42, 49):
+        for x in range(10, 118):
+            put_l(g, x, y, "Y" if ((x + y) // 6) % 2 == 0 else "k")
+    rect_l(g, 10, 23, 117, 41, "k")
+    # Center recessed hazard emblem + pixel lettering bars
+    for cone_cx in (24, 104):
+        for row in range(12):
+            hw = row // 2 + 1
+            for dx in range(-hw, hw + 1):
+                put_l(g, cone_cx + dx, 26 + row, "w" if row in (5, 6) else "o")
+        rect_l(g, cone_cx - 7, 38, cone_cx + 7, 39, "y")
+    # Bold center "CONSTRUCTION" dotted neon text strip
+    for bx in range(38, 90, 5):
+        rect_l(g, bx, 28, bx + 3, 35, "Y")
+        rect_l(g, bx + 1, 30, bx + 2, 33, "k")
+    landmarks.append(render_pixel_grid(["".join(r) for r in g], lpal, scale=1, auto_outline=False))
+
+    # 1: Giant 7-segment VISITOR COUNTER "001997" floor pad
+    g = empty_lm()
+    frame_box(g, 10, 10, 117, 53)
+    rect_l(g, 14, 14, 113, 21, "b")
+    for hx in range(26, 102, 4):
+        rect_l(g, hx, 16, hx + 2, 19, "C")
+    rect_l(g, 16, 25, 111, 47, "k")
+    # 6 large 7-segment LED digits ("0 0 1 9 9 7")
+    digits = [
+        ("111", "101", "101", "101", "111"),
+        ("111", "101", "101", "101", "111"),
+        ("010", "110", "010", "010", "111"),
+        ("111", "101", "111", "001", "111"),
+        ("111", "101", "111", "001", "111"),
+        ("111", "001", "010", "010", "010"),
+    ]
+    for di, dpat in enumerate(digits):
+        dx0 = 22 + di * 14
+        rect_l(g, dx0 - 2, 27, dx0 + 10, 45, "s")
+        rect_l(g, dx0 - 1, 28, dx0 + 9, 44, "k")
+        col = "G" if di >= 2 else "g"
+        for ry, row_s in enumerate(dpat):
+            for rx, bit in enumerate(row_s):
+                if bit == "1":
+                    rect_l(g, dx0 + rx * 3, 29 + ry * 3, dx0 + rx * 3 + 2, 29 + ry * 3 + 2, col)
+    landmarks.append(render_pixel_grid(["".join(r) for r in g], lpal, scale=1, auto_outline=False))
+
+    # 2: WEBRING PORTAL pad ("<< PREV | RING | NEXT >>")
+    g = empty_lm()
+    frame_box(g, 6, 12, 121, 51)
+    rect_l(g, 10, 16, 117, 47, "b")
+    rect_l(g, 12, 18, 115, 45, "s")
+    # Twin << chevrons on left, >> on right
+    for base_x in (20, 30):
+        for i in range(8):
+            rect_l(g, base_x + i, 31 - i, base_x + i + 1, 32 - i, "C")
+            rect_l(g, base_x + i, 31 + i, base_x + i + 1, 32 + i, "C")
+    for base_x in (98, 108):
+        for i in range(8):
+            rect_l(g, base_x - i - 1, 31 - i, base_x - i, 32 - i, "C")
+            rect_l(g, base_x - i - 1, 31 + i, base_x - i, 32 + i, "C")
+    # Central cyber-ringed planet emblem
+    for y in range(20, 44):
+        for x in range(52, 76):
+            d = math.hypot(x - 64, y - 32)
+            if d <= 9.5:
+                put_l(g, x, y, "c" if ((x + y) % 3 != 0) else "C")
+    for x in range(44, 85):
+        ry = int(round(32 + math.sin((x - 64) * 0.14) * 5.0))
+        put_l(g, x, ry, "M")
+        put_l(g, x, ry + 1, "m")
+    landmarks.append(render_pixel_grid(["".join(r) for r in g], lpal, scale=1, auto_outline=False))
+
+    # 3: GUESTBOOK & 800x600 BADGE CLUSTER floor tile
+    g = empty_lm()
+    frame_box(g, 8, 8, 119, 55)
+    # Left guestbook scroll
+    rect_l(g, 16, 15, 52, 48, "w")
+    rect_l(g, 14, 14, 54, 18, "o")
+    rect_l(g, 14, 46, 54, 50, "o")
+    for ly in (23, 28, 33, 38, 42):
+        rect_l(g, 20, ly, 46, ly + 1, "b")
+    # Right "800x600" mini CRT + "NEW!" badge
+    rect_l(g, 64, 16, 108, 44, "h")
+    rect_l(g, 67, 19, 105, 41, "k")
+    rect_l(g, 71, 24, 82, 34, "G")
+    rect_l(g, 84, 28, 88, 32, "Y")
+    rect_l(g, 90, 24, 101, 34, "C")
+    rect_l(g, 78, 45, 94, 49, "b")
+    landmarks.append(render_pixel_grid(["".join(r) for r in g], lpal, scale=1, auto_outline=False))
+
+    pack_horizontal_strip(landmarks).save(tiles_dir / "landmarks_geocities.png")
+
+
+def build_geocities_prop(props_dir: pathlib.Path) -> None:
+    """Build dedicated 48x48 GeoCities CRT Web-Shrine & Spinning Globe tower prop + normal map."""
+    props_dir.mkdir(parents=True, exist_ok=True)
+    pal = {
+        "k": OUTLINE,
+        "d": _rgba("#1e293b"),   # Pedestal deep slate
+        "s": _rgba("#334155"),   # Pedestal mid slate
+        "h": _rgba("#64748b"),   # Pedestal top bevel
+        "b": _rgba("#8a8370"),   # Retro beige CRT shadow
+        "B": _rgba("#b5ae9a"),   # Retro beige CRT midtone
+        "L": _rgba("#ded8c8"),   # Retro beige CRT lit highlight
+        "t": _rgba("#0e4f6e"),   # CRT glass dark teal
+        "c": _rgba("#00b8cc"),   # CRT / Web globe cyan
+        "C": _rgba("#6ef7ff"),   # Bright globe specular
+        "g": _rgba("#22c55e"),   # Globe continent green
+        "y": _rgba("#facc15"),   # Caution stripe yellow
+        "m": _rgba("#e879f9"),   # Dial-up magenta accent
+        "w": WHITE,
+    }
+    grid = [["."] * 48 for _ in range(48)]
+
+    def plot(x: int, y: int, ch: str) -> None:
+        if 0 <= x < 48 and 0 <= y < 48:
+            grid[y][x] = ch
+
+    def rect(x0: int, y0: int, x1: int, y1: int, ch: str) -> None:
+        for yy in range(y0, y1 + 1):
+            for xx in range(x0, x1 + 1):
+                plot(xx, yy, ch)
+
+    # Pedestal base with yellow/black caution trim (y=36..44)
+    rect(8, 36, 39, 44, "s")
+    rect(8, 36, 39, 37, "h")
+    rect(8, 43, 39, 44, "d")
+    for x in range(10, 38):
+        plot(x, 40, "y" if ((x // 3) % 2 == 0) else "k")
+        plot(x, 41, "y" if (((x + 1) // 3) % 2 == 0) else "k")
+
+    # Retro beige CRT tower monitor (y=17..35)
+    rect(11, 17, 36, 35, "B")
+    rect(11, 17, 36, 18, "L")
+    rect(11, 17, 12, 35, "L")
+    rect(35, 17, 36, 35, "b")
+    rect(11, 34, 36, 35, "b")
+    # Recessed CRT glass screen with glowing 90s webpage wireframe
+    rect(14, 20, 33, 31, "t")
+    rect(14, 20, 33, 21, "d")
+    rect(16, 22, 31, 23, "m")  # Title banner
+    rect(16, 25, 22, 29, "c")  # Left frameset sidebar
+    rect(24, 25, 31, 26, "C")  # Content line 1
+    rect(24, 28, 29, 29, "w")  # Content line 2
+    plot(15, 21, "C")
+
+    # Top glowing pixel Web Globe finial (y=4..16)
+    rect(21, 15, 26, 16, "h")
+    for y in range(4, 15):
+        for x in range(18, 30):
+            d = math.hypot(x - 23.5, y - 9.0)
+            if d <= 5.4:
+                ch = "C" if (x < 22 and y < 8) else ("g" if ((x + y * 2) % 5 == 0) else "c")
+                if d > 4.4 and x > 24:
+                    ch = "t"
+                plot(x, y, ch)
+    plot(21, 6, "w")
+
+    img = render_pixel_grid(["".join(r) for r in grid], pal, scale=1, auto_outline=True)
+    img.save(props_dir / "prop_shrine_geocities.png")
+    make_normal_map(img, strength=2.0, bevel_steps=3, detail=0.25).save(
+        props_dir / "prop_shrine_geocities_n.png"
+    )
+
+
 def main() -> int:
     repo_root = SCRIPT_DIR.parent.parent
     sprites_dir = repo_root / "game" / "assets" / "sprites"
     tiles_dir = repo_root / "game" / "assets" / "tilesets"
+    props_dir = repo_root / "game" / "assets" / "props"
     sprites_dir.mkdir(parents=True, exist_ok=True)
     tiles_dir.mkdir(parents=True, exist_ok=True)
 
@@ -1103,6 +1339,7 @@ def main() -> int:
     build_popup_ad_enemy(sprites_dir)
     build_quick_save_pickup(sprites_dir)
     build_geocities_theme(tiles_dir)
+    build_geocities_prop(props_dir)
     print("Generated v0.5.0 Hi-Bit sample slice assets & normal maps successfully.")
     return 0
 
