@@ -58,6 +58,9 @@ var _walk_bob_phase: float = 0.0
 var _is_moving: bool = false
 var _facing_left: bool = false
 var _sprite_sheet: Texture2D = null
+var _emissive_sheet: Texture2D = null
+var _emissive_node: Node2D = null
+var _last_src: Rect2 = Rect2(0.0, 0.0, 48.0, 48.0)
 
 @onready var wizard_light: PointLight2D = $WizardLight
 
@@ -65,8 +68,17 @@ var _sprite_sheet: Texture2D = null
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	material = SpriteCache.get_pixel_material(true, 0.65)
-	_sprite_sheet = SpriteCache.get_lit_tex("res://assets/sprites/player_sheet_v3.png")
+	var wiz_path: String = "res://assets/sprites/player_sheet_v3.png"
+	material = SpriteCache.get_multilayer_material(wiz_path, 0.72, true)
+	_sprite_sheet = SpriteCache.get_lit_tex(wiz_path)
+	_emissive_sheet = SpriteCache.get_emissive_tex(wiz_path)
+	_emissive_node = Node2D.new()
+	_emissive_node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var unshaded := CanvasItemMaterial.new()
+	unshaded.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	_emissive_node.material = unshaded
+	_emissive_node.draw.connect(_draw_emissive)
+	add_child(_emissive_node)
 	reset_for_run()
 
 
@@ -167,6 +179,8 @@ func _physics_process(delta: float) -> void:
 	)
 	if needs_redraw:
 		queue_redraw()
+		if _emissive_node != null:
+			_emissive_node.queue_redraw()
 
 
 func take_damage(amount: float) -> void:
@@ -306,6 +320,7 @@ func _draw() -> void:
 		var frame_idx: int = int(_frame_clock) % row_info.y
 		var fsize: float = float(SHEET_FRAME)
 		var src := Rect2(float(frame_idx) * fsize, float(row_info.x) * fsize, fsize, fsize)
+		_last_src = src
 		var sx: float = -1.0 if _facing_left else 1.0
 
 		# Projected oblique cast shadow matching the animated Web Wizard v3 silhouette
@@ -333,3 +348,13 @@ func _draw() -> void:
 	var ratio: float = clampf(health / maxf(1.0, max_health), 0.0, 1.0)
 	var fill_color: Color = Color("#39ff14") if ratio > 0.5 else (Color("#ffd700") if ratio > 0.2 else Color("#ff4d4d"))
 	draw_rect(Rect2(bar_pos, Vector2(bar_width * ratio, bar_height)), fill_color, true)
+
+
+func _draw_emissive() -> void:
+	if _emissive_node == null or _emissive_sheet == null:
+		return
+	var sx: float = -1.0 if _facing_left else 1.0
+	var dst := Rect2(-24.0, -32.0, 48.0, 48.0)
+	_emissive_node.draw_set_transform(Vector2.ZERO, 0.0, Vector2(sx, 1.0))
+	_emissive_node.draw_texture_rect_region(_emissive_sheet, dst, _last_src, Color.WHITE)
+	_emissive_node.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

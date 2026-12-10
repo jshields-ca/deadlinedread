@@ -109,6 +109,34 @@ static func get_lit_tex(path: String) -> Texture2D:
 	return diffuse
 
 
+static func get_lit_tex_custom(diffuse_path: String, normal_path: String) -> Texture2D:
+	var key: String = "%s|%s" % [diffuse_path, normal_path]
+	if _lit_textures.has(key):
+		return _lit_textures[key] as Texture2D
+	var diffuse: Texture2D = get_tex(diffuse_path)
+	if diffuse == null:
+		return null
+	if not normal_path.is_empty() and ResourceLoader.exists(normal_path):
+		var normal_tex: Texture2D = get_tex(normal_path)
+		if normal_tex != null:
+			var ct := CanvasTexture.new()
+			ct.diffuse_texture = diffuse
+			ct.normal_texture = normal_tex
+			_lit_textures[key] = ct
+			return ct
+	_lit_textures[key] = diffuse
+	return diffuse
+
+
+static func get_emissive_tex(path: String) -> Texture2D:
+	if path.is_empty():
+		return null
+	var e_path: String = path.replace(".png", "_e.png")
+	if not ResourceLoader.exists(e_path):
+		return null
+	return get_tex(e_path)
+
+
 static func get_pixel_material(use_normal: bool, gain: float = 1.0) -> ShaderMaterial:
 	var key: String = "%s_%.2f" % [str(use_normal), gain]
 	if _pixel_materials.has(key):
@@ -118,7 +146,30 @@ static func get_pixel_material(use_normal: bool, gain: float = 1.0) -> ShaderMat
 	var sm := ShaderMaterial.new()
 	sm.shader = _pixel_shader
 	sm.set_shader_parameter("use_normal_map", use_normal)
+	sm.set_shader_parameter("use_cel_steps", false)
+	sm.set_shader_parameter("use_material_mask", false)
 	sm.set_shader_parameter("light_gain", gain)
+	_pixel_materials[key] = sm
+	return sm
+
+
+static func get_multilayer_material(path: String, gain: float = 0.72, cel_steps: bool = true) -> ShaderMaterial:
+	var key: String = "ml_%s_%.2f_%s" % [path, gain, str(cel_steps)]
+	if _pixel_materials.has(key):
+		return _pixel_materials[key] as ShaderMaterial
+	if _pixel_shader == null and ResourceLoader.exists(PIXEL_SHADER_PATH):
+		_pixel_shader = load(PIXEL_SHADER_PATH) as Shader
+	var sm := ShaderMaterial.new()
+	sm.shader = _pixel_shader
+	sm.set_shader_parameter("use_normal_map", has_normal(path))
+	sm.set_shader_parameter("use_cel_steps", cel_steps)
+	sm.set_shader_parameter("light_gain", gain)
+	var m_path: String = path.replace(".png", "_m.png")
+	if ResourceLoader.exists(m_path):
+		var m_tex: Texture2D = get_tex(m_path)
+		if m_tex != null:
+			sm.set_shader_parameter("use_material_mask", true)
+			sm.set_shader_parameter("material_mask", m_tex)
 	_pixel_materials[key] = sm
 	return sm
 
