@@ -40,6 +40,13 @@ const PICKUP_PATHS: Dictionary = {
 
 const PICKUP_SHEET_PATHS: Dictionary = {
 	"quick_save": "res://assets/sprites/pickup_quick_save_sheet.png",
+	"green_tea": "res://assets/sprites/pickup_green_tea_sheet.png",
+	"espresso": "res://assets/sprites/pickup_espresso_sheet.png",
+	"magnet": "res://assets/sprites/pickup_magnet_sheet.png",
+	"construction": "res://assets/sprites/pickup_construction_sheet.png",
+	"marquee": "res://assets/sprites/pickup_marquee_sheet.png",
+	"purge": "res://assets/sprites/pickup_purge_sheet.png",
+	"chest": "res://assets/sprites/pickup_chest_sheet.png",
 }
 
 const PIXEL_SHADER_PATH: String = "res://assets/shaders/pixel_sprite.gdshader"

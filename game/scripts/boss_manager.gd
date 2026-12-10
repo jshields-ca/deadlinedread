@@ -28,7 +28,9 @@ func _ready() -> void:
 	material = SpriteCache.get_pixel_material(false)
 	_tex_monolith = SpriteCache.get_lit_tex("res://assets/sprites/boss_monolith_sheet.png")
 	_tex_prod_deploy = SpriteCache.get_lit_tex("res://assets/sprites/boss_prod_deploy_sheet.png")
-	_tex_chest = SpriteCache.get_pickup_tex("chest")
+	_tex_chest = SpriteCache.get_pickup_sheet("chest")
+	if _tex_chest == null:
+		_tex_chest = SpriteCache.get_pickup_tex("chest")
 	_boss_sprite_node = Node2D.new()
 	_boss_sprite_node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_boss_sprite_node.material = SpriteCache.get_pixel_material(true, 0.72)
@@ -354,17 +356,31 @@ func _draw() -> void:
 		draw_rect(Rect2(bar_pos + Vector2(2.0, 2.0), Vector2(3.0, 3.0)), Color("#ffe600"), true)
 		draw_rect(Rect2(bar_pos + Vector2(31.0, 2.0), Vector2(3.0, 3.0)), Color("#ff4d4d"), true)
 
-	# Boss Upgrade Chests
+	# Boss Upgrade Chests (animated 32x32 x 8 sheet + golden vertical light pillar)
 	var shadow_tex: Texture2D = SpriteCache.get_shadow_tex()
 	for chest in _chests:
 		var cpos: Vector2 = chest["pos"] as Vector2
-		var bob: float = sin(_anim_time * 4.0 + float(chest["phase"])) * 3.0
+		var phase: float = float(chest["phase"])
+		var bob: float = roundf(sin(_anim_time * 4.0 + phase) * 3.0)
 		var draw_p: Vector2 = cpos + Vector2(0.0, bob)
+		var p_pts := PackedVector2Array([
+			Vector2(cpos.x - 6.0, cpos.y + 8.0),
+			Vector2(cpos.x + 6.0, cpos.y + 8.0),
+			Vector2(cpos.x + 6.0, cpos.y - 46.0),
+			Vector2(cpos.x - 6.0, cpos.y - 46.0),
+		])
+		var p_cols := PackedColorArray([
+			Color(1.0, 0.84, 0.2, 0.38),
+			Color(1.0, 0.84, 0.2, 0.38),
+			Color(1.0, 0.84, 0.2, 0.0),
+			Color(1.0, 0.84, 0.2, 0.0),
+		])
+		draw_polygon(p_pts, p_cols)
 		if shadow_tex != null:
 			var s_scale: float = 1.0 - bob * 0.04
 			draw_texture_rect(
 				shadow_tex,
-				Rect2(cpos + Vector2(-15.0 * s_scale, 7.0), Vector2(30.0 * s_scale, 11.0 * s_scale)),
+				Rect2(cpos + Vector2(-16.0 * s_scale, 8.0), Vector2(32.0 * s_scale, 12.0 * s_scale)),
 				false,
 				Color(1.0, 1.0, 1.0, 0.85)
 			)
@@ -373,7 +389,12 @@ func _draw() -> void:
 		draw_circle(draw_p, 19.0, Color(1.0, 0.82, 0.15, 0.2))
 		draw_arc(draw_p, 19.0, 0.0, TAU, 24, Color(1.0, 0.85, 0.2, 0.85), 2.0)
 		if _tex_chest != null:
-			draw_texture_rect(_tex_chest, Rect2(draw_p - Vector2(14.0, 14.0), Vector2(28.0, 28.0)), false)
+			if _tex_chest.get_width() >= 256:
+				var c_idx: int = int(_anim_time * 10.0 + phase) % 8
+				var c_src := Rect2(float(c_idx * 32), 0.0, 32.0, 32.0)
+				draw_texture_rect_region(_tex_chest, Rect2(draw_p - Vector2(16.0, 16.0), Vector2(32.0, 32.0)), c_src)
+			else:
+				draw_texture_rect(_tex_chest, Rect2(draw_p - Vector2(14.0, 14.0), Vector2(28.0, 28.0)), false)
 		else:
 			draw_rect(Rect2(draw_p - Vector2(12.0, 10.0), Vector2(24.0, 20.0)), Color("#fbbf24"), true)
 
