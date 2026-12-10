@@ -56,7 +56,7 @@ texture_filter = 1
 script = ExtResource("1_main")
 
 [node name="WorldTint" type="CanvasModulate" parent="."]
-color = Color(0.76, 0.81, 0.92, 1)
+color = Color(0.84, 0.88, 0.95, 1)
 
 [node name="ArenaGrid" type="Node2D" parent="."]
 script = ExtResource("2_arena")
