@@ -460,12 +460,12 @@ def build_wizard_v3(sprites_dir: pathlib.Path) -> None:
 
 
 def build_syntax_error_enemy(sprites_dir: pathlib.Path) -> None:
-    """Build 1980s 8-bit ?SYNTAX ERROR enemy sheet (128x16 = 8 frames of 16x16) + subtle normal map."""
+    """Build 1980s 8-bit ?SYNTAX ERROR CRT terminal-bug (128x16 = 8 frames of 16x16) + normal map."""
     pal = {
-        "d": _rgba("#1b7a45"),  # Deep phosphor green bevel shadow (consistently readable)
-        "g": _rgba("#39ff14"),  # CRT phosphor mid green carapace
-        "b": _rgba("#b8ff9e"),  # Bright phosphor highlight / blinking cursor
-        "k": OUTLINE,           # Outline / eye cutouts
+        "d": _rgba("#166534"),  # Deep phosphor bezel shadow
+        "g": _rgba("#39ff14"),  # Crisp CRT phosphor neon green
+        "b": _rgba("#d8ffb8"),  # Blazing phosphor highlight / ? glyph
+        "k": OUTLINE,           # Dark recessed CRT glass & 1px outline
     }
 
     def make_frame(idx: int) -> Image.Image:
@@ -475,51 +475,77 @@ def build_syntax_error_enemy(sprites_dir: pathlib.Path) -> None:
             if 0 <= x < 16 and 0 <= y < 16:
                 grid[y][x] = ch
 
-        bob = 1 if idx in (1, 2, 5, 6) else 0
+        bob = 1 if idx in (2, 3, 6, 7) else 0
         cursor_on = idx < 4
+        ant_shift = 1 if idx in (1, 2, 5, 6) else 0
 
-        # Consistent bright green carapace across ALL 8 frames (no random dark/light mobs!)
-        for y in range(3 + bob, 11 + bob):
-            for x in range(3, 13):
-                if y == 3 + bob or x == 3:
-                    plot(x, y, "b" if y == 3 + bob and x < 11 else "g")
-                elif y >= 9 + bob or x == 12:
+        # Twin jagged glitch antennae kept inside y=1..2 so 1px dark outline wraps cleanly
+        plot(4 - ant_shift, 1 + bob, "b" if cursor_on else "g")
+        plot(5, 2 + bob, "g")
+        plot(11 + ant_shift, 1 + bob, "b" if not cursor_on else "g")
+        plot(10, 2 + bob, "g")
+
+        # Chunky 80s CRT monitor chassis (x=2..13, y=2..11) with crisp bright phosphor rim
+        for y in range(2 + bob, 12 + bob):
+            for x in range(2, 14):
+                if y == 2 + bob and x in (7, 8):
+                    continue
+                if y == 2 + bob:
+                    plot(x, y, "b" if x < 7 else "g")
+                elif x == 2:
+                    plot(x, y, "b" if y < 6 + bob else "g")
+                elif x == 13 or y == 11 + bob:
                     plot(x, y, "d")
                 else:
-                    plot(x, y, "g")
+                    plot(x, y, "k")
 
-        # Only the top terminal block-cursor bar & eye glints blink!
-        bar_ch = "b" if cursor_on else "d"
-        for x in range(4, 12):
-            plot(x, 2 + bob, bar_ch)
+        # Clean 1px dark CRT glass interior (x=3..12, y=3..10) so "?" and cursor pop sharply!
+        for y in range(3 + bob, 11 + bob):
+            for x in range(3, 13):
+                plot(x, y, "k")
+        # Subtle angry brow dip at top center (only 1px, cleanly separated from ?)
+        plot(7, 3 + bob, "g")
+        plot(8, 3 + bob, "g")
 
-        # "?" glyph eyes carved into block cursor
-        for ex in (5, 10):
-            plot(ex - 1, 5 + bob, "k")
-            plot(ex, 5 + bob, "k")
-            plot(ex, 6 + bob, "k")
-            plot(ex, 8 + bob, "k")
-            if cursor_on:
-                plot(ex - 1, 6 + bob, "b")
+        # Blazing crisp "?" glyph cleanly framed in black CRT glass (x=4..6, y=4..9)
         plot(4, 4 + bob, "b")
+        plot(5, 4 + bob, "b")
+        plot(6, 4 + bob, "b")
+        plot(6, 5 + bob, "b")
+        plot(5, 6 + bob, "b")
+        plot(5, 7 + bob, "g")
+        plot(5, 9 + bob, "b")
 
-        # 6 stubby legs in tripod skitter gait across 8 frames
+        # Blinking solid 80s block cursor on right side of CRT screen (x=9..10, y=5..9)
+        if cursor_on:
+            for cy in range(5 + bob, 10 + bob):
+                plot(9, cy, "b" if cy < 7 + bob else "g")
+                plot(10, cy, "g")
+        else:
+            plot(9, 9 + bob, "b")
+            plot(10, 9 + bob, "b")
+
+        # Articulated 6-leg tripod skitter gait kept inside x=1..14, y<=14 for full 1px outline
         phase = idx % 4
-        tripod_a = 1 if phase in (0, 1) else 0
-        tripod_b = 1 - tripod_a
-        left_ys = [5 + bob + tripod_a, 7 + bob + tripod_b, 9 + bob + tripod_a]
-        for ly in left_ys:
-            plot(2, ly, "g")
-            plot(1, ly + 1, "d")
-        right_ys = [5 + bob + tripod_b, 7 + bob + tripod_a, 9 + bob + tripod_b]
-        for ry in right_ys:
-            plot(13, ry, "g")
-            plot(14, ry + 1, "d")
+        lift_a = 1 if phase in (0, 1) else 0
+        lift_b = 1 - lift_a
 
-        # Bottom terminal prompt cursor tail
-        tail_x = 7 + (1 if idx in (2, 3, 6, 7) else 0)
-        plot(tail_x, 11 + bob, "g")
-        plot(tail_x + 1, 11 + bob, "b" if cursor_on else "g")
+        # Left side spider claws (x=1)
+        plot(1, 7 + bob + lift_a, "b")
+        plot(1, 10 + bob + lift_b, "g")
+        # Right side spider claws (x=14)
+        plot(14, 7 + bob + lift_b, "g")
+        plot(14, 10 + bob + lift_a, "d")
+
+        # Bottom chattering legs with clear negative space (y=12..13)
+        plot(4, 12 + bob, "g")
+        plot(3 + lift_a, 13 + bob, "b" if lift_a == 0 else "g")
+        plot(11, 12 + bob, "g")
+        plot(12 - lift_b, 13 + bob, "b" if lift_b == 0 else "g")
+        # Center bottom cable spark
+        cx_t = 7 + (1 if phase in (2, 3) else 0)
+        plot(cx_t, 12 + bob, "g")
+        plot(cx_t, 13 + bob, "d")
 
         rows = ["".join(r) for r in grid]
         return render_pixel_grid(rows, pal, scale=1, auto_outline=True)
@@ -527,7 +553,7 @@ def build_syntax_error_enemy(sprites_dir: pathlib.Path) -> None:
     frames = [make_frame(i) for i in range(8)]
     sheet = pack_horizontal_strip(frames)
     sheet.save(sprites_dir / "enemy_syntax_error_sheet.png")
-    make_normal_map(sheet, strength=1.2, bevel_steps=2, detail=0.20).save(
+    make_normal_map(sheet, strength=1.4, bevel_steps=2, detail=0.25).save(
         sprites_dir / "enemy_syntax_error_sheet_n.png"
     )
 
