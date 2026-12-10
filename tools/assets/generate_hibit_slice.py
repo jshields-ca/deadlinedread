@@ -462,10 +462,12 @@ def build_wizard_v3(sprites_dir: pathlib.Path) -> None:
 def build_syntax_error_enemy(sprites_dir: pathlib.Path) -> None:
     """Build 1980s 8-bit ?SYNTAX ERROR CRT terminal-bug (128x16 = 8 frames of 16x16) + normal map."""
     pal = {
-        "d": _rgba("#166534"),  # Deep phosphor bezel shadow
-        "g": _rgba("#39ff14"),  # Crisp CRT phosphor neon green
-        "b": _rgba("#d8ffb8"),  # Blazing phosphor highlight / ? glyph
-        "k": OUTLINE,           # Dark recessed CRT glass & 1px outline
+        "s": _rgba("#165934"),  # Luminous dark-emerald CRT phosphor screen glow (never hollow black!)
+        "d": _rgba("#228b4e"),  # Solid emerald chassis shadow bevel
+        "g": _rgba("#39ff14"),  # Bright CRT phosphor neon green body
+        "b": _rgba("#d8ffb8"),  # Bright lime-white rim highlight
+        "w": _rgba("#f4ffe8"),  # Blazing white-lime "?" & cursor core
+        "k": OUTLINE,           # Crisp 1px outer outline & glyph drop shadow
     }
 
     def make_frame(idx: int) -> Image.Image:
@@ -479,73 +481,74 @@ def build_syntax_error_enemy(sprites_dir: pathlib.Path) -> None:
         cursor_on = idx < 4
         ant_shift = 1 if idx in (1, 2, 5, 6) else 0
 
-        # Twin jagged glitch antennae kept inside y=1..2 so 1px dark outline wraps cleanly
-        plot(4 - ant_shift, 1 + bob, "b" if cursor_on else "g")
+        # Twin bright glitch antennae (distinct non-box silhouette!)
+        plot(4 - ant_shift, 1 + bob, "w" if cursor_on else "b")
         plot(5, 2 + bob, "g")
-        plot(11 + ant_shift, 1 + bob, "b" if not cursor_on else "g")
+        plot(11 + ant_shift, 1 + bob, "w" if not cursor_on else "b")
         plot(10, 2 + bob, "g")
 
-        # Chunky 80s CRT monitor chassis (x=2..13, y=2..11) with crisp bright phosphor rim
-        for y in range(2 + bob, 12 + bob):
+        # Solid luminous 80s CRT chassis (x=2..13, y=2..12) with 2px bright top/bottom bevels
+        for y in range(2 + bob, 13 + bob):
             for x in range(2, 14):
                 if y == 2 + bob and x in (7, 8):
                     continue
                 if y == 2 + bob:
-                    plot(x, y, "b" if x < 7 else "g")
+                    plot(x, y, "b" if x < 9 else "g")
                 elif x == 2:
-                    plot(x, y, "b" if y < 6 + bob else "g")
-                elif x == 13 or y == 11 + bob:
+                    plot(x, y, "b" if y < 7 + bob else "g")
+                elif x == 13:
+                    plot(x, y, "g" if y < 8 + bob else "d")
+                elif y == 12 + bob:
                     plot(x, y, "d")
+                elif y == 11 + bob:
+                    plot(x, y, "g" if x < 11 else "d")
                 else:
-                    plot(x, y, "k")
+                    # Subtle glowing phosphor CRT scanline glass (bright enough to pop off dark floors)
+                    plot(x, y, "s" if (y % 2 == 0) else "d")
 
-        # Clean 1px dark CRT glass interior (x=3..12, y=3..10) so "?" and cursor pop sharply!
-        for y in range(3 + bob, 11 + bob):
+        # Crisp dark inner screen frame along top/left + angry center brow notch
+        for x in range(3, 13):
+            plot(x, 3 + bob, "g" if x in (7, 8) else "s")
+        for y in range(4 + bob, 11 + bob):
             for x in range(3, 13):
-                plot(x, y, "k")
-        # Subtle angry brow dip at top center (only 1px, cleanly separated from ?)
-        plot(7, 3 + bob, "g")
-        plot(8, 3 + bob, "g")
+                plot(x, y, "s" if ((y - bob) % 2 == 0) else "k")
 
-        # Blazing crisp "?" glyph cleanly framed in black CRT glass (x=4..6, y=4..9)
-        plot(4, 4 + bob, "b")
-        plot(5, 4 + bob, "b")
-        plot(6, 4 + bob, "b")
-        plot(6, 5 + bob, "b")
-        plot(5, 6 + bob, "b")
-        plot(5, 7 + bob, "g")
-        plot(5, 9 + bob, "b")
+        # 1px dark drop shadow behind "?" and cursor so blazing white-lime glyphs pop
+        q_pts = [(4, 4), (5, 4), (6, 4), (6, 5), (5, 6), (5, 7), (5, 9)]
+        for qx, qy in q_pts:
+            plot(qx + 1, qy + bob, "k")
+            plot(qx, qy + 1 + bob, "k")
+        for qx, qy in q_pts:
+            plot(qx, qy + bob, "w" if qy <= 6 or qy == 9 else "b")
 
         # Blinking solid 80s block cursor on right side of CRT screen (x=9..10, y=5..9)
         if cursor_on:
             for cy in range(5 + bob, 10 + bob):
-                plot(9, cy, "b" if cy < 7 + bob else "g")
+                plot(11, cy, "k")
+                plot(9, cy, "w" if cy < 7 + bob else "b")
                 plot(10, cy, "g")
         else:
-            plot(9, 9 + bob, "b")
+            plot(9, 9 + bob, "w")
             plot(10, 9 + bob, "b")
 
-        # Articulated 6-leg tripod skitter gait kept inside x=1..14, y<=14 for full 1px outline
+        # Articulated bright 6-leg tripod skitter gait kept inside x=1..14, y<=14
         phase = idx % 4
         lift_a = 1 if phase in (0, 1) else 0
         lift_b = 1 - lift_a
 
-        # Left side spider claws (x=1)
+        # Left & right bright spider claws
         plot(1, 7 + bob + lift_a, "b")
         plot(1, 10 + bob + lift_b, "g")
-        # Right side spider claws (x=14)
-        plot(14, 7 + bob + lift_b, "g")
-        plot(14, 10 + bob + lift_a, "d")
+        plot(14, 7 + bob + lift_b, "b")
+        plot(14, 10 + bob + lift_a, "g")
 
-        # Bottom chattering legs with clear negative space (y=12..13)
-        plot(4, 12 + bob, "g")
-        plot(3 + lift_a, 13 + bob, "b" if lift_a == 0 else "g")
-        plot(11, 12 + bob, "g")
-        plot(12 - lift_b, 13 + bob, "b" if lift_b == 0 else "g")
-        # Center bottom cable spark
+        # Bottom chattering legs with clear negative space
+        plot(4, 13 + bob, "b" if lift_a == 0 else "g")
+        plot(3 + lift_a, 14 + bob, "g")
+        plot(11, 13 + bob, "b" if lift_b == 0 else "g")
+        plot(12 - lift_b, 14 + bob, "g")
         cx_t = 7 + (1 if phase in (2, 3) else 0)
-        plot(cx_t, 12 + bob, "g")
-        plot(cx_t, 13 + bob, "d")
+        plot(cx_t, 13 + bob, "b")
 
         rows = ["".join(r) for r in grid]
         return render_pixel_grid(rows, pal, scale=1, auto_outline=True)
