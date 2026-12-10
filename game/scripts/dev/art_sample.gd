@@ -12,6 +12,8 @@ var _before_node: Node2D = null
 var _bubble_node: Node2D = null
 var _after_lit_node: Node2D = null
 var _after_wizard_node: Node2D = null
+var _after_syntax_node: Node2D = null
+var _after_popup_node: Node2D = null
 var _after_emissive_node: Node2D = null
 var _after_unlit_node: Node2D = null
 var _label_node: Node2D = null
@@ -27,7 +29,9 @@ var _old_quicksave: Texture2D = null
 var _v3_wizard: Texture2D = null
 var _v3_emissive: Texture2D = null
 var _new_syntax: Texture2D = null
+var _new_syntax_e: Texture2D = null
 var _new_popup: Texture2D = null
+var _new_popup_e: Texture2D = null
 var _new_quicksave: Texture2D = null
 var _geo_shrine: Texture2D = null
 
@@ -47,6 +51,8 @@ func _ready() -> void:
 	_shadow_tex = SpriteCache.get_shadow_tex()
 
 	var wiz_path: String = "res://assets/sprites/player_sheet_v3.png"
+	var syn_path: String = "res://assets/sprites/enemy_syntax_error_sheet.png"
+	var pop_path: String = "res://assets/sprites/enemy_popup_ad_sheet.png"
 	_old_wizard = SpriteCache.get_tex("res://assets/sprites/player_sheet.png")
 	_bubble_wizard = SpriteCache.get_lit_tex_custom(wiz_path, "res://assets/sprites/player_sheet_v3_bubble_n.png")
 	_old_bug = SpriteCache.get_tex("res://assets/sprites/enemy_standard_sheet.png")
@@ -55,8 +61,10 @@ func _ready() -> void:
 
 	_v3_wizard = SpriteCache.get_lit_tex(wiz_path)
 	_v3_emissive = SpriteCache.get_emissive_tex(wiz_path)
-	_new_syntax = SpriteCache.get_lit_tex("res://assets/sprites/enemy_syntax_error_sheet.png")
-	_new_popup = SpriteCache.get_lit_tex("res://assets/sprites/enemy_popup_ad_sheet.png")
+	_new_syntax = SpriteCache.get_lit_tex(syn_path)
+	_new_syntax_e = SpriteCache.get_emissive_tex(syn_path)
+	_new_popup = SpriteCache.get_lit_tex(pop_path)
+	_new_popup_e = SpriteCache.get_emissive_tex(pop_path)
 	_new_quicksave = SpriteCache.get_tex("res://assets/sprites/pickup_quick_save_sheet.png")
 	_geo_shrine = SpriteCache.get_lit_tex("res://assets/props/prop_shrine_geocities.png")
 
@@ -89,6 +97,18 @@ func _ready() -> void:
 	_after_wizard_node.draw.connect(_draw_after_wizard)
 	add_child(_after_wizard_node)
 
+	_after_syntax_node = Node2D.new()
+	_after_syntax_node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_after_syntax_node.material = SpriteCache.get_multilayer_material(syn_path, 0.72, true)
+	_after_syntax_node.draw.connect(_draw_after_syntax)
+	add_child(_after_syntax_node)
+
+	_after_popup_node = Node2D.new()
+	_after_popup_node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_after_popup_node.material = SpriteCache.get_multilayer_material(pop_path, 0.72, true)
+	_after_popup_node.draw.connect(_draw_after_popup)
+	add_child(_after_popup_node)
+
 	_after_emissive_node = Node2D.new()
 	_after_emissive_node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var em_unshaded := CanvasItemMaterial.new()
@@ -118,6 +138,10 @@ func _process(delta: float) -> void:
 		_after_lit_node.queue_redraw()
 	if _after_wizard_node != null:
 		_after_wizard_node.queue_redraw()
+	if _after_syntax_node != null:
+		_after_syntax_node.queue_redraw()
+	if _after_popup_node != null:
+		_after_popup_node.queue_redraw()
 	if _after_emissive_node != null:
 		_after_emissive_node.queue_redraw()
 	if _after_unlit_node != null:
@@ -215,48 +239,59 @@ func _draw_after_wizard() -> void:
 
 
 func _draw_after_emissive() -> void:
-	if _v3_emissive == null:
+	var row_y: float = 10.0
+	if _v3_emissive != null:
+		for st in _wizard_states():
+			var x_pos: float = float(st["x"])
+			var row_i: int = int(st["row"])
+			var f_i: int = int(_time * float(st["fps"])) % int(st["count"])
+			var src := Rect2(float(f_i) * SHEET_FRAME, float(row_i) * SHEET_FRAME, SHEET_FRAME, SHEET_FRAME)
+			_after_emissive_node.draw_texture_rect_region(
+				_v3_emissive,
+				Rect2(x_pos - 24.0, row_y - 24.0, 48.0, 48.0),
+				src
+			)
+	if _new_syntax_e != null:
+		var s_idx: int = int(_time * 9.0) % 8
+		var src := Rect2(float(s_idx * 16), 0.0, 16.0, 16.0)
+		_after_emissive_node.draw_texture_rect_region(_new_syntax_e, Rect2(52.0, row_y - 16.0, 32.0, 32.0), src)
+		_after_emissive_node.draw_set_transform(Vector2(114.0, row_y), 0.0, Vector2(-1.0, 1.0))
+		_after_emissive_node.draw_texture_rect_region(_new_syntax_e, Rect2(-16.0, -16.0, 32.0, 32.0), src)
+		_after_emissive_node.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if _new_popup_e != null:
+		var p_idx: int = int(_time * 10.0) % 8
+		var src := Rect2(float(p_idx * 24), 0.0, 24.0, 24.0)
+		_after_emissive_node.draw_texture_rect_region(_new_popup_e, Rect2(152.0, row_y - 12.0, 24.0, 24.0), src)
+		_after_emissive_node.draw_set_transform(Vector2(204.0, row_y), 0.0, Vector2(-1.0, 1.0))
+		_after_emissive_node.draw_texture_rect_region(_new_popup_e, Rect2(-12.0, -12.0, 24.0, 24.0), src)
+		_after_emissive_node.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _draw_after_syntax() -> void:
+	if _new_syntax == null:
 		return
 	var row_y: float = 10.0
-	for st in _wizard_states():
-		var x_pos: float = float(st["x"])
-		var row_i: int = int(st["row"])
-		var f_i: int = int(_time * float(st["fps"])) % int(st["count"])
-		var src := Rect2(float(f_i) * SHEET_FRAME, float(row_i) * SHEET_FRAME, SHEET_FRAME, SHEET_FRAME)
-		_after_emissive_node.draw_texture_rect_region(
-			_v3_emissive,
-			Rect2(x_pos - 24.0, row_y - 24.0, 48.0, 48.0),
-			src
-		)
+	var s_idx: int = int(_time * 9.0) % 8
+	var src := Rect2(float(s_idx * 16), 0.0, 16.0, 16.0)
+	_after_syntax_node.draw_texture_rect_region(_new_syntax, Rect2(52.0, row_y - 16.0, 32.0, 32.0), src)
+	_after_syntax_node.draw_set_transform(Vector2(114.0, row_y), 0.0, Vector2(-1.0, 1.0))
+	_after_syntax_node.draw_texture_rect_region(_new_syntax, Rect2(-16.0, -16.0, 32.0, 32.0), src)
+	_after_syntax_node.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _draw_after_popup() -> void:
+	if _new_popup == null:
+		return
+	var row_y: float = 10.0
+	var p_idx: int = int(_time * 10.0) % 8
+	var src := Rect2(float(p_idx * 24), 0.0, 24.0, 24.0)
+	_after_popup_node.draw_texture_rect_region(_new_popup, Rect2(152.0, row_y - 12.0, 24.0, 24.0), src)
+	_after_popup_node.draw_set_transform(Vector2(204.0, row_y), 0.0, Vector2(-1.0, 1.0))
+	_after_popup_node.draw_texture_rect_region(_new_popup, Rect2(-12.0, -12.0, 24.0, 24.0), src)
+	_after_popup_node.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_after_lit() -> void:
-	var row_y: float = 10.0
-
-	if _new_syntax != null:
-		var s_idx: int = int(_time * 9.0) % 8
-		var src := Rect2(float(s_idx * 16), 0.0, 16.0, 16.0)
-		_after_lit_node.draw_texture_rect_region(
-			_new_syntax,
-			Rect2(52.0, row_y - 16.0, 32.0, 32.0),
-			src
-		)
-		_after_lit_node.draw_set_transform(Vector2(114.0, row_y), 0.0, Vector2(-1.0, 1.0))
-		_after_lit_node.draw_texture_rect_region(_new_syntax, Rect2(-16.0, -16.0, 32.0, 32.0), src)
-		_after_lit_node.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-	if _new_popup != null:
-		var p_idx: int = int(_time * 10.0) % 8
-		var src := Rect2(float(p_idx * 24), 0.0, 24.0, 24.0)
-		_after_lit_node.draw_texture_rect_region(
-			_new_popup,
-			Rect2(152.0, row_y - 12.0, 24.0, 24.0),
-			src
-		)
-		_after_lit_node.draw_set_transform(Vector2(204.0, row_y), 0.0, Vector2(-1.0, 1.0))
-		_after_lit_node.draw_texture_rect_region(_new_popup, Rect2(-12.0, -12.0, 24.0, 24.0), src)
-		_after_lit_node.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
 	if _geo_shrine != null:
 		_after_lit_node.draw_texture_rect(
 			_geo_shrine,

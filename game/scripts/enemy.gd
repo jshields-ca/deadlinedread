@@ -41,11 +41,22 @@ var _last_frame: int = 0
 var _facing_left: bool = false
 var _light_dir: Vector2 = Vector2(0.4, 0.25)
 var _sprite_sheet: Texture2D = null
+var _emissive_sheet: Texture2D = null
+var _emissive_node: Node2D = null
+var _last_draw_src: Rect2 = Rect2()
+var _last_draw_dst: Rect2 = Rect2()
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_emissive_node = Node2D.new()
+	_emissive_node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var unshaded := CanvasItemMaterial.new()
+	unshaded.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	_emissive_node.material = unshaded
+	_emissive_node.draw.connect(_draw_emissive)
+	add_child(_emissive_node)
 
 
 func setup(
@@ -89,10 +100,13 @@ func setup(
 	_facing_left = false
 	var sheet_path: String = SpriteCache.get_enemy_sheet_path(type_id)
 	_sprite_sheet = SpriteCache.get_lit_tex(sheet_path)
-	material = SpriteCache.get_pixel_material(SpriteCache.has_normal(sheet_path))
+	_emissive_sheet = SpriteCache.get_emissive_tex(sheet_path)
+	material = SpriteCache.get_multilayer_material(sheet_path, 0.72, true)
 	var fcount: int = _get_frame_count()
 	_last_frame = int(_anim_time) % fcount
 	queue_redraw()
+	if _emissive_node != null:
+		_emissive_node.queue_redraw()
 
 
 func _get_frame_count() -> int:
@@ -128,6 +142,8 @@ func step_movement(delta: float, target_pos: Vector2, separation: Vector2) -> bo
 	if cur_frame != _last_frame:
 		_last_frame = cur_frame
 	queue_redraw()
+	if _emissive_node != null:
+		_emissive_node.queue_redraw()
 
 	if _hit_flash_timer > 0.0:
 		_hit_flash_timer = maxf(0.0, _hit_flash_timer - delta)
@@ -226,6 +242,8 @@ func _draw() -> void:
 				Color(0.02, 0.03, 0.08, 0.30)
 			)
 			var dst := Rect2(-half, -half + bob_y, draw_sz, draw_sz)
+			_last_draw_src = src
+			_last_draw_dst = dst
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2(sx, 1.0))
 			draw_texture_rect_region(_sprite_sheet, dst, src, tint)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -252,3 +270,13 @@ func _draw() -> void:
 		draw_rect(Rect2(bar_pos, Vector2(bar_w, bar_h)), Color("#3b0d14"), true)
 		var pct: float = clampf(health / max_health, 0.0, 1.0)
 		draw_rect(Rect2(bar_pos, Vector2(bar_w * pct, bar_h)), Color("#ff4d4d"), true)
+
+
+func _draw_emissive() -> void:
+	if _emissive_node == null or _emissive_sheet == null or _last_draw_dst.size.x <= 0.0:
+		return
+	var sx: float = -1.0 if _facing_left else 1.0
+	var tint: Color = Color(2.4, 2.4, 2.4, 1.0) if _hit_flash_timer > 0.0 else Color.WHITE
+	_emissive_node.draw_set_transform(Vector2.ZERO, 0.0, Vector2(sx, 1.0))
+	_emissive_node.draw_texture_rect_region(_emissive_sheet, _last_draw_dst, _last_draw_src, tint)
+	_emissive_node.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
