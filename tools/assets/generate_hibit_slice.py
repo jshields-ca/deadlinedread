@@ -25,6 +25,7 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 from generate_pixel_assets import OUTLINE, WHITE, _rgba, pack_horizontal_strip, render_pixel_grid  # noqa: E402
+from multilayer_utils import LayerCanvas, save_multilayer_strip  # noqa: E402
 
 BAYER_2X2 = ((0, 2), (3, 1))
 
@@ -587,9 +588,9 @@ def build_wizard_v3(sprites_dir: pathlib.Path) -> None:
 
 
 def build_syntax_error_enemy(sprites_dir: pathlib.Path) -> None:
-    """Build 1980s 8-bit ?SYNTAX ERROR CRT terminal-bug (128x16 = 8 frames of 16x16) + normal map."""
+    """Build 1980s 8-bit ?SYNTAX ERROR CRT terminal-bug (128x16 = 8 frames) + 3D normal/mask/emissive."""
     pal = {
-        "s": _rgba("#165934"),  # Luminous dark-emerald CRT phosphor screen glow (never hollow black!)
+        "s": _rgba("#165934"),  # Luminous dark-emerald CRT phosphor screen glow
         "d": _rgba("#228b4e"),  # Solid emerald chassis shadow bevel
         "g": _rgba("#39ff14"),  # Bright CRT phosphor neon green body
         "b": _rgba("#d8ffb8"),  # Bright lime-white rim highlight
@@ -597,108 +598,103 @@ def build_syntax_error_enemy(sprites_dir: pathlib.Path) -> None:
         "k": OUTLINE,           # Crisp 1px outer outline & glyph drop shadow
     }
 
-    def make_frame(idx: int) -> Image.Image:
-        grid = [["."] * 16 for _ in range(16)]
-
-        def plot(x: int, y: int, ch: str) -> None:
-            if 0 <= x < 16 and 0 <= y < 16:
-                grid[y][x] = ch
-
+    def make_frame(idx: int) -> tuple[Image.Image, Image.Image, Image.Image, Image.Image]:
+        c = LayerCanvas(16, 16)
         bob = 1 if idx in (2, 3, 6, 7) else 0
         cursor_on = idx < 4
         ant_shift = 1 if idx in (1, 2, 5, 6) else 0
 
-        # Twin bright glitch antennae (distinct non-box silhouette!)
-        plot(4 - ant_shift, 1 + bob, "w" if cursor_on else "b")
-        plot(5, 2 + bob, "g")
-        plot(11 + ant_shift, 1 + bob, "w" if not cursor_on else "b")
-        plot(10, 2 + bob, "g")
+        # Twin bright emissive glitch antennae
+        c.eplot(4 - ant_shift, 1 + bob, "w" if cursor_on else "b")
+        c.plot(5, 2 + bob, "g")
+        c.eplot(11 + ant_shift, 1 + bob, "w" if not cursor_on else "b")
+        c.plot(10, 2 + bob, "g")
 
-        # Solid luminous 80s CRT chassis (x=2..13, y=2..12) with 2px bright top/bottom bevels
+        # 3D beveled CRT monitor chassis (x=2..13, y=2..12)
+        c.fill_box_3d(2, 2 + bob, 13, 12 + bob, bevel=2, metal=0.25, ao=1.0)
         for y in range(2 + bob, 13 + bob):
             for x in range(2, 14):
                 if y == 2 + bob and x in (7, 8):
                     continue
                 if y == 2 + bob:
-                    plot(x, y, "b" if x < 9 else "g")
+                    c.plot(x, y, "b" if x < 9 else "g")
                 elif x == 2:
-                    plot(x, y, "b" if y < 7 + bob else "g")
+                    c.plot(x, y, "b" if y < 7 + bob else "g")
                 elif x == 13:
-                    plot(x, y, "g" if y < 8 + bob else "d")
+                    c.plot(x, y, "g" if y < 8 + bob else "d")
                 elif y == 12 + bob:
-                    plot(x, y, "d")
+                    c.plot(x, y, "d")
                 elif y == 11 + bob:
-                    plot(x, y, "g" if x < 11 else "d")
+                    c.plot(x, y, "g" if x < 11 else "d")
                 else:
-                    # Subtle glowing phosphor CRT scanline glass (bright enough to pop off dark floors)
-                    plot(x, y, "s" if (y % 2 == 0) else "d")
+                    c.plot(x, y, "s" if (y % 2 == 0) else "d")
 
-        # Crisp dark inner screen frame along top/left + angry center brow notch
+        # Recessed slightly-curved CRT glass screen (x=3..12, y=3..10)
         for x in range(3, 13):
-            plot(x, 3 + bob, "g" if x in (7, 8) else "s")
+            c.plot(x, 3 + bob, "g" if x in (7, 8) else "s")
+            c.set_m(x, 3 + bob, metal=0.10, ao=0.72)
         for y in range(4 + bob, 11 + bob):
             for x in range(3, 13):
-                plot(x, y, "s" if ((y - bob) % 2 == 0) else "k")
+                c.plot(x, y, "s" if ((y - bob) % 2 == 0) else "k")
+                c.set_n(x, y, (x - 7.5) * 0.05, -(y - (7.0 + bob)) * 0.05, 0.96)
+                c.set_m(x, y, metal=0.35, ao=0.82)
 
-        # 1px dark drop shadow behind "?" and cursor so blazing white-lime glyphs pop
+        # Emissive "?" glyph + dark drop shadow
         q_pts = [(4, 4), (5, 4), (6, 4), (6, 5), (5, 6), (5, 7), (5, 9)]
         for qx, qy in q_pts:
-            plot(qx + 1, qy + bob, "k")
-            plot(qx, qy + 1 + bob, "k")
+            c.plot(qx + 1, qy + bob, "k")
+            c.plot(qx, qy + 1 + bob, "k")
         for qx, qy in q_pts:
-            plot(qx, qy + bob, "w" if qy <= 6 or qy == 9 else "b")
+            c.eplot(qx, qy + bob, "w" if qy <= 6 or qy == 9 else "b")
 
-        # Blinking solid 80s block cursor on right side of CRT screen (x=9..10, y=5..9)
+        # Emissive blinking 80s block / underline cursor
         if cursor_on:
             for cy in range(5 + bob, 10 + bob):
-                plot(11, cy, "k")
-                plot(9, cy, "w" if cy < 7 + bob else "b")
-                plot(10, cy, "g")
+                c.plot(11, cy, "k")
+                c.eplot(9, cy, "w" if cy < 7 + bob else "b")
+                c.eplot(10, cy, "g")
         else:
-            plot(9, 9 + bob, "w")
-            plot(10, 9 + bob, "b")
+            c.eplot(9, 9 + bob, "w")
+            c.eplot(10, 9 + bob, "b")
 
-        # Articulated bright 6-leg tripod skitter gait kept inside x=1..14, y<=14
+        # Articulated 6-leg tripod skitter gait with directional claw normals
         phase = idx % 4
         lift_a = 1 if phase in (0, 1) else 0
         lift_b = 1 - lift_a
+        for lx, ly, ch, nx in (
+            (1, 7 + bob + lift_a, "b", -0.7), (1, 10 + bob + lift_b, "g", -0.7),
+            (14, 7 + bob + lift_b, "b", 0.7), (14, 10 + bob + lift_a, "g", 0.7),
+        ):
+            c.plot(lx, ly, ch)
+            c.set_n(lx, ly, nx, 0.2)
+            c.set_m(lx, ly, metal=0.2, ao=0.95)
+        for bx, by, ch in (
+            (4, 13 + bob, "b" if lift_a == 0 else "g"),
+            (3 + lift_a, 14 + bob, "g"),
+            (11, 13 + bob, "b" if lift_b == 0 else "g"),
+            (12 - lift_b, 14 + bob, "g"),
+            (7 + (1 if phase in (2, 3) else 0), 13 + bob, "b"),
+        ):
+            c.plot(bx, by, ch)
+            c.set_n(bx, by, 0.0, -0.4)
+            c.set_m(bx, by, metal=0.2, ao=0.9)
 
-        # Left & right bright spider claws
-        plot(1, 7 + bob + lift_a, "b")
-        plot(1, 10 + bob + lift_b, "g")
-        plot(14, 7 + bob + lift_b, "b")
-        plot(14, 10 + bob + lift_a, "g")
+        return c.to_images(pal, auto_outline=True)
 
-        # Bottom chattering legs with clear negative space
-        plot(4, 13 + bob, "b" if lift_a == 0 else "g")
-        plot(3 + lift_a, 14 + bob, "g")
-        plot(11, 13 + bob, "b" if lift_b == 0 else "g")
-        plot(12 - lift_b, 14 + bob, "g")
-        cx_t = 7 + (1 if phase in (2, 3) else 0)
-        plot(cx_t, 13 + bob, "b")
-
-        rows = ["".join(r) for r in grid]
-        return render_pixel_grid(rows, pal, scale=1, auto_outline=True)
-
-    frames = [make_frame(i) for i in range(8)]
-    sheet = pack_horizontal_strip(frames)
-    sheet.save(sprites_dir / "enemy_syntax_error_sheet.png")
-    make_normal_map(sheet, strength=1.4, bevel_steps=2, detail=0.25).save(
-        sprites_dir / "enemy_syntax_error_sheet_n.png"
-    )
+    save_multilayer_strip([make_frame(i) for i in range(8)], sprites_dir / "enemy_syntax_error_sheet.png")
 
 
 def build_popup_ad_enemy(sprites_dir: pathlib.Path) -> None:
-    """Build 1990s 16-bit VGA ordered-dithered Pop-Up Ad enemy (192x24 = 8 frames of 24x24) + normal map."""
+    """Build 1990s 16-bit VGA Pop-Up Ad enemy (192x24 = 8 frames) + 3D normal/mask/emissive."""
     pal = {
-        "N": _rgba("#1d4ed8"),  # Win95 royal blue titlebar (pops off dark navy floors!)
+        "N": _rgba("#1d4ed8"),  # Win95 royal blue titlebar
         "B": _rgba("#2563eb"),  # Win95 titlebar mid blue
         "T": _rgba("#06b6d4"),  # Win95 titlebar bright teal right
         "C": _rgba("#7df9ff"),  # Titlebar specular glint
         "W": _rgba("#f8fafc"),  # Crisp raised white-silver bevel
         "L": _rgba("#d8e1ec"),  # Window content bright silver-gray
         "M": _rgba("#9fb0c5"),  # Dithered gray midtone
-        "S": _rgba("#64748b"),  # Recessed shadow gray (visible on dark floors)
+        "S": _rgba("#64748b"),  # Recessed shadow gray
         "R": _rgba("#ef4444"),  # Close [x] red
         "r": _rgba("#b91c1c"),  # Close [x] shadow
         "Y": _rgba("#fde047"),  # WIN! starburst bright yellow
@@ -707,35 +703,32 @@ def build_popup_ad_enemy(sprites_dir: pathlib.Path) -> None:
         "w": WHITE,             # Specular / [x] glyph / eye glints
     }
 
-    def make_frame(idx: int) -> Image.Image:
-        grid = [["."] * 24 for _ in range(24)]
-
-        def plot(x: int, y: int, ch: str) -> None:
-            if 0 <= x < 24 and 0 <= y < 24:
-                grid[y][x] = ch
-
+    def make_frame(idx: int) -> tuple[Image.Image, Image.Image, Image.Image, Image.Image]:
+        c = LayerCanvas(24, 24)
         bob = 1 if idx in (1, 2, 5, 6) else 0
-        # Flapping title-bar wings across 8 frames
         flap_seq = [-2, -1, 0, 1, 2, 1, 0, -1]
         wing_dy = flap_seq[idx]
         star_on = (idx % 4) in (0, 1)
 
-        # Window body (x=4..19, y=6..19)
+        # 3D beveled Win95 window chassis (x=4..19, y=6..19)
         top_y = 6 + bob
         bot_y = 19 + bob
+        c.fill_box_3d(4, top_y, 19, bot_y, bevel=2, metal=0.35, ao=1.0)
         for y in range(top_y, bot_y + 1):
             for x in range(4, 20):
                 if y == top_y or x == 4:
-                    plot(x, y, "W")
+                    c.plot(x, y, "W")
+                    c.set_m(x, y, metal=0.65, ao=1.0)
                 elif y == bot_y or x == 19:
-                    plot(x, y, "S")
+                    c.plot(x, y, "S")
+                    c.set_m(x, y, metal=0.35, ao=0.78)
                 else:
-                    # Ordered Bayer 2x2 dither shading toward bottom-right
                     grad = ((x - 4) + (y - top_y)) / 28.0
                     thresh = (BAYER_2X2[y & 1][x & 1] + 0.5) / 4.0
-                    plot(x, y, "M" if grad > thresh * 0.72 + 0.25 else "L")
+                    c.plot(x, y, "M" if grad > thresh * 0.72 + 0.25 else "L")
+                    c.set_m(x, y, metal=0.10, ao=0.95)
 
-        # Title bar center (x=5..18, y=top_y+1..top_y+3) gradient Navy -> Blue -> Teal
+        # Raised glossy Win95 titlebar (x=5..18, y=top_y+1..top_y+3)
         for ty in range(top_y + 1, top_y + 4):
             for tx in range(5, 19):
                 if tx < 9:
@@ -746,69 +739,66 @@ def build_popup_ad_enemy(sprites_dir: pathlib.Path) -> None:
                     col = "T" if tx > 15 else ("T" if (tx & 1) else "B")
                 if ty == top_y + 1 and tx in (5, 6, 15):
                     col = "C"
-                plot(tx, ty, col)
+                c.plot(tx, ty, col)
+                c.set_n(tx, ty, (tx - 11.5) * 0.04, 0.35 if ty == top_y + 1 else 0.05)
+                c.set_m(tx, ty, metal=0.55, ao=1.0)
 
-        # Flapping title-bar wing tabs on left (x=1..3) and right (x=20..22)
+        # Tilted flapping 3D titlebar wings on left (x=1..3) and right (x=20..22)
+        w_ny = -wing_dy * 0.25
         for wy in range(top_y + 1 + wing_dy, top_y + 4 + wing_dy):
-            plot(2, wy, "B")
-            plot(3, wy, "N")
-            plot(1, wy + (1 if wing_dy > 0 else 0), "C" if wy == top_y + 1 + wing_dy else "B")
-            plot(20, wy, "T")
-            plot(21, wy, "T")
-            plot(22, wy + (1 if wing_dy > 0 else 0), "C" if wy == top_y + 1 + wing_dy else "T")
+            for wx, ch, wnx in (
+                (2, "B", -0.55), (3, "N", -0.35),
+                (1, "C" if wy == top_y + 1 + wing_dy else "B", -0.75),
+                (20, "T", 0.35), (21, "T", 0.55),
+                (22, "C" if wy == top_y + 1 + wing_dy else "T", 0.75),
+            ):
+                wy2 = wy + (1 if (wing_dy > 0 and wx in (1, 22)) else 0)
+                c.plot(wx, wy2, ch)
+                c.set_n(wx, wy2, wnx, w_ny)
+                c.set_m(wx, wy2, metal=0.45, ao=0.95)
 
-        # Red [x] close button on top-right of title bar (x=16..18, y=top_y+1..top_y+3)
+        # Emissive red [x] close button
         for by in range(top_y + 1, top_y + 4):
             for bx in range(16, 19):
-                plot(bx, by, "r" if (by == top_y + 3 or bx == 18) else "R")
-        plot(17, top_y + 2, "w")
+                c.plot(bx, by, "r" if (by == top_y + 3 or bx == 18) else "R")
+                c.set_m(bx, by, metal=0.4, ao=1.0)
+        c.eplot(17, top_y + 2, "w")
 
-        # Blinking dithered yellow/orange "WIN!" starburst badge in upper-left content
+        # Emissive blinking "WIN!" starburst badge
         if star_on:
             for sy in range(top_y + 4, top_y + 8):
                 for sx in range(5, 10):
                     if abs(sx - 7) + abs(sy - (top_y + 5)) <= 2:
-                        plot(sx, sy, "Y" if ((sx + sy) % 2 == 0) else "O")
-            plot(7, top_y + 5, "w")
+                        c.eplot(sx, sy, "Y" if ((sx + sy) % 2 == 0) else "O")
+            c.eplot(7, top_y + 5, "w")
         else:
-            plot(6, top_y + 5, "O")
-            plot(7, top_y + 5, "Y")
-            plot(8, top_y + 6, "O")
+            c.eplot(6, top_y + 5, "O")
+            c.eplot(7, top_y + 5, "Y")
+            c.eplot(8, top_y + 6, "O")
 
-        # Two angry glaring eyes in content area (y=top_y+7..top_y+11)
+        # Angry glaring eyes with emissive red glint
         ey = top_y + 8
-        # Slanted angry brows
-        plot(7, ey - 1, "k")
-        plot(8, ey, "k")
-        plot(9, ey, "k")
-        plot(16, ey - 1, "k")
-        plot(15, ey, "k")
-        plot(14, ey, "k")
-        # Glowing whites + sharp pupils
-        for gx in (7, 8, 9):
-            plot(gx, ey + 1, "w")
-            plot(gx, ey + 2, "L")
-        for gx in (14, 15, 16):
-            plot(gx, ey + 1, "w")
-            plot(gx, ey + 2, "L")
-        plot(8, ey + 1, "k")
-        plot(15, ey + 1, "k")
-        plot(8, ey + 2, "R")
-        plot(15, ey + 2, "R")
+        c.plot(7, ey - 1, "k")
+        c.plot(8, ey, "k")
+        c.plot(9, ey, "k")
+        c.plot(16, ey - 1, "k")
+        c.plot(15, ey, "k")
+        c.plot(14, ey, "k")
+        for gx in (7, 8, 9, 14, 15, 16):
+            c.plot(gx, ey + 1, "w")
+            c.plot(gx, ey + 2, "L")
+        c.plot(8, ey + 1, "k")
+        c.plot(15, ey + 1, "k")
+        c.eplot(8, ey + 2, "R")
+        c.eplot(15, ey + 2, "R")
 
-        # Tiny OK/Cancel jagged mouth bar at bottom
         for mx in range(8, 16):
-            plot(mx, bot_y - 2, "S" if (mx + idx) % 2 == 0 else "k")
+            c.plot(mx, bot_y - 2, "S" if (mx + idx) % 2 == 0 else "k")
+            c.set_m(mx, bot_y - 2, ao=0.65)
 
-        rows = ["".join(r) for r in grid]
-        return render_pixel_grid(rows, pal, scale=1, auto_outline=True)
+        return c.to_images(pal, auto_outline=True)
 
-    frames = [make_frame(i) for i in range(8)]
-    sheet = pack_horizontal_strip(frames)
-    sheet.save(sprites_dir / "enemy_popup_ad_sheet.png")
-    make_normal_map(sheet, strength=1.8, bevel_steps=3, detail=0.25).save(
-        sprites_dir / "enemy_popup_ad_sheet_n.png"
-    )
+    save_multilayer_strip([make_frame(i) for i in range(8)], sprites_dir / "enemy_popup_ad_sheet.png")
 
 
 def build_quick_save_pickup(sprites_dir: pathlib.Path) -> None:
