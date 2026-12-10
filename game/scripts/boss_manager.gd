@@ -19,13 +19,27 @@ var _anim_time: float = 0.0
 var _tex_monolith: Texture2D = null
 var _tex_prod_deploy: Texture2D = null
 var _tex_chest: Texture2D = null
+var _boss_sprite_node: Node2D = null
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
-	_tex_monolith = SpriteCache.get_tex("res://assets/sprites/boss_monolith_sheet.png")
-	_tex_prod_deploy = SpriteCache.get_tex("res://assets/sprites/boss_prod_deploy_sheet.png")
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	material = SpriteCache.get_pixel_material(false)
+	_tex_monolith = SpriteCache.get_lit_tex("res://assets/sprites/boss_monolith_sheet.png")
+	_tex_prod_deploy = SpriteCache.get_lit_tex("res://assets/sprites/boss_prod_deploy_sheet.png")
 	_tex_chest = SpriteCache.get_pickup_tex("chest")
+	_boss_sprite_node = Node2D.new()
+	_boss_sprite_node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_boss_sprite_node.material = SpriteCache.get_pixel_material(true, 0.72)
+	_boss_sprite_node.draw.connect(_draw_boss_sprites)
+	add_child(_boss_sprite_node)
+
+
+func _redraw_all() -> void:
+	queue_redraw()
+	if _boss_sprite_node != null:
+		_boss_sprite_node.queue_redraw()
 
 
 func reset() -> void:
@@ -34,7 +48,7 @@ func reset() -> void:
 	_bullets.clear()
 	_chests.clear()
 	_anim_time = 0.0
-	queue_redraw()
+	_redraw_all()
 
 
 func has_active_boss() -> bool:
@@ -87,7 +101,7 @@ func spawn_boss(
 	})
 	boss_spawned.emit(boss_id, boss_name, max_hp)
 	boss_hp_changed.emit(boss_name, max_hp, max_hp)
-	queue_redraw()
+	_redraw_all()
 
 
 func find_closest_boss_pos(origin: Vector2, max_range: float = INF) -> Vector2:
@@ -116,7 +130,7 @@ func damage_bosses_in_radius(center: Vector2, radius: float, amount: float, vfx:
 			_apply_damage_to_boss(i, amount, vfx)
 		i -= 1
 	if hit_any:
-		queue_redraw()
+		_redraw_all()
 	return hit_any
 
 
@@ -125,7 +139,7 @@ func damage_all_bosses(amount: float, vfx: VfxManager) -> void:
 	while i >= 0:
 		_apply_damage_to_boss(i, amount, vfx)
 		i -= 1
-	queue_redraw()
+	_redraw_all()
 
 
 func step_bosses(
@@ -142,7 +156,7 @@ func step_bosses(
 	_step_hazards(delta, player, vfx)
 	_step_bullets(delta, player, arena_half_size)
 	_step_chests(player)
-	queue_redraw()
+	_redraw_all()
 
 
 func _apply_damage_to_boss(idx: int, amount: float, vfx: VfxManager) -> void:
@@ -363,7 +377,7 @@ func _draw() -> void:
 		else:
 			draw_rect(Rect2(draw_p - Vector2(12.0, 10.0), Vector2(24.0, 20.0)), Color("#fbbf24"), true)
 
-	# Bosses (64x64 multi-frame animated pixel sheets)
+	# Boss shadows & Phase 2 aura rings (lit 64x64 sprites draw on _boss_sprite_node)
 	for b in _bosses:
 		var pos: Vector2 = b["pos"] as Vector2
 		var rad: float = float(b["radius"])
@@ -379,35 +393,6 @@ func _draw() -> void:
 			draw_circle(pos + Vector2(0.0, rad * 0.85), rad * 0.95, Color(0.0, 0.0, 0.0, 0.42))
 		if phase2:
 			draw_arc(pos, rad + 8.0, 0.0, TAU, 28, Color(1.0, 0.15, 0.45, 0.65), 2.5)
-		var sheet: Texture2D = _tex_monolith if str(b["id"]) == "legacy_monolith" else _tex_prod_deploy
-		var tint: Color = Color(2.4, 2.4, 2.4, 1.0) if float(b["flash"]) > 0.0 else Color.WHITE
-		if sheet != null:
-			var fh: float = maxf(1.0, float(sheet.get_height()))
-			var frame_count: int = maxi(1, int(round(float(sheet.get_width()) / fh)))
-			var frame_idx: int = int(_anim_time * 6.0) % frame_count
-			var fw: float = float(sheet.get_width()) / float(frame_count)
-			var src := Rect2(float(frame_idx) * fw, 0.0, fw, fh)
-			var pop: float = 1.08 if float(b["flash"]) > 0.0 else 1.0
-			var bob: float = sin(_anim_time * 5.0) * 1.8
-			var sx: float = -1.0 if bool(b["facing_left"]) else 1.0
-			var cast_xform := Transform2D(
-				Vector2(sx, 0.0),
-				Vector2(-0.22, -0.26),
-				pos + Vector2(4.0, 29.0)
-			)
-			draw_set_transform_matrix(cast_xform)
-			draw_texture_rect_region(
-				sheet,
-				Rect2(-36.0, -64.0, 72.0, 72.0),
-				src,
-				Color(0.02, 0.02, 0.06, 0.30)
-			)
-			var dst := Rect2(-36.0 * pop, -36.0 * pop + bob, 72.0 * pop, 72.0 * pop)
-			draw_set_transform(pos, 0.0, Vector2(sx, 1.0))
-			draw_texture_rect_region(sheet, dst, src, tint)
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		else:
-			draw_circle(pos, rad, Color("#ff1e42"))
 
 	# Boss Error-500 bullets
 	for blt in _bullets:
@@ -415,6 +400,42 @@ func _draw() -> void:
 		draw_circle(pos, BOSS_BULLET_RADIUS + 2.0, Color(1.0, 0.15, 0.35, 0.35))
 		draw_circle(pos, BOSS_BULLET_RADIUS, Color("#ff1e42"))
 		draw_circle(pos, 2.5, Color("#ffe600"))
+
+
+func _draw_boss_sprites() -> void:
+	if _boss_sprite_node == null:
+		return
+	for b in _bosses:
+		var pos: Vector2 = b["pos"] as Vector2
+		var rad: float = float(b["radius"])
+		var sheet: Texture2D = _tex_monolith if str(b["id"]) == "legacy_monolith" else _tex_prod_deploy
+		var tint: Color = Color(2.4, 2.4, 2.4, 1.0) if float(b["flash"]) > 0.0 else Color.WHITE
+		if sheet != null:
+			var fh: float = maxf(1.0, float(sheet.get_height()))
+			var frame_count: int = maxi(1, int(round(float(sheet.get_width()) / fh)))
+			var frame_idx: int = int(_anim_time * 8.0) % frame_count
+			var fw: float = float(sheet.get_width()) / float(frame_count)
+			var src := Rect2(float(frame_idx) * fw, 0.0, fw, fh)
+			var bob: float = roundf(sin(_anim_time * 5.0) * 1.5)
+			var sx: float = -1.0 if bool(b["facing_left"]) else 1.0
+			var cast_xform := Transform2D(
+				Vector2(sx, 0.0),
+				Vector2(-0.22, -0.26),
+				pos + Vector2(4.0, 29.0)
+			)
+			_boss_sprite_node.draw_set_transform_matrix(cast_xform)
+			_boss_sprite_node.draw_texture_rect_region(
+				sheet,
+				Rect2(-32.0, -60.0, 64.0, 64.0),
+				src,
+				Color(0.02, 0.02, 0.06, 0.30)
+			)
+			var dst := Rect2(-32.0, -32.0 + bob, 64.0, 64.0)
+			_boss_sprite_node.draw_set_transform(pos, 0.0, Vector2(sx, 1.0))
+			_boss_sprite_node.draw_texture_rect_region(sheet, dst, src, tint)
+			_boss_sprite_node.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		else:
+			_boss_sprite_node.draw_circle(pos, rad, Color("#ff1e42"))
 
 
 func get_glow_points() -> Array[Dictionary]:
