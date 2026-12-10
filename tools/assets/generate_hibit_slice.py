@@ -124,12 +124,12 @@ def build_wizard_v3(sprites_dir: pathlib.Path) -> None:
         "t": _rgba("#1c66a3"),   # Hat cobalt midtone
         "h": _rgba("#14a4b8"),   # Netscape teal lit highlight
         "c": _rgba("#6ef7ff"),   # Arcane cyan top-left specular
-        # 5-step robe indigo-cobalt ramp
-        "z": _rgba("#0b1830"),   # Robe deepest fold AO
-        "b": _rgba("#142f59"),   # Robe cool shadow
-        "r": _rgba("#214f88"),   # Robe primary midtone
-        "l": _rgba("#387ec7"),   # Robe lit fold
-        "e": _rgba("#6fb7ff"),   # Robe top-left rim highlight
+        # 5-step robe indigo-cobalt ramp (lifted shadow edge so right hem pops off dark floors)
+        "z": _rgba("#162c54"),   # Robe deepest fold AO (readable on dark space)
+        "b": _rgba("#1d4178"),   # Robe cool shadow
+        "r": _rgba("#26599c"),   # Robe primary midtone
+        "l": _rgba("#3d87d4"),   # Robe lit fold
+        "e": _rgba("#76c0ff"),   # Robe top-left rim highlight
         "i": _rgba("#4f46e5"),   # Indigo cuff / center seam trim
         "v": _rgba("#7c74ff"),   # Indigo trim lit accent
         # Gold trim & star ramp
@@ -564,16 +564,16 @@ def build_syntax_error_enemy(sprites_dir: pathlib.Path) -> None:
 def build_popup_ad_enemy(sprites_dir: pathlib.Path) -> None:
     """Build 1990s 16-bit VGA ordered-dithered Pop-Up Ad enemy (192x24 = 8 frames of 24x24) + normal map."""
     pal = {
-        "N": _rgba("#0b1f5c"),  # Win95 titlebar deep navy
-        "B": _rgba("#164b8c"),  # Win95 titlebar mid blue
-        "T": _rgba("#00a8b5"),  # Win95 titlebar teal right
-        "C": _rgba("#5ef2ff"),  # Titlebar specular glint
-        "W": _rgba("#e2e8f0"),  # Raised bevel bright silver
-        "L": _rgba("#cbd5e1"),  # Window content light gray
-        "M": _rgba("#94a3b8"),  # Dithered gray midtone
-        "S": _rgba("#526075"),  # Recessed shadow gray
+        "N": _rgba("#1d4ed8"),  # Win95 royal blue titlebar (pops off dark navy floors!)
+        "B": _rgba("#2563eb"),  # Win95 titlebar mid blue
+        "T": _rgba("#06b6d4"),  # Win95 titlebar bright teal right
+        "C": _rgba("#7df9ff"),  # Titlebar specular glint
+        "W": _rgba("#f8fafc"),  # Crisp raised white-silver bevel
+        "L": _rgba("#d8e1ec"),  # Window content bright silver-gray
+        "M": _rgba("#9fb0c5"),  # Dithered gray midtone
+        "S": _rgba("#64748b"),  # Recessed shadow gray (visible on dark floors)
         "R": _rgba("#ef4444"),  # Close [x] red
-        "r": _rgba("#991b1b"),  # Close [x] shadow
+        "r": _rgba("#b91c1c"),  # Close [x] shadow
         "Y": _rgba("#fde047"),  # WIN! starburst bright yellow
         "O": _rgba("#f97316"),  # WIN! starburst orange dither
         "k": OUTLINE,           # Angry eyes / borders
@@ -687,10 +687,10 @@ def build_popup_ad_enemy(sprites_dir: pathlib.Path) -> None:
 def build_quick_save_pickup(sprites_dir: pathlib.Path) -> None:
     """Build animated 32x32 x 8 Y-axis spinning Quick Save floppy disk with diagonal glint sweep."""
     pal = {
-        "D": _rgba("#1e293b"),  # Dark casing shadow
-        "B": _rgba("#334155"),  # Floppy dark slate plastic
-        "H": _rgba("#64748b"),  # Top-left plastic highlight
-        "S": _rgba("#cbd5e1"),  # Metal shutter silver
+        "D": _rgba("#1d4ed8"),  # Classic 3.5" floppy deep cobalt shadow (pops on dark floors!)
+        "B": _rgba("#2563eb"),  # Classic 3.5" cobalt-blue floppy shell
+        "H": _rgba("#60a5fa"),  # Crisp sky-blue top-left bevel highlight
+        "S": _rgba("#e2e8f0"),  # Metal shutter bright silver
         "M": _rgba("#94a3b8"),  # Metal shutter shaded
         "R": _rgba("#ef4444"),  # SAVE red header
         "r": _rgba("#b91c1c"),  # SAVE red shadow
@@ -1288,9 +1288,9 @@ def build_geocities_prop(props_dir: pathlib.Path) -> None:
     props_dir.mkdir(parents=True, exist_ok=True)
     pal = {
         "k": OUTLINE,
-        "d": _rgba("#1e293b"),   # Pedestal deep slate
-        "s": _rgba("#334155"),   # Pedestal mid slate
-        "h": _rgba("#64748b"),   # Pedestal top bevel
+        "d": _rgba("#334155"),   # Pedestal shadow slate (lifted for dark floors)
+        "s": _rgba("#475569"),   # Pedestal mid slate
+        "h": _rgba("#94a3b8"),   # Pedestal crisp top bevel
         "b": _rgba("#8a8370"),   # Retro beige CRT shadow
         "B": _rgba("#b5ae9a"),   # Retro beige CRT midtone
         "L": _rgba("#ded8c8"),   # Retro beige CRT lit highlight
