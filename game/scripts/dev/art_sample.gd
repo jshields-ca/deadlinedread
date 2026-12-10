@@ -9,18 +9,23 @@ const SHEET_FRAME: float = 48.0
 
 var _time: float = 0.0
 var _before_node: Node2D = null
+var _bubble_node: Node2D = null
 var _after_lit_node: Node2D = null
+var _after_wizard_node: Node2D = null
+var _after_emissive_node: Node2D = null
 var _after_unlit_node: Node2D = null
 var _label_node: Node2D = null
 var _font: Font = null
 var _shadow_tex: Texture2D = null
 
 var _old_wizard: Texture2D = null
+var _bubble_wizard: Texture2D = null
 var _old_bug: Texture2D = null
 var _old_creep: Texture2D = null
 var _old_quicksave: Texture2D = null
 
 var _v3_wizard: Texture2D = null
+var _v3_emissive: Texture2D = null
 var _new_syntax: Texture2D = null
 var _new_popup: Texture2D = null
 var _new_quicksave: Texture2D = null
@@ -41,12 +46,15 @@ func _ready() -> void:
 		_font = ThemeDB.fallback_font
 	_shadow_tex = SpriteCache.get_shadow_tex()
 
+	var wiz_path: String = "res://assets/sprites/player_sheet_v3.png"
 	_old_wizard = SpriteCache.get_tex("res://assets/sprites/player_sheet.png")
+	_bubble_wizard = SpriteCache.get_lit_tex_custom(wiz_path, "res://assets/sprites/player_sheet_v3_bubble_n.png")
 	_old_bug = SpriteCache.get_tex("res://assets/sprites/enemy_standard_sheet.png")
 	_old_creep = SpriteCache.get_tex("res://assets/sprites/enemy_creep_sheet.png")
 	_old_quicksave = SpriteCache.get_tex("res://assets/sprites/pickup_quick_save.png")
 
-	_v3_wizard = SpriteCache.get_lit_tex("res://assets/sprites/player_sheet_v3.png")
+	_v3_wizard = SpriteCache.get_lit_tex(wiz_path)
+	_v3_emissive = SpriteCache.get_emissive_tex(wiz_path)
 	_new_syntax = SpriteCache.get_lit_tex("res://assets/sprites/enemy_syntax_error_sheet.png")
 	_new_popup = SpriteCache.get_lit_tex("res://assets/sprites/enemy_popup_ad_sheet.png")
 	_new_quicksave = SpriteCache.get_tex("res://assets/sprites/pickup_quick_save_sheet.png")
@@ -56,6 +64,12 @@ func _ready() -> void:
 	_before_node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_before_node.draw.connect(_draw_before)
 	add_child(_before_node)
+
+	_bubble_node = Node2D.new()
+	_bubble_node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_bubble_node.material = SpriteCache.get_pixel_material(true, 0.65)
+	_bubble_node.draw.connect(_draw_bubble)
+	add_child(_bubble_node)
 
 	_after_unlit_node = Node2D.new()
 	_after_unlit_node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -68,6 +82,20 @@ func _ready() -> void:
 	_after_lit_node.material = SpriteCache.get_pixel_material(true, 0.65)
 	_after_lit_node.draw.connect(_draw_after_lit)
 	add_child(_after_lit_node)
+
+	_after_wizard_node = Node2D.new()
+	_after_wizard_node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_after_wizard_node.material = SpriteCache.get_multilayer_material(wiz_path, 0.72, true)
+	_after_wizard_node.draw.connect(_draw_after_wizard)
+	add_child(_after_wizard_node)
+
+	_after_emissive_node = Node2D.new()
+	_after_emissive_node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var em_unshaded := CanvasItemMaterial.new()
+	em_unshaded.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	_after_emissive_node.material = em_unshaded
+	_after_emissive_node.draw.connect(_draw_after_emissive)
+	add_child(_after_emissive_node)
 
 	_label_node = Node2D.new()
 	var unshaded := CanvasItemMaterial.new()
@@ -84,8 +112,14 @@ func _process(delta: float) -> void:
 		orbit_light.position = ORBIT_CENTER + Vector2(cos(ang), sin(ang)) * ORBIT_RADIUS
 	if _before_node != null:
 		_before_node.queue_redraw()
+	if _bubble_node != null:
+		_bubble_node.queue_redraw()
 	if _after_lit_node != null:
 		_after_lit_node.queue_redraw()
+	if _after_wizard_node != null:
+		_after_wizard_node.queue_redraw()
+	if _after_emissive_node != null:
+		_after_emissive_node.queue_redraw()
 	if _after_unlit_node != null:
 		_after_unlit_node.queue_redraw()
 	if _label_node != null:
@@ -108,59 +142,96 @@ func _draw_before() -> void:
 	if _old_wizard != null:
 		var f_idx: int = int(_time * 8.0) % 4
 		var src := Rect2(float(f_idx * 48), 0.0, 48.0, 48.0)
-		_draw_shadow(_before_node, Vector2(-150.0, row_y + 18.0), 30.0)
+		_draw_shadow(_before_node, Vector2(-180.0, row_y + 18.0), 30.0)
 		_before_node.draw_texture_rect_region(
 			_old_wizard,
-			Rect2(-170.0, row_y - 20.0, 40.0, 40.0),
+			Rect2(-200.0, row_y - 20.0, 40.0, 40.0),
 			src
 		)
+	_draw_shadow(_before_node, Vector2(-95.0, row_y + 21.0), 32.0)
 	if _old_bug != null:
 		var f_idx: int = int(_time * 7.5) % 4
 		var src := Rect2(float(f_idx * 32), 0.0, 32.0, 32.0)
-		_draw_shadow(_before_node, Vector2(-50.0, row_y + 15.0), 26.0)
+		_draw_shadow(_before_node, Vector2(0.0, row_y + 15.0), 26.0)
 		_before_node.draw_texture_rect_region(
 			_old_bug,
-			Rect2(-65.0, row_y - 15.0, 30.0, 30.0),
+			Rect2(-15.0, row_y - 15.0, 30.0, 30.0),
 			src
 		)
 	if _old_creep != null:
 		var f_idx: int = int(_time * 7.5) % 4
 		var src := Rect2(float(f_idx * 32), 0.0, 32.0, 32.0)
-		_draw_shadow(_before_node, Vector2(50.0, row_y + 13.0), 20.0)
+		_draw_shadow(_before_node, Vector2(85.0, row_y + 13.0), 20.0)
 		_before_node.draw_texture_rect_region(
 			_old_creep,
-			Rect2(38.75, row_y - 11.25, 22.5, 22.5),
+			Rect2(73.75, row_y - 11.25, 22.5, 22.5),
 			src
 		)
 	if _old_quicksave != null:
-		_draw_shadow(_before_node, Vector2(150.0, row_y + 13.0), 22.0)
+		_draw_shadow(_before_node, Vector2(170.0, row_y + 13.0), 22.0)
 		_before_node.draw_texture_rect(
 			_old_quicksave,
-			Rect2(138.0, row_y - 12.0, 24.0, 24.0),
+			Rect2(158.0, row_y - 12.0, 24.0, 24.0),
 			false
+		)
+
+
+func _draw_bubble() -> void:
+	if _bubble_wizard == null:
+		return
+	var row_y: float = -76.0
+	var f_i: int = int(_time * 11.0) % 8
+	var src := Rect2(float(f_i) * SHEET_FRAME, SHEET_FRAME, SHEET_FRAME, SHEET_FRAME)
+	_bubble_node.draw_texture_rect_region(
+		_bubble_wizard,
+		Rect2(-119.0, row_y - 24.0, 48.0, 48.0),
+		src
+	)
+
+
+func _wizard_states() -> Array[Dictionary]:
+	return [
+		{"x": -192.0, "row": 0, "count": 6, "fps": 6.0},
+		{"x": -128.0, "row": 1, "count": 8, "fps": 11.0},
+		{"x": -64.0, "row": 2, "count": 4, "fps": 9.0},
+		{"x": 0.0, "row": 3, "count": 2, "fps": 7.0},
+	]
+
+
+func _draw_after_wizard() -> void:
+	if _v3_wizard == null:
+		return
+	var row_y: float = 10.0
+	for st in _wizard_states():
+		var x_pos: float = float(st["x"])
+		var row_i: int = int(st["row"])
+		var f_i: int = int(_time * float(st["fps"])) % int(st["count"])
+		var src := Rect2(float(f_i) * SHEET_FRAME, float(row_i) * SHEET_FRAME, SHEET_FRAME, SHEET_FRAME)
+		_after_wizard_node.draw_texture_rect_region(
+			_v3_wizard,
+			Rect2(x_pos - 24.0, row_y - 24.0, 48.0, 48.0),
+			src
+		)
+
+
+func _draw_after_emissive() -> void:
+	if _v3_emissive == null:
+		return
+	var row_y: float = 10.0
+	for st in _wizard_states():
+		var x_pos: float = float(st["x"])
+		var row_i: int = int(st["row"])
+		var f_i: int = int(_time * float(st["fps"])) % int(st["count"])
+		var src := Rect2(float(f_i) * SHEET_FRAME, float(row_i) * SHEET_FRAME, SHEET_FRAME, SHEET_FRAME)
+		_after_emissive_node.draw_texture_rect_region(
+			_v3_emissive,
+			Rect2(x_pos - 24.0, row_y - 24.0, 48.0, 48.0),
+			src
 		)
 
 
 func _draw_after_lit() -> void:
 	var row_y: float = 10.0
-	if _v3_wizard != null:
-		var states: Array[Dictionary] = [
-			{"x": -192.0, "row": 0, "count": 6, "fps": 6.0},
-			{"x": -128.0, "row": 1, "count": 8, "fps": 11.0},
-			{"x": -64.0, "row": 2, "count": 4, "fps": 9.0},
-			{"x": 0.0, "row": 3, "count": 2, "fps": 7.0},
-		]
-		for st in states:
-			var x_pos: float = float(st["x"])
-			var row_i: int = int(st["row"])
-			var cnt: int = int(st["count"])
-			var f_i: int = int(_time * float(st["fps"])) % cnt
-			var src := Rect2(float(f_i) * SHEET_FRAME, float(row_i) * SHEET_FRAME, SHEET_FRAME, SHEET_FRAME)
-			_after_lit_node.draw_texture_rect_region(
-				_v3_wizard,
-				Rect2(x_pos - 24.0, row_y - 24.0, 48.0, 48.0),
-				src
-			)
 
 	if _new_syntax != null:
 		var s_idx: int = int(_time * 9.0) % 8
@@ -252,17 +323,18 @@ func _draw_label(text: String, pos: Vector2, width: float, size: int, col: Color
 
 
 func _draw_labels() -> void:
-	_draw_label("BEFORE (v0.4.0 Legacy — Nearest / Resized)", Vector2(-240.0, -112.0), 480.0, 11, Color("#94a3b8"))
-	_draw_label("Wizard v2 48->40", Vector2(-195.0, -42.0), 90.0, 8, Color("#cbd5e1"))
-	_draw_label("BUG 32->30", Vector2(-95.0, -42.0), 90.0, 8, Color("#cbd5e1"))
-	_draw_label("CRP 32->22.5", Vector2(5.0, -42.0), 90.0, 8, Color("#cbd5e1"))
-	_draw_label("Quick Save 24px", Vector2(105.0, -42.0), 90.0, 8, Color("#cbd5e1"))
+	_draw_label("BEFORE (v0.4.0 Legacy & Old Bubble-Bevel Normal)", Vector2(-240.0, -112.0), 480.0, 11, Color("#94a3b8"))
+	_draw_label("Wizard v2 48->40", Vector2(-225.0, -42.0), 90.0, 8, Color("#cbd5e1"))
+	_draw_label("OLD Bubble Bevel", Vector2(-140.0, -42.0), 90.0, 8, Color("#fca5a5"))
+	_draw_label("BUG 32->30", Vector2(-45.0, -42.0), 90.0, 8, Color("#cbd5e1"))
+	_draw_label("CRP 32->22.5", Vector2(40.0, -42.0), 90.0, 8, Color("#cbd5e1"))
+	_draw_label("Quick Save 24px", Vector2(125.0, -42.0), 90.0, 8, Color("#cbd5e1"))
 
 	_draw_label(
-		"AFTER (v0.5.0 Hi-Bit — Sharp Pixel + Normal Maps + GeoCities)",
+		"AFTER (Multi-Layer 3D Part Normals + Cel Bands + Metallic + Emissive)",
 		Vector2(-245.0, -24.0),
 		490.0,
-		11,
+		10,
 		Color("#48f5ff")
 	)
 	_draw_label("IDLE (6f)", Vector2(-224.0, 48.0), 64.0, 8, Color("#e2e8f0"))

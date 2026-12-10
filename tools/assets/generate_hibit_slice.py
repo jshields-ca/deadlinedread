@@ -155,12 +155,42 @@ def build_wizard_v3(sprites_dir: pathlib.Path) -> None:
         "k": OUTLINE,            # Pupils & crisp detail lines
     }
 
-    def make_wizard_v3(state: str, idx: int) -> Image.Image:
+    def make_wizard_v3(state: str, idx: int) -> tuple[Image.Image, Image.Image, Image.Image, Image.Image]:
         grid = [["."] * 48 for _ in range(48)]
+        # Part-aware 3D normal buffer (nx, ny, nz) in OpenGL space (green = +Y = UP)
+        nbuf = np.zeros((48, 48, 3), dtype=np.float32)
+        nbuf[:, :, 2] = 1.0
+        # Material mask buffer: R = metallic/specular, G = anatomical AO (1=open, <1=recessed), B = rim
+        mbuf = np.zeros((48, 48, 3), dtype=np.float32)
+        mbuf[:, :, 1] = 1.0
+        mbuf[:, :, 2] = 1.0
+        # Emissive-only pixel grid (self-lit magic: cursor arrow, halo, sparkles, stars)
+        egrid = [["."] * 48 for _ in range(48)]
+
+        def set_n(x: int, y: int, nx: float, ny: float, nz: float = 0.0) -> None:
+            if 0 <= x < 48 and 0 <= y < 48:
+                if nz <= 0.0:
+                    nz = math.sqrt(max(0.18, 1.0 - min(0.82, nx * nx + ny * ny)))
+                ln = math.sqrt(nx * nx + ny * ny + nz * nz) + 1e-6
+                nbuf[y, x, 0] = nx / ln
+                nbuf[y, x, 1] = ny / ln
+                nbuf[y, x, 2] = nz / ln
+
+        def set_m(x: int, y: int, metal: float = -1.0, ao: float = -1.0) -> None:
+            if 0 <= x < 48 and 0 <= y < 48:
+                if metal >= 0.0:
+                    mbuf[y, x, 0] = metal
+                if ao >= 0.0:
+                    mbuf[y, x, 1] = ao
 
         def plot(x: int, y: int, ch: str) -> None:
             if 0 <= x < 48 and 0 <= y < 48:
                 grid[y][x] = ch
+
+        def eplot(x: int, y: int, ch: str) -> None:
+            if 0 <= x < 48 and 0 <= y < 48:
+                grid[y][x] = ch
+                egrid[y][x] = ch
 
         def hline(x0: int, x1: int, y: int, ch: str) -> None:
             for x in range(x0, x1 + 1):
@@ -201,7 +231,6 @@ def build_wizard_v3(sprites_dir: pathlib.Path) -> None:
             hem_wave = idx
             staff_dx = -1 if idx in (1, 2, 3) else (1 if idx in (5, 6, 7) else 0)
             staff_dy = 1 if idx in (2, 6) else 0
-            # 8-phase sandal gait: (dx, dy)
             l_gait = [(-2, 0), (-1, -1), (0, -1), (1, 0), (2, 0), (1, 1), (0, 1), (-1, 1)]
             r_gait = [(2, 0), (1, 1), (0, 1), (-1, 1), (-2, 0), (-1, -1), (0, -1), (1, 0)]
             l_foot = l_gait[idx]
@@ -229,7 +258,7 @@ def build_wizard_v3(sprites_dir: pathlib.Path) -> None:
         cx = 20 + recoil_x
         hat_bob = body_bob
 
-        # 1. Crooked pointed starry hat (y=2..14) with lagged tip sway
+        # 1. Crooked pointed starry hat (y=2..13) — True 3D CONE normals!
         hat_rows = [
             (4, 7, 2, 1.0), (2, 7, 3, 1.0), (0, 6, 4, 0.8), (-2, 5, 5, 0.7),
             (-3, 5, 6, 0.6), (-4, 5, 7, 0.5), (-5, 6, 8, 0.35), (-5, 6, 9, 0.2),
@@ -240,6 +269,12 @@ def build_wizard_v3(sprites_dir: pathlib.Path) -> None:
             sw = int(round(hat_lag_x * sway_w))
             x0 = cx + dx0 + sw
             x1 = cx + dx1 + sw
+            hcx = (x0 + x1) * 0.5
+            hhw = max(1.0, (x1 - x0) * 0.5)
+            for x in range(x0, x1 + 1):
+                u = (x - hcx) / hhw
+                set_n(x, ry, u * 0.82, 0.42)
+                set_m(x, ry, metal=0.05, ao=1.0)
             hline(x0, x1, ry, "t")
             if x1 - x0 >= 3:
                 hline(x0, x0 + 2, ry, "h")
@@ -250,37 +285,54 @@ def build_wizard_v3(sprites_dir: pathlib.Path) -> None:
                 plot(x0, ry, "c")
                 plot(x1, ry, "n")
 
-        # Hat stars & crescent moon
+        # Hat stars & crescent moon (emissive twinkling gold/white!)
         tip_sw = int(round(hat_lag_x * 0.7))
-        plot(cx + 1 + tip_sw, 5 + hat_bob, "w" if sparkle_phase % 2 == 0 else "y")
-        plot(cx - 2 + tip_sw, 8 + hat_bob, "y")
-        plot(cx + 3, 8 + hat_bob, "g")
-        plot(cx + 3, 9 + hat_bob, "g")
-        plot(cx - 4, 11 + hat_bob, "w" if sparkle_phase % 3 == 0 else "y")
-        plot(cx, 12 + hat_bob, "y")
+        eplot(cx + 1 + tip_sw, 5 + hat_bob, "w" if sparkle_phase % 2 == 0 else "y")
+        eplot(cx - 2 + tip_sw, 8 + hat_bob, "y")
+        eplot(cx + 3, 8 + hat_bob, "g")
+        eplot(cx + 3, 9 + hat_bob, "g")
+        eplot(cx - 4, 11 + hat_bob, "w" if sparkle_phase % 3 == 0 else "y")
+        eplot(cx, 12 + hat_bob, "y")
 
-        # Gold hatband & wide shaded brim (y=14..16)
+        # Gold metallic hatband (y=14) & upward-tilted wide brim (y=15..16)
+        for x in range(cx - 7, cx + 9):
+            u = (x - (cx + 0.5)) / 7.5
+            set_n(x, 14 + hat_bob, u * 0.72, 0.22)
+            set_m(x, 14 + hat_bob, metal=0.95, ao=1.0)
         hline(cx - 7, cx + 8, 14 + hat_bob, "g")
         hline(cx + 5, cx + 8, 14 + hat_bob, "m")
-        plot(cx - 3, 14 + hat_bob, "y")
-        plot(cx + 4, 14 + hat_bob, "y")
+        eplot(cx - 3, 14 + hat_bob, "y")
+        eplot(cx + 4, 14 + hat_bob, "y")
+
+        for x in range(cx - 11, cx + 13):
+            u = (x - (cx + 0.5)) / 11.5
+            set_n(x, 15 + hat_bob, u * 0.30, 0.82)  # Strongly upward-facing brim top!
+            set_m(x, 15 + hat_bob, metal=0.10, ao=1.0)
         hline(cx - 11, cx + 12, 15 + hat_bob, "t")
         hline(cx - 11, cx - 5, 15 + hat_bob, "h")
         hline(cx - 11, cx - 8, 15 + hat_bob, "c")
         hline(cx + 7, cx + 12, 15 + hat_bob, "n")
-        hline(cx - 10, cx + 11, 16 + hat_bob, "0")  # Dark AO underside of brim
 
-        # 2. Expressive "3 AM Merlin" face (y=17..21)
+        for x in range(cx - 10, cx + 12):
+            u = (x - (cx + 0.5)) / 10.5
+            set_n(x, 16 + hat_bob, u * 0.20, -0.76)  # Downward-facing brim underside!
+            set_m(x, 16 + hat_bob, metal=0.0, ao=0.45)
+        hline(cx - 10, cx + 11, 16 + hat_bob, "0")
+
+        # 2. Expressive "3 AM Merlin" face (y=17..21) — rounded cheeks + under-brim AO!
         face_y = 17 + hat_bob
-        hline(cx - 5, cx + 6, face_y, "o")  # Under-brim AO shadow on forehead
+        for ry in range(face_y, face_y + 5):
+            for x in range(cx - 5, cx + 7):
+                u = (x - (cx + 0.5)) / 5.5
+                set_n(x, ry, u * 0.48, 0.05 if ry > face_y else -0.25)
+                set_m(x, ry, metal=0.0, ao=0.55 if ry == face_y else 0.92)
+        hline(cx - 5, cx + 6, face_y, "o")
         for ry in range(face_y + 1, face_y + 5):
             hline(cx - 5, cx + 6, ry, "f")
             plot(cx - 5, ry, "j")
             plot(cx + 6, ry, "p")
-        # Bushy eyebrows
         hline(cx - 4, cx - 2, face_y, "d")
         hline(cx + 2, cx + 4, face_y, "d")
-        # Eyes: wide tired / blink / squint
         if squint:
             hline(cx - 4, cx - 2, face_y + 2, "k")
             hline(cx + 2, cx + 4, face_y + 2, "k")
@@ -297,15 +349,17 @@ def build_wizard_v3(sprites_dir: pathlib.Path) -> None:
                 hline(cx + 2, cx + 4, ey, "w")
             plot(cx - 3, face_y + 2, "k")
             plot(cx + 3, face_y + 2, "k")
-            # Tired under-eye bags
             hline(cx - 4, cx - 2, face_y + 3, "p")
             hline(cx + 2, cx + 4, face_y + 3, "p")
-        # Merlin nose with highlight & underside shadow
+        # Protruding Merlin nose normal
         plot(cx, face_y + 2, "j")
+        set_n(cx, face_y + 2, -0.15, 0.25, 0.95)
         plot(cx, face_y + 3, "p")
+        set_n(cx, face_y + 3, 0.0, -0.45, 0.89)
         plot(cx + 1, face_y + 3, "o")
+        set_n(cx + 1, face_y + 3, 0.45, -0.35, 0.82)
 
-        # 3. Flowing Starry & Crescent-Moon Cobalt Robe (y=22..41)
+        # 3. Flowing Pleated Starry Cobalt Robe (y=22..41) — True Cylindrical + Vertical Pleat Normals!
         body_y = 22 + body_bob
         cloak_widths = [
             6, 7, 8, 8, 9, 9, 10, 10, 10, 11,
@@ -317,49 +371,72 @@ def build_wizard_v3(sprites_dir: pathlib.Path) -> None:
                 break
             x0 = cx - wh
             x1 = cx + wh
+            for x in range(x0, x1 + 1):
+                u = (x - cx) / max(1.0, float(wh))
+                # Cylindrical torso + 3 vertical cloth pleat folds that ripple under moving light!
+                pleat_nx = math.sin(u * 3.0 * math.pi) * 0.36
+                pleat_ao = 0.80 + 0.20 * math.cos(u * 3.0 * math.pi)
+                set_n(x, yy, max(-0.88, min(0.88, u * 0.62 + pleat_nx)), 0.08)
+                set_m(x, yy, metal=0.05, ao=pleat_ao)
             hline(x0, x1, yy, "r")
             hline(x0, x0 + 3, yy, "l")
             plot(x0, yy, "e")
             hline(x1 - 3, x1, yy, "b")
             plot(x1, yy, "z")
-            # Subtle vertical drapery fold crease + AO shadow
             if off >= 6:
                 plot(cx - 5, yy, "b")
                 plot(cx + 5, yy, "z")
-            # Indigo sleeve cuffs with bright edge
+                set_m(cx - 5, yy, ao=0.68)
+                set_m(cx + 5, yy, ao=0.68)
             if 5 <= off <= 8:
                 hline(x0, x0 + 2, yy, "i")
                 plot(x0, yy, "v")
                 hline(x1 - 2, x1, yy, "i")
                 plot(x1, yy, "z")
-        # Vertical robe center seam
+                for sx_c in (x0, x0 + 1, x1 - 1, x1):
+                    set_m(sx_c, yy, metal=0.30, ao=0.95)
         for sy in range(body_y + 4, 40):
             plot(cx, sy, "i")
             plot(cx - 1, sy, "v" if sy % 3 == 0 else "l")
             plot(cx + 1, sy, "z")
-        # Waving gold robe hem (y=40..41)
+            set_n(cx - 1, sy, -0.35, 0.05)
+            set_n(cx, sy, 0.0, 0.12, 0.99)
+            set_n(cx + 1, sy, 0.35, 0.05)
+            set_m(cx, sy, metal=0.25, ao=0.95)
+        # Waving metallic gold robe hem (y=40..41)
         for hx in range(cx - 13, cx + 14):
             wave_dy = 1 if ((hx + hem_wave) % 4 == 0) else 0
             hem_ch = "g" if hx < cx + 7 else "m"
+            u = (hx - cx) / 13.0
             plot(hx, 40 + wave_dy, hem_ch)
+            set_n(hx, 40 + wave_dy, u * 0.65, 0.25)
+            set_m(hx, 40 + wave_dy, metal=0.88, ao=1.0)
             plot(hx, 41 + wave_dy, "z")
+            set_n(hx, 41 + wave_dy, u * 0.55, -0.55)
+            set_m(hx, 41 + wave_dy, metal=0.0, ao=0.62)
 
-        # Scattered stars & moons on robe skirt
+        # Emissive twinkling stars & crescent moons on robe skirt
         robe_stars = [
             (-9, 29, "y"), (9, 28, "y"), (-7, 33, "g"), (6, 33, "y"),
             (-10, 36, "y"), (-5, 37, "g"), (4, 36, "w"), (9, 37, "y"),
             (-8, 39, "w"), (7, 39, "g"),
         ]
         for sdx, sy_pt, sch in robe_stars:
-            plot(cx + sdx, sy_pt + body_bob, sch)
+            eplot(cx + sdx, sy_pt + body_bob, sch)
         for mdx, my in ((-4, 33), (5, 34)):
             my2 = my + body_bob
-            plot(cx + mdx, my2, "g")
-            plot(cx + mdx, my2 + 1, "g")
-            plot(cx + mdx + 1, my2 + 1, "y")
+            eplot(cx + mdx, my2, "g")
+            eplot(cx + mdx, my2 + 1, "g")
+            eplot(cx + mdx + 1, my2 + 1, "y")
 
-        # 4. Sweeping thick mustache & sinusoidal flowing silver beard + under-beard AO
+        # 4. Sweeping thick mustache & flowing cylindrical silver beard (front layer over robe!)
         my_base = face_y + 4
+        for mx in range(cx - 9, cx + 10):
+            u = (mx - cx) / 9.0
+            set_n(mx, my_base, u * 0.60, 0.28)
+            set_m(mx, my_base, metal=0.0, ao=1.0)
+            set_n(mx, my_base + 1, u * 0.65, -0.25)
+            set_m(mx, my_base + 1, metal=0.0, ao=0.92)
         hline(cx - 8, cx - 1, my_base, "w")
         hline(cx + 1, cx + 8, my_base, "w")
         hline(cx - 9, cx - 2, my_base + 1, "d")
@@ -374,8 +451,16 @@ def build_wizard_v3(sprites_dir: pathlib.Path) -> None:
             dx = int(round(lag_val))
             bx0 = cx + bdx0 + dx
             bx1 = cx + bdx1 + dx
-            # AO drop shadow under beard edge onto robe
+            bcx = (bx0 + bx1) * 0.5
+            bhw = max(1.0, (bx1 - bx0) * 0.5)
+            # True AO shadow cast by beard onto robe pixels underneath!
             plot(bx1 + 1, by + 1, "z")
+            set_m(bx1 + 1, by + 1, ao=0.48)
+            set_m(bx0 - 1, by + 1, ao=0.65)
+            for bx in range(bx0, bx1 + 1):
+                u = (bx - bcx) / bhw
+                set_n(bx, by, u * 0.72, -0.16)
+                set_m(bx, by, metal=0.0, ao=1.0)
             hline(bx0, bx1, by, "w" if boff < 3 else ("d" if boff < 6 else "q"))
             plot(bx0, by, "w" if boff < 5 else "d")
             plot(bx1, by, "s")
@@ -383,41 +468,51 @@ def build_wizard_v3(sprites_dir: pathlib.Path) -> None:
                 plot(bx1 - 1, by, "q" if boff < 4 else "s")
         tip_dx = int(round(math.sin(beard_phase - 4.0) * beard_amp))
         plot(cx + 1 + tip_dx, my_base + 11, "s")
+        set_n(cx + 1 + tip_dx, my_base + 11, 0.25, -0.45)
         plot(cx + 1 + tip_dx, my_base + 12, "x")
+        set_n(cx + 1 + tip_dx, my_base + 12, 0.30, -0.60)
 
-        # 5. Sandals peeking below robe hem (y=42..45) with 8-phase gait
-        lx0 = cx - 7 + l_foot[0]
-        ly0 = 42 + l_foot[1]
-        hline(lx0, lx0 + 4, ly0, "f")
-        plot(lx0, ly0, "j")
-        hline(lx0 - 1, lx0 + 5, ly0 + 1, "u")
-        plot(lx0 + 2, ly0, "U")
+        # 5. Sandals peeking below robe hem (y=42..45) — rounded top-facing toe cap normals
+        for fx0, fy0 in ((cx - 7 + l_foot[0], 42 + l_foot[1]), (cx + 3 + r_foot[0], 42 + r_foot[1])):
+            for fx in range(fx0, fx0 + 5):
+                u = (fx - (fx0 + 2.0)) / 2.5
+                set_n(fx, fy0, u * 0.40, 0.55)
+                set_m(fx, fy0, metal=0.0, ao=0.82)
+            for fx in range(fx0 - 1, fx0 + 6):
+                u = (fx - (fx0 + 2.0)) / 3.5
+                set_n(fx, fy0 + 1, u * 0.45, -0.35)
+                set_m(fx, fy0 + 1, metal=0.0, ao=0.75)
+            hline(fx0, fx0 + 4, fy0, "f")
+            plot(fx0, fy0, "j")
+            hline(fx0 - 1, fx0 + 5, fy0 + 1, "u")
+            plot(fx0 + 2, fy0, "U")
 
-        rx0 = cx + 3 + r_foot[0]
-        ry0 = 42 + r_foot[1]
-        hline(rx0, rx0 + 4, ry0, "f")
-        plot(rx0, ry0, "j")
-        hline(rx0 - 1, rx0 + 5, ry0 + 1, "u")
-        plot(rx0 + 2, ry0, "U")
-
-        # 6. Classic Mouse-Cursor Staff on right (x=37..45)
+        # 6. Classic Mouse-Cursor Staff on right (x=37..45) — cylinder shaft + metallic ring + EMISSIVE cursor!
         sx = 37 + recoil_x + staff_dx
         sy_top = 16 + staff_dy + body_bob
         for sy in range(sy_top, min(45, sy_top + 27)):
             plot(sx, sy, "u")
+            set_n(sx, sy, 0.55, 0.0)
+            set_m(sx, sy, metal=0.10, ao=0.95)
             plot(sx - 1, sy, "U" if sy % 4 == 0 else "u")
+            set_n(sx - 1, sy, -0.55, 0.0)
+            set_m(sx - 1, sy, metal=0.10, ao=1.0)
             if sy % 5 == 0:
                 plot(sx, sy, "g")
+                set_m(sx, sy, metal=0.90, ao=1.0)
         hline(sx - 1, sx + 1, sy_top + 8, "g")
         plot(sx - 1, sy_top + 8, "y")
+        for rx in (sx - 1, sx, sx + 1):
+            set_n(rx, sy_top + 8, (rx - sx) * 0.65, 0.25)
+            set_m(rx, sy_top + 8, metal=0.95, ao=1.0)
 
-        # Pixel Mouse-Cursor Arrow Head with dynamic cyan halo & cast sparkles
+        # Self-lit EMISSIVE Pixel Mouse-Cursor Arrow Head + cyan halo + orbiting cast sparkles
         cy = 6 + staff_dy + body_bob
         halo_pts = [(-1, 1), (-1, 5), (0, -1), (2, 1), (4, 4), (6, 7), (3, 10)]
         if cast_glow > 0:
             halo_pts.extend([(-2, 3), (1, -2), (4, 1), (7, 5), (5, 9), (0, 9)])
         for hdx, hdy in halo_pts:
-            plot(sx + hdx, cy + hdy, "A" if cast_glow == 2 else "a")
+            eplot(sx + hdx, cy + hdy, "A" if cast_glow == 2 else "a")
         cursor_rows = [
             "w.",
             "ww.",
@@ -434,29 +529,61 @@ def build_wizard_v3(sprites_dir: pathlib.Path) -> None:
         for ay, crow in enumerate(cursor_rows):
             for ax, ch in enumerate(crow):
                 if ch == "w":
-                    plot(sx + ax - 1, cy + ay, "w")
+                    eplot(sx + ax - 1, cy + ay, "w")
                     if ax == 0 or ay == 0:
-                        plot(sx + ax - 2, cy + ay, "a")
+                        eplot(sx + ax - 2, cy + ay, "a")
 
-        # Orbiting cursor sparkle pixel
         sp_offsets = [(-2, -1), (3, -2), (6, 2), (7, 8), (2, 11), (-3, 7), (-3, 2), (1, -2)]
         sp_dx, sp_dy = sp_offsets[sparkle_phase % len(sp_offsets)]
-        plot(sx + sp_dx, cy + sp_dy, "A" if cast_glow > 0 else "a")
+        eplot(sx + sp_dx, cy + sp_dy, "A" if cast_glow > 0 else "a")
         if cast_glow == 2:
-            plot(sx + sp_dx + 1, cy + sp_dy, "w")
-            plot(sx + sp_dx, cy + sp_dy - 1, "a")
+            eplot(sx + sp_dx + 1, cy + sp_dy, "w")
+            eplot(sx + sp_dx, cy + sp_dy - 1, "a")
 
-        rows = ["".join(row) for row in grid]
-        return render_pixel_grid(rows, wiz_pal, scale=1, auto_outline=True)
+        diffuse = render_pixel_grid(["".join(row) for row in grid], wiz_pal, scale=1, auto_outline=True)
+        emissive = render_pixel_grid(["".join(row) for row in egrid], wiz_pal, scale=1, auto_outline=False)
 
-    idle_frames = [make_wizard_v3("idle", i) for i in range(6)]
-    walk_frames = [make_wizard_v3("walk", i) for i in range(8)]
-    cast_frames = [make_wizard_v3("cast", i) for i in range(4)]
-    hit_frames = [make_wizard_v3("hit", i) for i in range(2)]
+        # Encode true part-aware 3D normal map (neutral flat normal on 1px outline — ZERO bubble edge!)
+        d_arr = np.asarray(diffuse, dtype=np.uint8)
+        alpha_mask = (d_arr[:, :, 3] > 0).astype(np.uint8) * 255
+        n_out = np.zeros((48, 48, 4), dtype=np.uint8)
+        n_out[:, :, 0] = np.clip((nbuf[:, :, 0] * 0.5 + 0.5) * 255.0, 0.0, 255.0).astype(np.uint8)
+        n_out[:, :, 1] = np.clip((nbuf[:, :, 1] * 0.5 + 0.5) * 255.0, 0.0, 255.0).astype(np.uint8)
+        n_out[:, :, 2] = np.clip((nbuf[:, :, 2] * 0.5 + 0.5) * 255.0, 0.0, 255.0).astype(np.uint8)
+        n_out[:, :, 3] = alpha_mask
 
-    sheet = pack_grid([idle_frames, walk_frames, cast_frames, hit_frames], cols=8, frame_px=48)
+        m_out = np.zeros((48, 48, 4), dtype=np.uint8)
+        m_out[:, :, 0] = np.clip(mbuf[:, :, 0] * 255.0, 0.0, 255.0).astype(np.uint8)
+        m_out[:, :, 1] = np.clip(mbuf[:, :, 1] * 255.0, 0.0, 255.0).astype(np.uint8)
+        m_out[:, :, 2] = np.clip(mbuf[:, :, 2] * 255.0, 0.0, 255.0).astype(np.uint8)
+        m_out[:, :, 3] = alpha_mask
+
+        return (
+            diffuse,
+            Image.fromarray(n_out, mode="RGBA"),
+            Image.fromarray(m_out, mode="RGBA"),
+            emissive,
+        )
+
+    rows_data = [
+        [make_wizard_v3("idle", i) for i in range(6)],
+        [make_wizard_v3("walk", i) for i in range(8)],
+        [make_wizard_v3("cast", i) for i in range(4)],
+        [make_wizard_v3("hit", i) for i in range(2)],
+    ]
+    sheet = pack_grid([[t[0] for t in r] for r in rows_data], cols=8, frame_px=48)
+    normal_sheet = pack_grid([[t[1] for t in r] for r in rows_data], cols=8, frame_px=48)
+    mask_sheet = pack_grid([[t[2] for t in r] for r in rows_data], cols=8, frame_px=48)
+    emissive_sheet = pack_grid([[t[3] for t in r] for r in rows_data], cols=8, frame_px=48)
+
     sheet.save(sprites_dir / "player_sheet_v3.png")
-    make_normal_map(sheet, strength=2.0, bevel_steps=3, detail=0.25).save(sprites_dir / "player_sheet_v3_n.png")
+    normal_sheet.save(sprites_dir / "player_sheet_v3_n.png")
+    mask_sheet.save(sprites_dir / "player_sheet_v3_m.png")
+    emissive_sheet.save(sprites_dir / "player_sheet_v3_e.png")
+    # Preserve old silhouette-erosion normal map strictly for side-by-side comparison in art_sample.tscn
+    make_normal_map(sheet, strength=2.0, bevel_steps=3, detail=0.25).save(
+        sprites_dir / "player_sheet_v3_bubble_n.png"
+    )
 
 
 def build_syntax_error_enemy(sprites_dir: pathlib.Path) -> None:
