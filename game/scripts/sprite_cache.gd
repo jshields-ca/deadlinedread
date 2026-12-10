@@ -4,15 +4,15 @@ extends RefCounted
 
 const ENEMY_SHEET_PATHS: Dictionary = {
 	"standard": "res://assets/sprites/enemy_syntax_error_sheet.png",
-	"mutated": "res://assets/sprites/enemy_mutated_sheet.png",
+	"mutated": "res://assets/sprites/enemy_melissa_macro_sheet.png",
 	"creep": "res://assets/sprites/enemy_popup_ad_sheet.png",
-	"tank": "res://assets/sprites/enemy_tank_sheet.png",
-	"scope_creep_large": "res://assets/sprites/enemy_scope_creep_large_sheet.png",
-	"scope_creep_medium": "res://assets/sprites/enemy_scope_creep_medium_sheet.png",
-	"scope_creep_small": "res://assets/sprites/enemy_scope_creep_small_sheet.png",
-	"buffer_overflow": "res://assets/sprites/enemy_buffer_overflow_sheet.png",
-	"buffer_overflow_fragment": "res://assets/sprites/enemy_buffer_overflow_fragment_sheet.png",
-	"feature_request": "res://assets/sprites/enemy_feature_request_sheet.png",
+	"tank": "res://assets/sprites/enemy_table_golem_sheet.png",
+	"scope_creep_large": "res://assets/sprites/enemy_scope_creep_large_v2_sheet.png",
+	"scope_creep_medium": "res://assets/sprites/enemy_scope_creep_medium_v2_sheet.png",
+	"scope_creep_small": "res://assets/sprites/enemy_scope_creep_small_v2_sheet.png",
+	"buffer_overflow": "res://assets/sprites/enemy_morris_worm_sheet.png",
+	"buffer_overflow_fragment": "res://assets/sprites/enemy_morris_segment_sheet.png",
+	"feature_request": "res://assets/sprites/enemy_feature_request_v2_sheet.png",
 }
 
 const PROP_PATHS: Dictionary = {

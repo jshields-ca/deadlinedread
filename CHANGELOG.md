@@ -8,7 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-### 🎨 Hi-Bit Art Sample (v0.5.0 preview)
+### 🎨 Hi-Bit Art Overhaul (`v0.5.0`)
+- **Full Era Enemy Roster (`generate_v05_roster.py`, `SpriteCache`, `enemies.json`):** Upgraded all remaining 8 enemy archetypes to native integer `art_scale`, 8-frame animations, OpenGL normal maps, and verified dark/light floor contrast across 3 internet eras: **1980s 8-bit** (*Morris Worm '88* & *Morris Segment* at `2×`), **1990s 16-bit VGA** (*Melissa Macro '99* Word-doc critter & *Nested `<TABLE>` Golem*), and **2000s 32-bit Glossy Web 2.0** (*Scope Creepers L/M/S* & *Feature Request* starburst badge drone).
 - **Art Direction v2 Vertical Slice (`pixel_sprite.gdshader`, `generate_hibit_slice.py`, `art_sample.tscn`):** Added sharp-pixel sampling with OpenGL normal-mapped dynamic sprite lighting, 6-light pooled `PointLight2D` support in `LightingLayer`, Web Wizard v3 multi-row `48×48` animation sheet (`idle`/`walk`/`cast`/`hit`), era-contrasted `?SYNTAX ERROR` (8-bit `16×16` at `2×`) & Pop-Up Ad (16-bit `24×24` at `1×`) enemies, animated `32×32` spinning *Quick Save* floppy with light pillar & drop-in bounce, the layered **GeoCities Starfield** map theme (`--biome=geocities`), and a side-by-side before/after showcase scene (`res://scenes/dev/art_sample.tscn`).
 
 ---
