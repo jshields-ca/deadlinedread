@@ -17,31 +17,62 @@ var _bullets: Array[Dictionary] = []
 var _chests: Array[Dictionary] = []
 var _anim_time: float = 0.0
 var _tex_monolith: Texture2D = null
+var _tex_monolith_raw: Texture2D = null
+var _tex_monolith_e: Texture2D = null
 var _tex_prod_deploy: Texture2D = null
+var _tex_prod_deploy_raw: Texture2D = null
+var _tex_prod_deploy_e: Texture2D = null
 var _tex_chest: Texture2D = null
-var _boss_sprite_node: Node2D = null
+var _boss_y2k_node: Node2D = null
+var _boss_love_node: Node2D = null
+var _boss_emissive_node: Node2D = null
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	material = SpriteCache.get_pixel_material(false)
-	_tex_monolith = SpriteCache.get_lit_tex("res://assets/sprites/boss_monolith_sheet.png")
-	_tex_prod_deploy = SpriteCache.get_lit_tex("res://assets/sprites/boss_prod_deploy_sheet.png")
+	var y2k_path: String = "res://assets/sprites/boss_monolith_sheet.png"
+	var love_path: String = "res://assets/sprites/boss_prod_deploy_sheet.png"
+	_tex_monolith = SpriteCache.get_lit_tex(y2k_path)
+	_tex_monolith_raw = SpriteCache.get_tex(y2k_path)
+	_tex_monolith_e = SpriteCache.get_emissive_tex(y2k_path)
+	_tex_prod_deploy = SpriteCache.get_lit_tex(love_path)
+	_tex_prod_deploy_raw = SpriteCache.get_tex(love_path)
+	_tex_prod_deploy_e = SpriteCache.get_emissive_tex(love_path)
 	_tex_chest = SpriteCache.get_pickup_sheet("chest")
 	if _tex_chest == null:
 		_tex_chest = SpriteCache.get_pickup_tex("chest")
-	_boss_sprite_node = Node2D.new()
-	_boss_sprite_node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	_boss_sprite_node.material = SpriteCache.get_pixel_material(true, 0.72)
-	_boss_sprite_node.draw.connect(_draw_boss_sprites)
-	add_child(_boss_sprite_node)
+
+	_boss_y2k_node = Node2D.new()
+	_boss_y2k_node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_boss_y2k_node.material = SpriteCache.get_multilayer_material(y2k_path, 0.72, true)
+	_boss_y2k_node.draw.connect(_draw_boss_y2k)
+	add_child(_boss_y2k_node)
+
+	_boss_love_node = Node2D.new()
+	_boss_love_node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_boss_love_node.material = SpriteCache.get_multilayer_material(love_path, 0.72, true)
+	_boss_love_node.draw.connect(_draw_boss_love)
+	add_child(_boss_love_node)
+
+	_boss_emissive_node = Node2D.new()
+	_boss_emissive_node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var em_mat := CanvasItemMaterial.new()
+	em_mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	_boss_emissive_node.material = em_mat
+	_boss_emissive_node.draw.connect(_draw_boss_emissives)
+	add_child(_boss_emissive_node)
 
 
 func _redraw_all() -> void:
 	queue_redraw()
-	if _boss_sprite_node != null:
-		_boss_sprite_node.queue_redraw()
+	if _boss_y2k_node != null:
+		_boss_y2k_node.queue_redraw()
+	if _boss_love_node != null:
+		_boss_love_node.queue_redraw()
+	if _boss_emissive_node != null:
+		_boss_emissive_node.queue_redraw()
 
 
 func reset() -> void:
@@ -398,7 +429,7 @@ func _draw() -> void:
 		else:
 			draw_rect(Rect2(draw_p - Vector2(12.0, 10.0), Vector2(24.0, 20.0)), Color("#fbbf24"), true)
 
-	# Boss shadows & Phase 2 aura rings (lit 64x64 sprites draw on _boss_sprite_node)
+	# Boss ground & cast shadows + Phase 2 aura rings (lit 64x64 sprites draw on multi-layer child nodes)
 	for b in _bosses:
 		var pos: Vector2 = b["pos"] as Vector2
 		var rad: float = float(b["radius"])
@@ -412,6 +443,22 @@ func _draw() -> void:
 			)
 		else:
 			draw_circle(pos + Vector2(0.0, rad * 0.85), rad * 0.95, Color(0.0, 0.0, 0.0, 0.42))
+		var raw_sheet: Texture2D = _tex_monolith_raw if str(b["id"]) == "legacy_monolith" else _tex_prod_deploy_raw
+		if raw_sheet != null:
+			var fh: float = maxf(1.0, float(raw_sheet.get_height()))
+			var f_cnt: int = maxi(1, int(round(float(raw_sheet.get_width()) / fh)))
+			var f_idx: int = int(_anim_time * 8.0) % f_cnt
+			var fw: float = float(raw_sheet.get_width()) / float(f_cnt)
+			var src := Rect2(float(f_idx) * fw, 0.0, fw, fh)
+			var sx: float = -1.0 if bool(b["facing_left"]) else 1.0
+			var cast_xform := Transform2D(
+				Vector2(sx, 0.0),
+				Vector2(-0.22, -0.26),
+				pos + Vector2(4.0, 29.0)
+			)
+			draw_set_transform_matrix(cast_xform)
+			draw_texture_rect_region(raw_sheet, Rect2(-32.0, -60.0, 64.0, 64.0), src, Color(0.02, 0.02, 0.06, 0.30))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		if phase2:
 			draw_arc(pos, rad + 8.0, 0.0, TAU, 28, Color(1.0, 0.15, 0.45, 0.65), 2.5)
 
@@ -423,13 +470,14 @@ func _draw() -> void:
 		draw_circle(pos, 2.5, Color("#ffe600"))
 
 
-func _draw_boss_sprites() -> void:
-	if _boss_sprite_node == null:
+func _draw_boss_group(target: Node2D, match_id: String, sheet: Texture2D) -> void:
+	if target == null:
 		return
 	for b in _bosses:
+		if str(b["id"]) != match_id:
+			continue
 		var pos: Vector2 = b["pos"] as Vector2
 		var rad: float = float(b["radius"])
-		var sheet: Texture2D = _tex_monolith if str(b["id"]) == "legacy_monolith" else _tex_prod_deploy
 		var tint: Color = Color(2.4, 2.4, 2.4, 1.0) if float(b["flash"]) > 0.0 else Color.WHITE
 		if sheet != null:
 			var fh: float = maxf(1.0, float(sheet.get_height()))
@@ -439,24 +487,40 @@ func _draw_boss_sprites() -> void:
 			var src := Rect2(float(frame_idx) * fw, 0.0, fw, fh)
 			var bob: float = roundf(sin(_anim_time * 5.0) * 1.5)
 			var sx: float = -1.0 if bool(b["facing_left"]) else 1.0
-			var cast_xform := Transform2D(
-				Vector2(sx, 0.0),
-				Vector2(-0.22, -0.26),
-				pos + Vector2(4.0, 29.0)
-			)
-			_boss_sprite_node.draw_set_transform_matrix(cast_xform)
-			_boss_sprite_node.draw_texture_rect_region(
-				sheet,
-				Rect2(-32.0, -60.0, 64.0, 64.0),
-				src,
-				Color(0.02, 0.02, 0.06, 0.30)
-			)
-			var dst := Rect2(-32.0, -32.0 + bob, 64.0, 64.0)
-			_boss_sprite_node.draw_set_transform(pos, 0.0, Vector2(sx, 1.0))
-			_boss_sprite_node.draw_texture_rect_region(sheet, dst, src, tint)
-			_boss_sprite_node.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			target.draw_set_transform(pos, 0.0, Vector2(sx, 1.0))
+			target.draw_texture_rect_region(sheet, Rect2(-32.0, -32.0 + bob, 64.0, 64.0), src, tint)
+			target.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		else:
-			_boss_sprite_node.draw_circle(pos, rad, Color("#ff1e42"))
+			target.draw_circle(pos, rad, Color("#ff1e42"))
+
+
+func _draw_boss_y2k() -> void:
+	_draw_boss_group(_boss_y2k_node, "legacy_monolith", _tex_monolith)
+
+
+func _draw_boss_love() -> void:
+	_draw_boss_group(_boss_love_node, "prod_deploy", _tex_prod_deploy)
+
+
+func _draw_boss_emissives() -> void:
+	if _boss_emissive_node == null:
+		return
+	for b in _bosses:
+		var em_sheet: Texture2D = _tex_monolith_e if str(b["id"]) == "legacy_monolith" else _tex_prod_deploy_e
+		if em_sheet == null:
+			continue
+		var pos: Vector2 = b["pos"] as Vector2
+		var fh: float = maxf(1.0, float(em_sheet.get_height()))
+		var frame_count: int = maxi(1, int(round(float(em_sheet.get_width()) / fh)))
+		var frame_idx: int = int(_anim_time * 8.0) % frame_count
+		var fw: float = float(em_sheet.get_width()) / float(frame_count)
+		var src := Rect2(float(frame_idx) * fw, 0.0, fw, fh)
+		var bob: float = roundf(sin(_anim_time * 5.0) * 1.5)
+		var sx: float = -1.0 if bool(b["facing_left"]) else 1.0
+		var tint: Color = Color(2.4, 2.4, 2.4, 1.0) if float(b["flash"]) > 0.0 else Color.WHITE
+		_boss_emissive_node.draw_set_transform(pos, 0.0, Vector2(sx, 1.0))
+		_boss_emissive_node.draw_texture_rect_region(em_sheet, Rect2(-32.0, -32.0 + bob, 64.0, 64.0), src, tint)
+		_boss_emissive_node.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func get_glow_points() -> Array[Dictionary]:
