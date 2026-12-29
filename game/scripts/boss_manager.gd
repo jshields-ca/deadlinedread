@@ -23,8 +23,10 @@ var _tex_prod_deploy: Texture2D = null
 var _tex_prod_deploy_raw: Texture2D = null
 var _tex_prod_deploy_e: Texture2D = null
 var _tex_chest: Texture2D = null
+var _tex_chest_e: Texture2D = null
 var _boss_y2k_node: Node2D = null
 var _boss_love_node: Node2D = null
+var _chest_lit_node: Node2D = null
 var _boss_emissive_node: Node2D = null
 
 
@@ -34,6 +36,7 @@ func _ready() -> void:
 	material = SpriteCache.get_pixel_material(false)
 	var y2k_path: String = "res://assets/sprites/boss_monolith_sheet.png"
 	var love_path: String = "res://assets/sprites/boss_prod_deploy_sheet.png"
+	var chest_path: String = SpriteCache.get_pickup_sheet_path("chest")
 	_tex_monolith = SpriteCache.get_lit_tex(y2k_path)
 	_tex_monolith_raw = SpriteCache.get_tex(y2k_path)
 	_tex_monolith_e = SpriteCache.get_emissive_tex(y2k_path)
@@ -43,6 +46,7 @@ func _ready() -> void:
 	_tex_chest = SpriteCache.get_pickup_sheet("chest")
 	if _tex_chest == null:
 		_tex_chest = SpriteCache.get_pickup_tex("chest")
+	_tex_chest_e = SpriteCache.get_pickup_emissive("chest")
 
 	_boss_y2k_node = Node2D.new()
 	_boss_y2k_node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -55,6 +59,12 @@ func _ready() -> void:
 	_boss_love_node.material = SpriteCache.get_multilayer_material(love_path, 0.72, true)
 	_boss_love_node.draw.connect(_draw_boss_love)
 	add_child(_boss_love_node)
+
+	_chest_lit_node = Node2D.new()
+	_chest_lit_node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_chest_lit_node.material = SpriteCache.get_multilayer_material(chest_path, 0.72, true)
+	_chest_lit_node.draw.connect(_draw_chests_lit)
+	add_child(_chest_lit_node)
 
 	_boss_emissive_node = Node2D.new()
 	_boss_emissive_node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -71,6 +81,8 @@ func _redraw_all() -> void:
 		_boss_y2k_node.queue_redraw()
 	if _boss_love_node != null:
 		_boss_love_node.queue_redraw()
+	if _chest_lit_node != null:
+		_chest_lit_node.queue_redraw()
 	if _boss_emissive_node != null:
 		_boss_emissive_node.queue_redraw()
 
@@ -419,15 +431,6 @@ func _draw() -> void:
 			draw_circle(cpos + Vector2(0.0, 11.0), 11.0, Color(0.0, 0.0, 0.0, 0.35))
 		draw_circle(draw_p, 19.0, Color(1.0, 0.82, 0.15, 0.2))
 		draw_arc(draw_p, 19.0, 0.0, TAU, 24, Color(1.0, 0.85, 0.2, 0.85), 2.0)
-		if _tex_chest != null:
-			if _tex_chest.get_width() >= 256:
-				var c_idx: int = int(_anim_time * 10.0 + phase) % 8
-				var c_src := Rect2(float(c_idx * 32), 0.0, 32.0, 32.0)
-				draw_texture_rect_region(_tex_chest, Rect2(draw_p - Vector2(16.0, 16.0), Vector2(32.0, 32.0)), c_src)
-			else:
-				draw_texture_rect(_tex_chest, Rect2(draw_p - Vector2(14.0, 14.0), Vector2(28.0, 28.0)), false)
-		else:
-			draw_rect(Rect2(draw_p - Vector2(12.0, 10.0), Vector2(24.0, 20.0)), Color("#fbbf24"), true)
 
 	# Boss ground & cast shadows + Phase 2 aura rings (lit 64x64 sprites draw on multi-layer child nodes)
 	for b in _bosses:
@@ -502,6 +505,33 @@ func _draw_boss_love() -> void:
 	_draw_boss_group(_boss_love_node, "prod_deploy", _tex_prod_deploy)
 
 
+func _draw_chests_lit() -> void:
+	if _chest_lit_node == null:
+		return
+	for chest in _chests:
+		var cpos: Vector2 = chest["pos"] as Vector2
+		var phase: float = float(chest["phase"])
+		var bob: float = roundf(sin(_anim_time * 4.0 + phase) * 3.0)
+		var draw_p: Vector2 = cpos + Vector2(0.0, bob)
+		if _tex_chest != null:
+			if _tex_chest.get_width() >= 256:
+				var c_idx: int = int(_anim_time * 10.0 + phase) % 8
+				var c_src := Rect2(float(c_idx * 32), 0.0, 32.0, 32.0)
+				_chest_lit_node.draw_texture_rect_region(
+					_tex_chest,
+					Rect2(draw_p - Vector2(16.0, 16.0), Vector2(32.0, 32.0)),
+					c_src
+				)
+			else:
+				_chest_lit_node.draw_texture_rect(
+					_tex_chest,
+					Rect2(draw_p - Vector2(14.0, 14.0), Vector2(28.0, 28.0)),
+					false
+				)
+		else:
+			_chest_lit_node.draw_rect(Rect2(draw_p - Vector2(12.0, 10.0), Vector2(24.0, 20.0)), Color("#fbbf24"), true)
+
+
 func _draw_boss_emissives() -> void:
 	if _boss_emissive_node == null:
 		return
@@ -521,6 +551,19 @@ func _draw_boss_emissives() -> void:
 		_boss_emissive_node.draw_set_transform(pos, 0.0, Vector2(sx, 1.0))
 		_boss_emissive_node.draw_texture_rect_region(em_sheet, Rect2(-32.0, -32.0 + bob, 64.0, 64.0), src, tint)
 		_boss_emissive_node.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if _tex_chest_e != null:
+		for chest in _chests:
+			var cpos: Vector2 = chest["pos"] as Vector2
+			var phase: float = float(chest["phase"])
+			var bob: float = roundf(sin(_anim_time * 4.0 + phase) * 3.0)
+			var draw_p: Vector2 = cpos + Vector2(0.0, bob)
+			var c_idx: int = int(_anim_time * 10.0 + phase) % 8
+			var c_src := Rect2(float(c_idx * 32), 0.0, 32.0, 32.0)
+			_boss_emissive_node.draw_texture_rect_region(
+				_tex_chest_e,
+				Rect2(draw_p - Vector2(16.0, 16.0), Vector2(32.0, 32.0)),
+				c_src
+			)
 
 
 func get_glow_points() -> Array[Dictionary]:

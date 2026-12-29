@@ -42,6 +42,8 @@ var _marquees: Array[Dictionary] = []
 var _periodic_timer: float = 0.0
 var _anim_time: float = 0.0
 var _marquee_font: Font = null
+var _lit_nodes: Dictionary = {}
+var _emissive_node: Node2D = null
 
 
 func _ready() -> void:
@@ -52,6 +54,32 @@ func _ready() -> void:
 		_marquee_font = load("res://assets/fonts/font_title.tres") as Font
 	elif ResourceLoader.exists("res://assets/fonts/font_hud_bold.tres"):
 		_marquee_font = load("res://assets/fonts/font_hud_bold.tres") as Font
+	for p_type in PICKUP_COLORS.keys():
+		var p_id: String = str(p_type)
+		var path: String = SpriteCache.get_pickup_sheet_path(p_id)
+		var lit_n := Node2D.new()
+		lit_n.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		lit_n.material = SpriteCache.get_multilayer_material(path, 0.72, true)
+		lit_n.draw.connect(_draw_lit_pickups.bind(p_id, lit_n))
+		add_child(lit_n)
+		_lit_nodes[p_id] = lit_n
+	_emissive_node = Node2D.new()
+	_emissive_node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var em_mat := CanvasItemMaterial.new()
+	em_mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	_emissive_node.material = em_mat
+	_emissive_node.draw.connect(_draw_pickup_emissives)
+	add_child(_emissive_node)
+
+
+func _redraw_all() -> void:
+	queue_redraw()
+	for node in _lit_nodes.values():
+		var n2d: Node2D = node as Node2D
+		if n2d != null:
+			n2d.queue_redraw()
+	if _emissive_node != null:
+		_emissive_node.queue_redraw()
 
 
 func reset() -> void:
@@ -63,7 +91,7 @@ func reset() -> void:
 		if arg.strip_edges().to_lower() == "--biome=geocities":
 			spawn_pickup(Vector2(96.0, 24.0), "quick_save")
 			break
-	queue_redraw()
+	_redraw_all()
 
 
 func spawn_pickup(pos: Vector2, pickup_type: String) -> void:
@@ -75,7 +103,7 @@ func spawn_pickup(pos: Vector2, pickup_type: String) -> void:
 		"age": 0.0,
 		"phase": randf() * TAU,
 	})
-	queue_redraw()
+	_redraw_all()
 
 
 func spawn_random_pickup(pos: Vector2) -> void:
@@ -182,7 +210,7 @@ func step_pickups(delta: float, player_pos: Vector2, arena_half_size: Vector2) -
 			_pickups.remove_at(i)
 		i -= 1
 
-	queue_redraw()
+	_redraw_all()
 
 
 func step_marquees(
@@ -223,7 +251,7 @@ func step_marquees(
 			if boss_manager.damage_bosses_in_radius(Vector2(cur_x, cy), half_h + 24.0, 90.0, vfx):
 				hit_ids[-99] = true
 		i -= 1
-	queue_redraw()
+	_redraw_all()
 
 
 func get_glow_points() -> Array[Dictionary]:
@@ -257,30 +285,42 @@ func _spawn_marquee(center: Vector2, vis_half: Vector2) -> void:
 		"text": msg,
 		"hit_ids": {},
 	})
-	queue_redraw()
+	_redraw_all()
+
+
+func _pickup_draw_pos(item: Dictionary) -> Vector2:
+	var pos: Vector2 = item["pos"] as Vector2
+	var age: float = float(item["age"])
+	var phase: float = float(item["phase"])
+	var bob_y: float = sin(_anim_time * 4.5 + phase) * 3.0
+	var drop_y: float = 0.0
+	if age < 0.35:
+		var t: float = age / 0.35
+		if t < 0.65:
+			var u: float = t / 0.65
+			drop_y = lerpf(-24.0, 0.0, u * u)
+		else:
+			var u: float = (t - 0.65) / 0.35
+			drop_y = -sin(u * PI) * 5.0
+	return pos + Vector2(0.0, bob_y + drop_y)
+
+
+func _is_pickup_blink_hidden(item: Dictionary) -> bool:
+	var age: float = float(item["age"])
+	return age > PICKUP_LIFETIME - 6.0 and int(age * 10.0) % 2 == 0
 
 
 func _draw() -> void:
 	var shadow_tex: Texture2D = SpriteCache.get_shadow_tex()
 	for item in _pickups:
-		var age: float = float(item["age"])
-		if age > PICKUP_LIFETIME - 6.0 and int(age * 10.0) % 2 == 0:
+		if _is_pickup_blink_hidden(item):
 			continue
 
 		var pos: Vector2 = item["pos"] as Vector2
 		var p_type: String = str(item["type"])
 		var phase: float = float(item["phase"])
 		var bob_y: float = sin(_anim_time * 4.5 + phase) * 3.0
-		var drop_y: float = 0.0
-		if age < 0.35:
-			var t: float = age / 0.35
-			if t < 0.65:
-				var u: float = t / 0.65
-				drop_y = lerpf(-24.0, 0.0, u * u)
-			else:
-				var u: float = (t - 0.65) / 0.35
-				drop_y = -sin(u * PI) * 5.0
-		var draw_pos: Vector2 = pos + Vector2(0.0, bob_y + drop_y)
+		var draw_pos: Vector2 = _pickup_draw_pos(item)
 		var glow_col: Color = PICKUP_COLORS.get(p_type, Color("#00e5ff")) as Color
 		var pulse_r: float = 14.0 + sin(_anim_time * 6.0 + phase) * 2.0
 
@@ -315,18 +355,6 @@ func _draw() -> void:
 		draw_circle(draw_pos, pulse_r, Color(glow_col.r, glow_col.g, glow_col.b, 0.16))
 		draw_arc(draw_pos, pulse_r, 0.0, TAU, 24, Color(glow_col.r, glow_col.g, glow_col.b, 0.65), 1.5)
 
-		var sheet: Texture2D = SpriteCache.get_pickup_sheet(p_type)
-		if sheet != null:
-			var frame_idx: int = int(_anim_time * 10.0 + phase) % 8
-			var src := Rect2(float(frame_idx * 32), 0.0, 32.0, 32.0)
-			draw_texture_rect_region(sheet, Rect2(draw_pos - Vector2(16.0, 16.0), Vector2(32.0, 32.0)), src)
-		else:
-			var tex: Texture2D = SpriteCache.get_pickup_tex(p_type)
-			if tex != null:
-				draw_texture_rect(tex, Rect2(draw_pos - Vector2(12.0, 12.0), Vector2(24.0, 24.0)), false)
-			else:
-				draw_circle(draw_pos, 9.0, glow_col)
-
 	# Blazing slower 90s scrolling <MARQUEE> + <BLINK> ticker sweep banners
 	var font: Font = _marquee_font if _marquee_font != null else ThemeDB.fallback_font
 	var blink_hi: bool = int(_anim_time * 6.2) % 2 == 0
@@ -358,3 +386,41 @@ func _draw() -> void:
 		var sh_col := Color(0.02, 0.04, 0.08, 0.95)
 		draw_string(font, tpos + Vector2(2.0, 2.0), txt, HORIZONTAL_ALIGNMENT_CENTER, w, 17, sh_col)
 		draw_string(font, tpos, txt, HORIZONTAL_ALIGNMENT_CENTER, w, 17, txt_col)
+
+
+func _draw_lit_pickups(match_type: String, target: Node2D) -> void:
+	if target == null:
+		return
+	var sheet: Texture2D = SpriteCache.get_pickup_sheet(match_type)
+	var fallback_tex: Texture2D = SpriteCache.get_pickup_tex(match_type) if sheet == null else null
+	var glow_col: Color = PICKUP_COLORS.get(match_type, Color("#00e5ff")) as Color
+	for item in _pickups:
+		if str(item["type"]) != match_type or _is_pickup_blink_hidden(item):
+			continue
+		var draw_pos: Vector2 = _pickup_draw_pos(item)
+		var phase: float = float(item["phase"])
+		if sheet != null:
+			var frame_idx: int = int(_anim_time * 10.0 + phase) % 8
+			var src := Rect2(float(frame_idx * 32), 0.0, 32.0, 32.0)
+			target.draw_texture_rect_region(sheet, Rect2(draw_pos - Vector2(16.0, 16.0), Vector2(32.0, 32.0)), src)
+		elif fallback_tex != null:
+			target.draw_texture_rect(fallback_tex, Rect2(draw_pos - Vector2(12.0, 12.0), Vector2(24.0, 24.0)), false)
+		else:
+			target.draw_circle(draw_pos, 9.0, glow_col)
+
+
+func _draw_pickup_emissives() -> void:
+	if _emissive_node == null:
+		return
+	for item in _pickups:
+		if _is_pickup_blink_hidden(item):
+			continue
+		var p_type: String = str(item["type"])
+		var em_sheet: Texture2D = SpriteCache.get_pickup_emissive(p_type)
+		if em_sheet == null:
+			continue
+		var draw_pos: Vector2 = _pickup_draw_pos(item)
+		var phase: float = float(item["phase"])
+		var frame_idx: int = int(_anim_time * 10.0 + phase) % 8
+		var src := Rect2(float(frame_idx * 32), 0.0, 32.0, 32.0)
+		_emissive_node.draw_texture_rect_region(em_sheet, Rect2(draw_pos - Vector2(16.0, 16.0), Vector2(32.0, 32.0)), src)

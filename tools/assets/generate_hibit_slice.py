@@ -802,7 +802,7 @@ def build_popup_ad_enemy(sprites_dir: pathlib.Path) -> None:
 
 
 def build_quick_save_pickup(sprites_dir: pathlib.Path) -> None:
-    """Build animated 32x32 x 8 Y-axis spinning Quick Save floppy disk with diagonal glint sweep."""
+    """Build animated 32x32 x 8 Y-axis spinning Quick Save floppy disk with 3D normals, mask, and emissive."""
     pal = {
         "D": _rgba("#1d4ed8"),  # Classic 3.5" floppy deep cobalt shadow (pops on dark floors!)
         "B": _rgba("#2563eb"),  # Classic 3.5" cobalt-blue floppy shell
@@ -818,15 +818,12 @@ def build_quick_save_pickup(sprites_dir: pathlib.Path) -> None:
         "k": OUTLINE,
     }
 
-    def make_frame(idx: int) -> Image.Image:
-        grid = [["."] * 32 for _ in range(32)]
-
-        def plot(x: int, y: int, ch: str) -> None:
-            if 0 <= x < 32 and 0 <= y < 32:
-                grid[y][x] = ch
+    def make_frame(idx: int) -> tuple[Image.Image, Image.Image, Image.Image, Image.Image]:
+        lc = LayerCanvas(32, 32)
 
         theta = idx * (math.tau / 8.0)
         cos_t = math.cos(theta)
+        sin_t = math.sin(theta)
         width = max(4, int(round(26.0 * abs(cos_t))))
         x0 = (32 - width) // 2
         x1 = x0 + width - 1
@@ -834,10 +831,10 @@ def build_quick_save_pickup(sprites_dir: pathlib.Path) -> None:
         y1 = 27
         is_front = cos_t >= -0.05
         is_edge = width <= 5
+        face_nx = max(-0.62, min(0.62, sin_t * (0.60 if is_front else -0.60)))
 
         for y in range(y0, y1 + 1):
             for x in range(x0, x1 + 1):
-                # Classic notched top-right corner on front (or top-left on back)
                 if not is_edge:
                     if is_front and x >= x1 - 1 and y <= y0 + 1:
                         continue
@@ -849,52 +846,63 @@ def build_quick_save_pickup(sprites_dir: pathlib.Path) -> None:
                     ch = "D"
                 else:
                     ch = "B"
-                plot(x, y, ch)
+                lc.plot(x, y, ch)
+                nx_b = -0.58 if x == x0 else (0.58 if x == x1 else face_nx)
+                ny_b = 0.58 if y == y0 else (-0.58 if y == y1 else 0.0)
+                lc.set_n(x, y, nx_b, ny_b)
+                lc.set_m(x, y, metal=0.22, ao=1.0)
 
         if is_edge:
-            # Side rim seam highlight
+            lc.fill_cylinder_x(x0, x1, y0, y1, ny=0.0, strength=0.82, metal=0.45, ao=0.95)
             for y in range(y0 + 2, y1 - 1):
-                plot(x0 + 1, y, "S" if idx == 6 else "H")
-                plot(x0 + 2, y, "D")
+                lc.plot(x0 + 1, y, "S" if idx == 6 else "H")
+                lc.plot(x0 + 2, y, "D")
+                lc.set_m(x0 + 1, y, metal=0.85, ao=1.0)
         elif is_front:
-            # Top metal shutter (centered horizontally inside floppy)
+            # Top high-metallic silver sliding shutter
             sh_w = max(4, int(round(width * 0.56)))
             sh_x0 = x0 + max(2, int(round(width * 0.16)))
             sh_x1 = min(x1 - 2, sh_x0 + sh_w - 1)
             for y in range(y0 + 1, y0 + 9):
                 for x in range(sh_x0, sh_x1 + 1):
-                    plot(x, y, "S" if x < sh_x1 - 1 else "M")
-            # Shutter slot cutout
+                    lc.plot(x, y, "S" if x < sh_x1 - 1 else "M")
+                    nx_s = max(-0.80, min(0.80, face_nx + (-0.30 if x == sh_x0 else (0.30 if x == sh_x1 else 0.0))))
+                    ny_s = 0.35 if y == y0 + 1 else (-0.35 if y == y0 + 8 else 0.05)
+                    lc.set_n(x, y, nx_s, ny_s)
+                    lc.set_m(x, y, metal=0.94, ao=1.0)
             slot_x = sh_x1 - max(1, sh_w // 4)
             for y in range(y0 + 2, y0 + 8):
-                plot(slot_x, y, "D")
+                lc.plot(slot_x, y, "D")
+                lc.set_m(slot_x, y, metal=0.10, ao=0.58)
 
-            # Lower red + white "SAVE" paper label
+            # Lower red + white "SAVE" paper label (matte paper with crisp red header)
             lb_x0 = x0 + max(2, width // 8)
             lb_x1 = x1 - max(2, width // 8)
             for y in range(y0 + 12, y1 - 1):
                 for x in range(lb_x0, lb_x1 + 1):
                     if y <= y0 + 15:
-                        plot(x, y, "R" if x < lb_x1 else "r")
+                        lc.plot(x, y, "R" if x < lb_x1 else "r")
+                        lc.set_m(x, y, metal=0.12, ao=1.0)
                     elif y in (y0 + 18, y0 + 21):
-                        plot(x, y, "L")
+                        lc.plot(x, y, "L")
+                        lc.set_m(x, y, metal=0.05, ao=0.94)
                     else:
-                        plot(x, y, "P")
-            # Tiny white "SAVE" pixel dots across red header
+                        lc.plot(x, y, "P")
+                        lc.set_m(x, y, metal=0.06, ao=1.0)
             if lb_x1 - lb_x0 >= 6:
                 mid_y = y0 + 13
                 for dx in range(lb_x0 + 1, lb_x1, 2):
-                    plot(dx, mid_y, "W")
+                    lc.eplot(dx, mid_y, "W")
         else:
-            # Back face: metal shutter + circular metal spindle hub
+            # Back face: metallic shutter + 3D domed circular metal spindle hub
             sh_w = max(4, int(round(width * 0.56)))
             sh_x0 = x1 - max(2, int(round(width * 0.16))) - sh_w + 1
             sh_x1 = min(x1 - 2, sh_x0 + sh_w - 1)
             sh_x0 = max(x0 + 2, sh_x0)
             for y in range(y0 + 1, y0 + 9):
                 for x in range(sh_x0, sh_x1 + 1):
-                    plot(x, y, "S" if x > sh_x0 + 1 else "M")
-            # Central metal spindle hub
+                    lc.plot(x, y, "S" if x > sh_x0 + 1 else "M")
+                    lc.set_m(x, y, metal=0.92, ao=1.0)
             hub_rx = max(2, width // 5)
             hub_ry = 4
             cy = 18
@@ -903,28 +911,28 @@ def build_quick_save_pickup(sprites_dir: pathlib.Path) -> None:
                     nx = (x - 16) / max(1.0, float(hub_rx))
                     ny = (y - cy) / float(hub_ry)
                     if nx * nx + ny * ny <= 1.0:
-                        plot(x, y, "S" if ny < 0.2 else "M")
-            plot(16, cy, "D")
-            plot(16, cy - 1, "G")
+                        lc.plot(x, y, "S" if ny < 0.2 else "M")
+                        lc.set_n(x, y, max(-0.82, min(0.82, face_nx + nx * 0.50)), -ny * 0.60)
+                        lc.set_m(x, y, metal=0.95, ao=1.0)
+            lc.plot(16, cy, "D")
+            lc.set_m(16, cy, metal=0.20, ao=0.60)
+            lc.eplot(16, cy - 1, "G")
 
-        # Frames 6–7 diagonal white glint sweep across the floppy
+        # Frames 6–7 self-lit diagonal white glint sweep + 4-point corner sparkle star
         if idx in (6, 7):
             diag_center = 24 if idx == 6 else 31
             for y in range(y0, y1 + 1):
                 for x in range(x0, x1 + 1):
-                    if grid[y][x] != "." and abs((x + y) - diag_center) <= 1:
-                        plot(x, y, "W")
-            # Crisp 4-point corner sparkle star
+                    if lc.grid[y][x] != "." and abs((x + y) - diag_center) <= 1:
+                        lc.eplot(x, y, "W")
             sp_x = min(30, x1 + 1) if idx == 6 else max(1, x0)
             sp_y = 6 if idx == 6 else 10
             for sdx, sdy in ((0, 0), (-1, 0), (1, 0), (0, -1), (0, 1)):
-                plot(sp_x + sdx, sp_y + sdy, "W")
+                lc.eplot(sp_x + sdx, sp_y + sdy, "W")
 
-        rows = ["".join(r) for r in grid]
-        return render_pixel_grid(rows, pal, scale=1, auto_outline=True)
+        return lc.to_images(pal, auto_outline=True)
 
-    frames = [make_frame(i) for i in range(8)]
-    pack_horizontal_strip(frames).save(sprites_dir / "pickup_quick_save_sheet.png")
+    save_multilayer_strip([make_frame(i) for i in range(8)], sprites_dir / "pickup_quick_save_sheet.png")
 
 
 def build_geocities_theme(tiles_dir: pathlib.Path) -> None:
