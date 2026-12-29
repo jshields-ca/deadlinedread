@@ -14,6 +14,7 @@ var _after_lit_node: Node2D = null
 var _after_wizard_node: Node2D = null
 var _after_syntax_node: Node2D = null
 var _after_popup_node: Node2D = null
+var _after_quicksave_node: Node2D = null
 var _after_emissive_node: Node2D = null
 var _after_unlit_node: Node2D = null
 var _label_node: Node2D = null
@@ -33,6 +34,7 @@ var _new_syntax_e: Texture2D = null
 var _new_popup: Texture2D = null
 var _new_popup_e: Texture2D = null
 var _new_quicksave: Texture2D = null
+var _new_quicksave_e: Texture2D = null
 var _geo_shrine: Texture2D = null
 
 @onready var arena_grid: ArenaGrid = $ArenaGrid
@@ -53,6 +55,7 @@ func _ready() -> void:
 	var wiz_path: String = "res://assets/sprites/player_sheet_v3.png"
 	var syn_path: String = "res://assets/sprites/enemy_syntax_error_sheet.png"
 	var pop_path: String = "res://assets/sprites/enemy_popup_ad_sheet.png"
+	var qs_path: String = "res://assets/sprites/pickup_quick_save_sheet.png"
 	_old_wizard = SpriteCache.get_tex("res://assets/sprites/player_sheet.png")
 	_bubble_wizard = SpriteCache.get_lit_tex_custom(wiz_path, "res://assets/sprites/player_sheet_v3_bubble_n.png")
 	_old_bug = SpriteCache.get_tex("res://assets/sprites/enemy_standard_sheet.png")
@@ -65,7 +68,8 @@ func _ready() -> void:
 	_new_syntax_e = SpriteCache.get_emissive_tex(syn_path)
 	_new_popup = SpriteCache.get_lit_tex(pop_path)
 	_new_popup_e = SpriteCache.get_emissive_tex(pop_path)
-	_new_quicksave = SpriteCache.get_tex("res://assets/sprites/pickup_quick_save_sheet.png")
+	_new_quicksave = SpriteCache.get_lit_tex(qs_path)
+	_new_quicksave_e = SpriteCache.get_emissive_tex(qs_path)
 	_geo_shrine = SpriteCache.get_lit_tex("res://assets/props/prop_shrine_geocities.png")
 
 	_before_node = Node2D.new()
@@ -109,6 +113,12 @@ func _ready() -> void:
 	_after_popup_node.draw.connect(_draw_after_popup)
 	add_child(_after_popup_node)
 
+	_after_quicksave_node = Node2D.new()
+	_after_quicksave_node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_after_quicksave_node.material = SpriteCache.get_multilayer_material(qs_path, 0.72, true)
+	_after_quicksave_node.draw.connect(_draw_after_quicksave)
+	add_child(_after_quicksave_node)
+
 	_after_emissive_node = Node2D.new()
 	_after_emissive_node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var em_unshaded := CanvasItemMaterial.new()
@@ -142,6 +152,8 @@ func _process(delta: float) -> void:
 		_after_syntax_node.queue_redraw()
 	if _after_popup_node != null:
 		_after_popup_node.queue_redraw()
+	if _after_quicksave_node != null:
+		_after_quicksave_node.queue_redraw()
 	if _after_emissive_node != null:
 		_after_emissive_node.queue_redraw()
 	if _after_unlit_node != null:
@@ -265,6 +277,44 @@ func _draw_after_emissive() -> void:
 		_after_emissive_node.draw_set_transform(Vector2(204.0, row_y), 0.0, Vector2(-1.0, 1.0))
 		_after_emissive_node.draw_texture_rect_region(_new_popup_e, Rect2(-12.0, -12.0, 24.0, 24.0), src)
 		_after_emissive_node.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if _new_quicksave_e != null:
+		var q_pos: Vector2 = _quicksave_draw_pos()
+		var q_idx: int = int(_time * 10.0) % 8
+		var q_src := Rect2(float(q_idx * 32), 0.0, 32.0, 32.0)
+		_after_emissive_node.draw_texture_rect_region(
+			_new_quicksave_e,
+			Rect2(q_pos - Vector2(16.0, 16.0), Vector2(32.0, 32.0)),
+			q_src
+		)
+
+
+func _quicksave_draw_pos() -> Vector2:
+	var ppos := Vector2(0.0, 92.0)
+	var bob_y: float = roundf(sin(_time * 4.5) * 3.0)
+	var cycle_t: float = fmod(_time, 3.5)
+	var drop_y: float = 0.0
+	if cycle_t < 0.35:
+		var t: float = cycle_t / 0.35
+		if t < 0.65:
+			var u: float = t / 0.65
+			drop_y = lerpf(-24.0, 0.0, u * u)
+		else:
+			var u: float = (t - 0.65) / 0.35
+			drop_y = -sin(u * PI) * 5.0
+	return ppos + Vector2(0.0, bob_y + drop_y)
+
+
+func _draw_after_quicksave() -> void:
+	if _new_quicksave == null:
+		return
+	var q_pos: Vector2 = _quicksave_draw_pos()
+	var q_idx: int = int(_time * 10.0) % 8
+	var q_src := Rect2(float(q_idx * 32), 0.0, 32.0, 32.0)
+	_after_quicksave_node.draw_texture_rect_region(
+		_new_quicksave,
+		Rect2(q_pos - Vector2(16.0, 16.0), Vector2(32.0, 32.0)),
+		q_src
+	)
 
 
 func _draw_after_syntax() -> void:
@@ -309,21 +359,10 @@ func _draw_after_unlit() -> void:
 	for sx in [164.0, 204.0]:
 		_draw_shadow(_after_unlit_node, Vector2(sx, row_y + 13.0), 22.0)
 
-	# Animated 32x32 Quick Save floppy with periodic drop-in bounce & vertical light pillar
+	# Animated 32x32 Quick Save floppy backdrop (pillar, shadow, ring; lit sprite draws on _after_quicksave_node)
 	_draw_shadow(_after_unlit_node, Vector2(-140.0, 108.0), 38.0)
 	var ppos := Vector2(0.0, 92.0)
-	var bob_y: float = roundf(sin(_time * 4.5) * 3.0)
-	var cycle_t: float = fmod(_time, 3.5)
-	var drop_y: float = 0.0
-	if cycle_t < 0.35:
-		var t: float = cycle_t / 0.35
-		if t < 0.65:
-			var u: float = t / 0.65
-			drop_y = lerpf(-24.0, 0.0, u * u)
-		else:
-			var u: float = (t - 0.65) / 0.35
-			drop_y = -sin(u * PI) * 5.0
-	var draw_pos: Vector2 = ppos + Vector2(0.0, bob_y + drop_y)
+	var draw_pos: Vector2 = _quicksave_draw_pos()
 	var glow_col := Color("#ef4444")
 	var pillar_pts := PackedVector2Array([
 		Vector2(ppos.x - 5.0, ppos.y + 6.0),
@@ -341,14 +380,6 @@ func _draw_after_unlit() -> void:
 	_draw_shadow(_after_unlit_node, ppos + Vector2(0.0, 10.0), 24.0)
 	_after_unlit_node.draw_circle(draw_pos, 16.0, Color(glow_col.r, glow_col.g, glow_col.b, 0.14))
 	_after_unlit_node.draw_arc(draw_pos, 16.0, 0.0, TAU, 24, Color(glow_col.r, glow_col.g, glow_col.b, 0.65), 1.5)
-	if _new_quicksave != null:
-		var q_idx: int = int(_time * 10.0) % 8
-		var q_src := Rect2(float(q_idx * 32), 0.0, 32.0, 32.0)
-		_after_unlit_node.draw_texture_rect_region(
-			_new_quicksave,
-			Rect2(draw_pos - Vector2(16.0, 16.0), Vector2(32.0, 32.0)),
-			q_src
-		)
 
 
 func _draw_label(text: String, pos: Vector2, width: float, size: int, col: Color) -> void:

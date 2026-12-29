@@ -205,10 +205,24 @@ static func get_pickup_tex(pickup_id: String) -> Texture2D:
 	return get_tex(str(PICKUP_PATHS[pickup_id]))
 
 
-static func get_pickup_sheet(pickup_id: String) -> Texture2D:
+static func get_pickup_sheet_path(pickup_id: String) -> String:
 	if not PICKUP_SHEET_PATHS.has(pickup_id):
+		return ""
+	return str(PICKUP_SHEET_PATHS[pickup_id])
+
+
+static func get_pickup_sheet(pickup_id: String) -> Texture2D:
+	var path: String = get_pickup_sheet_path(pickup_id)
+	if path.is_empty():
 		return null
-	return get_tex(str(PICKUP_SHEET_PATHS[pickup_id]))
+	return get_lit_tex(path)
+
+
+static func get_pickup_emissive(pickup_id: String) -> Texture2D:
+	var path: String = get_pickup_sheet_path(pickup_id)
+	if path.is_empty():
+		return null
+	return get_emissive_tex(path)
 
 
 static func get_shadow_tex() -> Texture2D:
