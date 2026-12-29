@@ -5,7 +5,7 @@
       "name": "Phase 1: Dial-Up Dawn (1995)",
       "spawn_interval": 0.90,
       "hp_mult": 1.0,
-      "dmg_mult": 0.85,
+      "dmg_mult": 1.0,
       "xp_mult": 1.0,
       "weights": {
         "standard": 0.72,
@@ -18,7 +18,7 @@
       "name": "Phase 2: Pop-Up Invasion!",
       "spawn_interval": 0.74,
       "hp_mult": 1.2,
-      "dmg_mult": 0.95,
+      "dmg_mult": 1.08,
       "xp_mult": 1.1,
       "weights": {
         "standard": 0.35,
@@ -33,7 +33,7 @@
       "name": "Phase 3: Lag Spike & Memory Leak",
       "spawn_interval": 0.64,
       "hp_mult": 1.55,
-      "dmg_mult": 1.05,
+      "dmg_mult": 1.12,
       "xp_mult": 1.25,
       "weights": {
         "standard": 0.26,

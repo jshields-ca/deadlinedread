@@ -142,7 +142,8 @@ func step_gc_drone(
 	vfx: VfxManager,
 	arena_props: ArenaProps,
 	boss_manager: BossManager
-) -> void:
+) -> bool:
+	var any_hit: bool = false
 	var evolved: bool = bool(st.get("evolved", false))
 	var target_count: int = int(st.get("drone_count", 1)) + (1 if evolved else 0)
 	while _drones.size() < target_count:
@@ -220,6 +221,8 @@ func step_gc_drone(
 			if boss_manager.damage_bosses_in_radius(dpos, rad, dmg, vfx):
 				cds[-99] = hit_interval
 				struck_threat = true
+		if struck_threat:
+			any_hit = true
 		if struck_threat and ret_t <= 0.0:
 			dr["return_timer"] = return_pause
 			dr["returning"] = true
@@ -227,6 +230,7 @@ func step_gc_drone(
 			vfx.add_evo_impact(dpos, Color("#39ff14"))
 		if arena_props != null:
 			arena_props.damage_crates_in_radius(dpos, rad, dmg * delta * 2.0, vfx)
+	return any_hit
 
 
 func draw_all(canvas: CanvasItem) -> void:

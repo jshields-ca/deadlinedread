@@ -151,25 +151,22 @@ func step_weapons(
 		_step_pulse(atk_delta, player, enemy_manager, vfx, arena_props, boss_manager)
 	if has_weapon("codespray"):
 		_step_codespray(atk_delta, player, enemy_manager, boss_manager, arena_props)
-	if has_weapon("git_revert"):
-		var fired: bool = _specials.step_git_revert(
-			atk_delta, player, weapon_configs["git_revert"] as Dictionary,
-			weapon_states["git_revert"] as Dictionary, enemy_manager, vfx, arena_props, boss_manager
-		)
-		if fired:
-			weapon_fired.emit("git_revert")
-	if has_weapon("firewall"):
-		var lit: bool = _specials.step_firewall(
-			atk_delta, player, weapon_configs["firewall"] as Dictionary,
-			weapon_states["firewall"] as Dictionary, enemy_manager, vfx, arena_props, boss_manager
-		)
-		if lit:
-			weapon_fired.emit("firewall")
-	if has_weapon("gc_drone"):
-		_specials.step_gc_drone(
-			atk_delta, player, weapon_configs["gc_drone"] as Dictionary,
-			weapon_states["gc_drone"] as Dictionary, enemy_manager, vfx, arena_props, boss_manager
-		)
+	if has_weapon("git_revert") and _specials.step_git_revert(
+		atk_delta, player, weapon_configs["git_revert"] as Dictionary,
+		weapon_states["git_revert"] as Dictionary, enemy_manager, vfx, arena_props, boss_manager
+	):
+		weapon_fired.emit("git_revert")
+		player.trigger_cast_anim()
+	if has_weapon("firewall") and _specials.step_firewall(
+		atk_delta, player, weapon_configs["firewall"] as Dictionary,
+		weapon_states["firewall"] as Dictionary, enemy_manager, vfx, arena_props, boss_manager
+	):
+		weapon_fired.emit("firewall")
+	if has_weapon("gc_drone") and _specials.step_gc_drone(
+		atk_delta, player, weapon_configs["gc_drone"] as Dictionary,
+		weapon_states["gc_drone"] as Dictionary, enemy_manager, vfx, arena_props, boss_manager
+	):
+		weapon_fired.emit("gc_drone")
 
 	_step_projectiles(delta, enemy_manager, vfx, arena_props, boss_manager)
 	queue_redraw()
@@ -234,6 +231,7 @@ func _step_homing(
 
 	st["cooldown_timer"] = 0.0
 	weapon_fired.emit("homing")
+	player.trigger_cast_anim()
 	var base_angle: float = (target_pos - player.global_position).angle()
 	var count: int = int(st["projectile_count"]) + (1 if evolved else 0)
 	var base_spread: float = float(cfg.get("spread_angle_deg", 34.0))
@@ -394,6 +392,7 @@ func _step_pulse(
 			_pulse_origin = player.global_position
 			_pulse_hit_ids.clear()
 			weapon_fired.emit("pulse")
+			player.trigger_cast_anim()
 
 
 func _step_codespray(
@@ -420,6 +419,7 @@ func _step_codespray(
 
 	st["cooldown_timer"] = 0.0
 	weapon_fired.emit("codespray")
+	player.trigger_cast_anim()
 	var aim_angle: float = (closest_pos - player.global_position).angle()
 	var count: int = int(st["projectile_count"]) + (4 if evolved else 0)
 	var spread_deg: float = float(st["spread_deg"]) * (1.2 if evolved else 1.0)

@@ -6,7 +6,7 @@
 
 ## 1. Objective & Controls
 
-You play as a **Mid-90s Web Wizard** defending the early internet against escalating waves of glitches, pop-up swarms, memory leaks, and historical computer viruses. Your spells **auto-cast** around you — focus on positioning, dodging telegraphed boss attacks, smashing Data Crates, and building an unbeatable loadout.
+You play as a **Mid-90s Web Wizard** (`75` starting HP) defending the early internet against escalating waves of glitches, pop-up swarms, memory leaks, and historical computer viruses. Your spells **auto-cast** around you — focus on positioning, dodging telegraphed boss attacks, smashing Data Crates, and building an unbeatable loadout.
 
 - **Survive 10:00** and defeat the **`ILOVEYOU.VBS` Virus** to save the network — then choose **Continue Endless Overtime** or start a **New Run**.
 - **Move:** `WASD` / `Arrow Keys` / `Gamepad Left Stick` / `Touch Drag` (virtual joystick on mobile).
@@ -29,8 +29,8 @@ Powerups drop rarely from defeated enemies, cracked Data Crates, and periodic ar
 
 | Pickup | Effect |
 | :--- | :--- |
-| **Quick Save** | Instant **`+35 HP`** rescue heal. |
-| **Green Tea** | Soothing **`+5 HP/s` for `8s`** (`+40 HP` total) with a soft emerald aura. |
+| **Quick Save** | Instant **`+25 HP`** rescue heal. |
+| **Green Tea** | Soothing **`+4 HP/s` for `8s`** (`+32 HP` total) with a soft emerald aura. |
 | **Espresso Shot** | **`+35%` Move Speed** and **`+25%` Fire Rate** for `6.5s`. |
 | **Data Pull Magnet** | Vacuums every XP gem across the entire arena straight to you. |
 | **Under Construction** | Flashing yellow-black hazard barrier for **`6s`** — immune to contact damage and knocks back/damages touching bugs. |

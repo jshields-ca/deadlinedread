@@ -243,13 +243,13 @@ static func draw_evolved_drone(
 
 
 static func play_fire_sfx(audio: AudioManager, weapon_id: String, evolved: bool) -> void:
-	var boost: float = 1.8 if evolved else 0.0
+	var boost: float = 1.6 if evolved else 0.0
 	match weapon_id:
 		"homing":
-			var p: float = randf_range(0.76, 0.88) if evolved else randf_range(0.95, 1.1)
-			audio.play_sfx("tracer_fire", p, -5.0 + boost)
 			if evolved:
-				audio.play_sfx("shield_hit", randf_range(1.75, 1.95), -7.5)
+				audio.play_sfx("tracer_evo_fire", randf_range(0.92, 1.04), -2.5)
+			else:
+				audio.play_sfx("tracer_fire", randf_range(0.94, 1.08), -4.5)
 		"codespray":
 			var p: float = randf_range(0.78, 0.90) if evolved else randf_range(0.92, 1.06)
 			audio.play_sfx("codespray_fire", p, -2.0 + boost)
@@ -262,6 +262,9 @@ static func play_fire_sfx(audio: AudioManager, weapon_id: String, evolved: bool)
 		"firewall":
 			var p: float = randf_range(0.82, 0.96) if evolved else randf_range(0.9, 1.12)
 			audio.play_sfx("firewall", p, -6.0 + boost)
+		"gc_drone":
+			var p: float = randf_range(0.84, 0.96) if evolved else randf_range(0.96, 1.12)
+			audio.play_sfx("drone_zap", p, -5.0 + boost)
 
 
 static func trigger_evolution_celebration(
@@ -273,8 +276,7 @@ static func trigger_evolution_celebration(
 ) -> void:
 	vfx.add_evolution_burst(pos)
 	vfx.add_callout(pos, "EVOLVED: %s!" % evolved_name.to_upper(), Color("#ffe600"))
-	audio.play_sfx("chest_open", 1.15, 2.0)
-	audio.play_sfx("purge_nuke", 1.45, -3.5)
+	audio.play_sfx("weapon_evolve", 1.0, 1.5)
 	push_back_enemies(enemy_manager, pos, 155.0, 260.0)
 
 
