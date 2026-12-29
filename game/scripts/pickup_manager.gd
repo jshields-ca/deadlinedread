@@ -139,30 +139,30 @@ func apply_pickup(p_type: String, pos: Vector2, ctx: Dictionary) -> float:
 
 	match p_type:
 		"quick_save":
-			audio.play_sfx("powerup_pickup", 1.08)
-			player.heal(35.0)
+			audio.play_sfx("pickup_quick_save")
+			player.heal(25.0)
 			lighting.trigger_screen_flash(atmos, Color("#ef4444"), 0.22)
-			vfx.add_callout(pos, "QUICK SAVE! +35 HP", Color("#ff6b6b"))
+			vfx.add_callout(pos, "QUICK SAVE! +25 HP", Color("#ff6b6b"))
 		"green_tea":
-			audio.play_sfx("powerup_pickup", 0.92)
+			audio.play_sfx("pickup_green_tea")
 			player.apply_green_tea_buff()
-			vfx.add_callout(pos, "GREEN TEA! +5 HP/s (8s)", Color("#34d399"))
+			vfx.add_callout(pos, "GREEN TEA! +4 HP/s (8s)", Color("#34d399"))
 		"espresso":
-			audio.play_sfx("powerup_pickup", 1.18)
+			audio.play_sfx("pickup_espresso")
 			player.apply_espresso_buff()
 			vfx.add_callout(pos, "ESPRESSO! +35% SPD +25% FIRE", Color("#fbbf24"))
 		"magnet":
-			audio.play_sfx("powerup_pickup", 1.15)
+			audio.play_sfx("pickup_magnet")
 			xp_mgr.magnetize_all()
 			vfx.add_callout(pos, "DATA PULL! MAGNETIZE XP", Color("#00e5ff"))
 		"construction":
-			audio.play_sfx("powerup_pickup", 0.85)
+			audio.play_sfx("pickup_construction")
 			player.apply_construction_buff()
 			vfx.add_tank_shockwave(player.global_position, Color("#facc15"))
 			vfx.add_callout(pos, "UNDER CONSTRUCTION! SHIELD (6s)", Color("#facc15"))
 			shake = 3.5
 		"marquee":
-			audio.play_sfx("wave_alert", 1.25)
+			audio.play_sfx("pickup_marquee")
 			_spawn_marquee(player.global_position, vis_half)
 			vfx.add_callout(pos, "<MARQUEE> SWEEP!", Color("#48f5ff"))
 			shake = 4.5

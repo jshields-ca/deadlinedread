@@ -5,6 +5,7 @@ extends Node
 const SFX_POOL_SIZE: int = 12
 const SFX_FILES: Dictionary = {
 	"tracer_fire": "res://assets/audio/sfx/sfx_tracer_fire.wav",
+	"tracer_evo_fire": "res://assets/audio/sfx/sfx_tracer_evo_fire.wav",
 	"codespray_fire": "res://assets/audio/sfx/sfx_codespray_fire.wav",
 	"pulse_fire": "res://assets/audio/sfx/sfx_pulse_fire.wav",
 	"shield_hit": "res://assets/audio/sfx/sfx_shield_hit.wav",
@@ -20,10 +21,18 @@ const SFX_FILES: Dictionary = {
 	"ui_click": "res://assets/audio/sfx/sfx_ui_click.wav",
 	"crate_break": "res://assets/audio/sfx/sfx_crate_break.wav",
 	"powerup_pickup": "res://assets/audio/sfx/sfx_powerup_pickup.wav",
+	"pickup_quick_save": "res://assets/audio/sfx/sfx_pickup_quick_save.wav",
+	"pickup_green_tea": "res://assets/audio/sfx/sfx_pickup_green_tea.wav",
+	"pickup_espresso": "res://assets/audio/sfx/sfx_pickup_espresso.wav",
+	"pickup_magnet": "res://assets/audio/sfx/sfx_pickup_magnet.wav",
+	"pickup_construction": "res://assets/audio/sfx/sfx_pickup_construction.wav",
+	"pickup_marquee": "res://assets/audio/sfx/sfx_pickup_marquee.wav",
 	"purge_nuke": "res://assets/audio/sfx/sfx_purge_nuke.wav",
 	"wave_alert": "res://assets/audio/sfx/sfx_wave_alert.wav",
 	"boomerang": "res://assets/audio/sfx/sfx_boomerang.wav",
 	"firewall": "res://assets/audio/sfx/sfx_firewall.wav",
+	"drone_zap": "res://assets/audio/sfx/sfx_drone_zap.wav",
+	"weapon_evolve": "res://assets/audio/sfx/sfx_weapon_evolve.wav",
 	"boss_siren": "res://assets/audio/sfx/sfx_boss_siren.wav",
 	"boss_slam": "res://assets/audio/sfx/sfx_boss_slam.wav",
 	"chest_open": "res://assets/audio/sfx/sfx_chest_open.wav",
@@ -31,6 +40,9 @@ const SFX_FILES: Dictionary = {
 }
 const SFX_MIN_INTERVALS: Dictionary = {
 	"tracer_fire": 0.08,
+	"tracer_evo_fire": 0.09,
+	"drone_zap": 0.14,
+	"firewall": 0.12,
 	"enemy_hit": 0.05,
 	"enemy_death": 0.05,
 	"shield_hit": 0.07,

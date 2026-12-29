@@ -9,12 +9,12 @@ signal damaged(amount: float)
 signal died
 
 const BASE_XP_TO_LEVEL: float = 40.0
-const INVULN_DURATION: float = 0.45
+const INVULN_DURATION: float = 0.35
 const ANIM_FPS: float = 8.0
 const ESPRESSO_SPEED_BONUS: float = 0.35
 const ESPRESSO_DURATION: float = 6.5
 const GREEN_TEA_DURATION: float = 8.0
-const GREEN_TEA_HEAL_PER_SEC: float = 5.0
+const GREEN_TEA_HEAL_PER_SEC: float = 4.0
 const CONSTRUCTION_DURATION: float = 6.0
 const SHEET_FRAME: int = 48
 const ANIM_ROWS: Dictionary = {
@@ -25,12 +25,12 @@ const ANIM_ROWS: Dictionary = {
 }
 
 @export var base_speed: float = 145.0
-@export var base_max_health: float = 100.0
+@export var base_max_health: float = 75.0
 @export var arena_half_size: Vector2 = Vector2(1520.0, 1520.0)
 
 var hit_radius: float = 12.0
-var max_health: float = 100.0
-var health: float = 100.0
+var max_health: float = 75.0
+var health: float = 75.0
 var speed_multiplier: float = 1.0
 var global_damage_multiplier: float = 1.0
 var xp_gain_multiplier: float = 1.0
@@ -50,6 +50,7 @@ var green_tea_timer: float = 0.0
 var construction_timer: float = 0.0
 var owned_passives: Dictionary = {}
 var _invuln_timer: float = 0.0
+var _cast_timer: float = 0.0
 var _regen_ui_timer: float = 0.0
 var _is_dead: bool = false
 var _anim_time: float = 0.0
@@ -105,6 +106,7 @@ func reset_for_run() -> void:
 	construction_timer = 0.0
 	owned_passives.clear()
 	_invuln_timer = 0.0
+	_cast_timer = 0.0
 	_is_dead = false
 	_anim_time = 0.0
 	_frame_clock = 0.0
@@ -121,6 +123,9 @@ func _physics_process(delta: float) -> void:
 	var needs_redraw: bool = false
 	if _invuln_timer > 0.0:
 		_invuln_timer = maxf(0.0, _invuln_timer - delta)
+		needs_redraw = true
+	if _cast_timer > 0.0:
+		_cast_timer = maxf(0.0, _cast_timer - delta)
 		needs_redraw = true
 	if espresso_timer > 0.0:
 		espresso_timer = maxf(0.0, espresso_timer - delta)
@@ -154,8 +159,8 @@ func _physics_process(delta: float) -> void:
 		_walk_bob_phase = 0.0
 		needs_redraw = true
 
-	var hit_state: bool = _invuln_timer > INVULN_DURATION - 0.2
-	var fps: float = 12.0 if hit_state else (11.0 if _is_moving else 6.0)
+	var hit_state: bool = _invuln_timer > INVULN_DURATION - 0.18
+	var fps: float = 12.0 if (hit_state or _cast_timer > 0.0) else (11.0 if _is_moving else 6.0)
 	_frame_clock += delta * fps
 
 	if wizard_light != null:
@@ -230,6 +235,10 @@ func apply_green_tea_buff() -> void:
 func apply_construction_buff() -> void:
 	construction_timer = CONSTRUCTION_DURATION
 	queue_redraw()
+
+
+func trigger_cast_anim() -> void:
+	_cast_timer = maxf(_cast_timer, 0.24)
 
 
 func record_passive(passive_id: String) -> void:
@@ -315,7 +324,10 @@ func _draw() -> void:
 			draw_arc(Vector2.ZERO, 31.0, a0, a1, 8, seg_col, 4.0)
 
 	if _sprite_sheet != null:
-		var state_key: String = "hit" if _invuln_timer > INVULN_DURATION - 0.2 else ("walk" if _is_moving else "idle")
+		var state_key: String = (
+			"hit" if _invuln_timer > INVULN_DURATION - 0.18
+			else ("cast" if _cast_timer > 0.0 else ("walk" if _is_moving else "idle"))
+		)
 		var row_info: Vector2i = ANIM_ROWS[state_key] as Vector2i
 		var frame_idx: int = int(_frame_clock) % row_info.y
 		var fsize: float = float(SHEET_FRAME)
